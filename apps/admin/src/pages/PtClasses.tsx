@@ -39,11 +39,11 @@ const WEEKDAY = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'T
 const weekdayOf = (iso: string) => WEEKDAY[new Date(iso).getDay()]
 const dmyLocal = (iso: string) => { const d = new Date(iso); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}` }
 const regTone = (r: GroupReg): { label: string; tone: ChipTone } => {
-  if (r.status === 'attended') return { label: 'Đã học', tone: 'ok' }
+  if (r.status === 'attended') return { label: 'Có mặt', tone: 'ok' }
   if (r.status === 'absent') return { label: 'Vắng', tone: 'bad' }
   if (r.status === 'cancelled') return { label: 'Đã hủy', tone: 'bad' }
   if (r.status === 'waitlist') return { label: 'Danh sách chờ', tone: 'neutral' }
-  return { label: 'Đã đặt lịch', tone: 'warn' }
+  return { label: 'Đã đặt', tone: 'warn' }
 }
 
 const cancelLockAt = (startIso: string) => {
@@ -233,7 +233,7 @@ export default function PtClasses() {
       <KpiRow>
         <Kpi value={`${bookedSlots} / ${totalSlots}`} label="Ca có người đăng ký" />
         <Kpi value={`${seatsTaken} / ${seatsAll}`} label="Chỗ đã đặt" note={`Mức lấp đầy ${seatsAll ? Math.round((seatsTaken / seatsAll) * 100) : 0}%`} />
-        <Kpi value={stats?.registrations.attended ?? 0} label="Đã học" note='Lượt được đánh dấu "Đã học" trong tuần' />
+        <Kpi value={stats?.registrations.attended ?? 0} label="Có mặt" note='Lượt có mặt trong tuần' />
         <Kpi value={stats?.registrations.cancelled ?? 0} label="Lượt hủy" note="Trong tuần đang xem" />
       </KpiRow>
 
