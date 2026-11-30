@@ -38,6 +38,16 @@ const REG_STATUS: Record<GroupRegStatus, { label: string; tone: ChipTone }> = {
 const WEEKDAY = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7']
 const weekdayOf = (iso: string) => WEEKDAY[new Date(iso).getDay()]
 const dmyLocal = (iso: string) => { const d = new Date(iso); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}` }
+const mergeByMember = (list: Contract[]): Contract[] => {
+  const by = new Map<string, Contract[]>()
+  for (const c of list) by.set(c.member_id, [...(by.get(c.member_id) ?? []), c])
+  return [...by.values()].map((cs) => {
+    const live = cs.filter((c) => c.status !== 'expired')
+    const use = live.length ? live : cs
+    const base = [...use].sort((x, y) => (y.end_date ?? '').localeCompare(x.end_date ?? ''))[0]
+    return { ...base, sessions_left: use.reduce((n, c) => n + (c.sessions_left ?? 0), 0), sessions_total: use.reduce((n, c) => n + (c.sessions_total ?? 0), 0) }
+  })
+}
 const regTone = (r: GroupReg): { label: string; tone: ChipTone } => {
   if (r.status === 'attended') return { label: 'Đã học', tone: 'ok' }
   if (r.status === 'absent') return { label: 'Vắng', tone: 'bad' }
@@ -120,7 +130,7 @@ export default function PtClasses() {
       setRegs(r.data.data)
       setStats(s.data.data)
       api.get<{ data: Record<string, number> }>('/pt/classes/cancel-counts', { params: { branch_id: branchId ?? undefined } }).then((x) => setCancelCounts(x.data.data)).catch(() => setCancelCounts({}))
-      api.get<{ data: Contract[] }>('/contracts', { params: { category: 'pt_group', limit: 100, branch_id: branchId ?? undefined } }).then((g) => setGroupMembers(g.data.data.filter((c) => ['active', 'expired', 'frozen'].includes(c.status)))).catch(() => setGroupMembers([]))
+      api.get<{ data: Contract[] }>('/contracts', { params: { category: 'pt_group', limit: 100, branch_id: branchId ?? undefined } }).then((g) => setGroupMembers(mergeByMember(g.data.data.filter((c) => ['active', 'expired', 'frozen'].includes(c.status))))).catch(() => setGroupMembers([]))
     } catch (e) {
       setError(apiError(e).message)
     } finally {
