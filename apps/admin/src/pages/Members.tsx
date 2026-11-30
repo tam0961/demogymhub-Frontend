@@ -90,7 +90,7 @@ export function memberColumns(showBranch: boolean, branchOf: (m: Member) => Bran
         return m.current_contract ? <><div className="cell-main">{m.current_contract.package_name}</div><div className="cell-sub">{m.current_contract.code}</div></> : <span className="hint-muted">-</span>
       },
     },
-    { key: 'created', className: 'mb-created', header: 'Ngày đăng ký', sortValue: (m) => m.created_at, render: (m) => { const start = m.current_contract?.next_start_date ?? m.current_contract?.start_date; return <><div className="cell-main">{fmtDate(m.created_at)}</div>{start && fmtDate(start) !== fmtDate(m.created_at) && <div className="cell-sub">Bắt đầu {fmtDate(start)}</div>}</> } },
+    { key: 'created', className: 'mb-created', header: 'Ngày đăng ký', sortValue: (m) => m.created_at, render: (m) => <><div className="cell-main">{fmtDate(m.created_at)}</div>{m.current_contract?.next_start_date && <div className="cell-sub">Bắt đầu {fmtDate(m.current_contract.next_start_date)}</div>}</> },
     {
       key: 'end', className: 'mb-end', header: 'Hết hạn', numeric: true, sortValue: (m) => m.pt_contract?.end_date ?? m.current_contract?.end_date,
       render: (m) => {

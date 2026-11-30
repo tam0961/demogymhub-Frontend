@@ -150,9 +150,10 @@ export default function Contracts() {
 
   const columns: Column<Contract>[] = [
     { key: 'code', header: 'Mã HĐ', sortValue: (c) => c.code, render: (c) => <><div className="cell-main">{c.code}{c.bundle_of_id && <> <span className="hint-muted">Kèm PT</span></>}</div><div className="cell-sub">{(c.branch?.name ?? '').replace(/^Chi nhánh\s+/i, '')}</div></> },
-    { key: 'member', className: 'col-left', header: 'Hội viên', sortValue: (c) => c.member.name, render: (c) => <><div className="cell-main">{nameLines(c.member.name)}</div><div className="cell-sub">{c.member.code}</div></> },
-    { key: 'pkg', className: 'col-left', header: 'Dịch vụ', sortValue: (c) => c.package.name, render: (c) => c.package.name },
+    { key: 'member', className: 'col-left', header: 'Họ và tên', sortValue: (c) => c.member.name, render: (c) => <><div className="cell-main">{nameLines(c.member.name)}</div><div className="cell-sub">{c.member.code}</div></> },
+    { key: 'pkg', className: 'col-left', header: 'Gói tập', sortValue: (c) => c.package.name, render: (c) => c.package.name },
     { key: 'signed', header: 'Ngày ký', sortValue: (c) => c.signed_at ?? c.created_at, render: (c) => fmtDate(c.signed_at ?? c.created_at) },
+    { key: 'start', header: 'Bắt đầu', sortValue: (c) => c.start_date, render: (c) => fmtDate(c.start_date) },
     {
       key: 'end', header: 'Hết hạn', sortValue: (c) => c.end_date,
       render: (c) => <>{fmtDate(c.end_date)}{hasHsd(c.package.category) && c.usage_deadline && <div className="cell-sub">HSD {fmtDate(c.usage_deadline)}</div>}</>,
@@ -161,17 +162,7 @@ export default function Contracts() {
       key: 'total', header: 'Giá trị', numeric: true, sortValue: (c) => c.total_amount,
       render: (c) => <><div className="cell-main">{c.bundle_of_id && c.total_amount === 0 ? <span className="hint-muted">Kèm gói PT</span> : fmtMoney(c.total_amount)}</div><div className="cell-sub">{c.last_payment_method ? METHOD_LABEL[c.last_payment_method] : ''}</div></>,
     },
-    {
-      key: 'debt', header: 'Công nợ', numeric: true, sortValue: (c) => c.debt_amount,
-      render: (c) => (
-        <>
-          <div className="cell-main">{c.debt_amount > 0 ? <span className="text-bad">{fmtMoney(c.debt_amount)}</span> : <span className="hint-muted">-</span>}</div>
-          {c.debt_amount > 0 && c.due_date && <div className="cell-sub">TT {fmtDate(c.due_date)}{(c.overdue_days ?? 0) > 0 && <> <Chip tone="bad">quá hạn {c.overdue_days} ngày</Chip></>}</div>}
-        </>
-      ),
-    },
     { key: 'status', header: 'Trạng thái', sortValue: (c) => contractStatusLabel(c).label, render: (c) => { const s = contractStatusLabel(c); return <Chip tone={s.tone}>{s.label}</Chip> } },
-    { key: 'sale', header: 'Sale', sortValue: (c) => c.sale?.name ?? '', render: (c) => c.sale?.name ?? <span className="hint-muted">-</span> },
     { key: 'pt', header: 'PT phụ trách', sortValue: (c) => c.pt?.name ?? '', render: (c) => c.pt?.name ?? <span className="hint-muted">-</span> },
   ]
 

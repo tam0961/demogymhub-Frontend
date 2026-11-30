@@ -12,9 +12,9 @@ export const sortByDebt = <T extends { debt_amount: number }>(rows: T[]): T[] =>
 export const totalDebt = (rows: { debt_amount: number }[]) => rows.reduce((s, c) => s + c.debt_amount, 0)
 
 export function contractsToCSV(rows: Contract[]): string {
-  const head = ['Mã HĐ', 'Chi nhánh', 'Hội viên', 'Mã hội viên', 'Dịch vụ', 'Ngày ký', 'Hết hạn', 'Giá trị', 'Hình thức', 'Còn nợ', 'Trạng thái']
+  const head = ['Mã HĐ', 'Chi nhánh', 'Họ và tên', 'Mã hội viên', 'Gói tập', 'Ngày ký', 'Bắt đầu', 'Hết hạn', 'Giá trị', 'Hình thức', 'Còn nợ', 'Trạng thái']
   const body = rows.map((c) => [
-    c.code, c.branch?.name ?? '', c.member.name, c.member.code, c.package.name, fmtDate(c.signed_at ?? c.created_at), fmtDate(c.end_date),
+    c.code, c.branch?.name ?? '', c.member.name, c.member.code, c.package.name, fmtDate(c.signed_at ?? c.created_at), fmtDate(c.start_date), fmtDate(c.end_date),
     c.total_amount, c.last_payment_method ? METHOD_LABEL[c.last_payment_method] : '', c.debt_amount, memberStatus(c).label,
   ])
   return toCSV([head, ...body])

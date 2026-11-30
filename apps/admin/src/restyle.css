@@ -735,18 +735,17 @@ table.table thead th { font-size: 14.5px; font-weight: 700; letter-spacing: 0.1p
 @media (min-width: 1100px) {
   .contracts-table table.table { min-width: 0; width: 100%; }
   .contracts-table .table th, .contracts-table .table td { padding-left: 8px; padding-right: 8px; }
-  .contracts-table .table td:nth-child(5), .contracts-table .table td:nth-child(6) { white-space: nowrap; }
+  .contracts-table .table td:nth-child(5), .contracts-table .table td:nth-child(6), .contracts-table .table td:nth-child(7) { white-space: nowrap; }
 }
 @media (min-width: 1100px) {
   .contracts-table .table th { white-space: normal; }
   .contracts-table .table th:nth-child(1) { width: 3%; }
   .contracts-table .table th:nth-child(2) { width: 9%; }
   .contracts-table .table th:nth-child(3) { width: 15%; }
-  .contracts-table .table th:nth-child(4) { width: 12%; }
-  .contracts-table .table th:nth-child(5), .contracts-table .table th:nth-child(6) { width: 9%; }
-  .contracts-table .table th:nth-child(7), .contracts-table .table th:nth-child(8) { width: 10%; }
-  .contracts-table .table th:nth-child(9) { width: 10%; }
-  .contracts-table .table th:nth-child(10), .contracts-table .table th:nth-child(11) { width: 6.5%; }
+  .contracts-table .table th:nth-child(4) { width: 15%; }
+  .contracts-table .table th:nth-child(5), .contracts-table .table th:nth-child(6), .contracts-table .table th:nth-child(7) { width: 9%; }
+  .contracts-table .table th:nth-child(8), .contracts-table .table th:nth-child(9) { width: 10%; }
+  .contracts-table .table th:nth-child(10) { width: 11%; }
   .contracts-table .table .chip { white-space: normal; text-align: center; }
 }
 @media (min-width: 1100px) {
@@ -792,10 +791,7 @@ table.table thead th { font-size: 14.5px; font-weight: 700; letter-spacing: 0.1p
   .toolbar .segmented-field button { min-height: 32px; padding: 0 12px; font-size: 13.5px; }
 }
 @media (min-width: 1100px) {
-  .contracts-table .table th { line-height: 1.25; white-space: nowrap; padding-top: 10px; padding-bottom: 10px; }
-  .contracts-table .table th:nth-child(3) { width: 14%; }
-  .contracts-table .table th:nth-child(4) { width: 11%; }
-  .contracts-table .table th:nth-child(11) { width: 8.5%; }
+  .contracts-table .table th { line-height: 1.25; white-space: normal; padding-top: 10px; padding-bottom: 10px; }
 }
 .dt td .select { width: auto; min-width: 150px; min-height: 32px; padding: 4px 28px 4px 10px; font-size: 13px; background-position: right 9px center; }
 @media (min-width: 900px) {
@@ -915,3 +911,12 @@ table.table thead th { font-size: 14.5px; font-weight: 700; letter-spacing: 0.1p
 @media (max-width: 760px) { .prof-grid { grid-template-columns: 1fr; } }
 .prof-grid { grid-template-columns: 340px minmax(0, 1fr); }
 .prof-side .profile-photo { width: 320px; height: 320px; }
+
+@media (min-width: 1100px) {
+  .contracts-table .table thead th, .members-table .table thead th, .payments-table .table thead th { height: 46px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; vertical-align: middle; border-bottom: 1px solid var(--brand-deep); box-shadow: none; }
+  .contracts-table .dt .table-wrap, .members-table .dt .table-wrap, .payments-table .dt .table-wrap { background: linear-gradient(var(--brand) 0 45px, var(--brand-deep) 45px 46px, transparent 46px); }
+  .contracts-table .dt .table-wrap::-webkit-scrollbar, .members-table .dt .table-wrap::-webkit-scrollbar, .payments-table .dt .table-wrap::-webkit-scrollbar { width: 12px; height: 12px; }
+  .contracts-table .dt .table-wrap::-webkit-scrollbar-track, .members-table .dt .table-wrap::-webkit-scrollbar-track, .payments-table .dt .table-wrap::-webkit-scrollbar-track { margin-top: 46px; background: transparent; }
+  .contracts-table .dt .table-wrap::-webkit-scrollbar-thumb, .members-table .dt .table-wrap::-webkit-scrollbar-thumb, .payments-table .dt .table-wrap::-webkit-scrollbar-thumb { background: #b8b8ae; border-radius: 6px; border: 2px solid transparent; background-clip: content-box; }
+  .contracts-table .dt .table-wrap::-webkit-scrollbar-corner, .members-table .dt .table-wrap::-webkit-scrollbar-corner, .payments-table .dt .table-wrap::-webkit-scrollbar-corner { background: transparent; }
+}

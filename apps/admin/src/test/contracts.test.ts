@@ -129,7 +129,7 @@ describe('contract status labels and CSV', () => {
   it('exports a CSV with header, escaped fields and Vietnamese labels', () => {
     const csv = contractsToCSV([mk({ debt_amount: 210000 })])
     const [head, row] = csv.split('\r\n')
-    expect(head.startsWith('Mã HĐ,Chi nhánh,Hội viên')).toBe(true)
+    expect(head.startsWith('Mã HĐ,Chi nhánh,Họ và tên')).toBe(true)
     expect(row).toContain('"An, ""Bình"""')
     expect(row).toContain('Tiền mặt')
     expect(row).toContain('210000')

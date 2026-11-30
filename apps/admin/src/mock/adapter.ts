@@ -382,7 +382,7 @@ function memberOut(m: Member): Member {
     photo_version: ph?.version ?? null,
     status: c?.status === 'active' ? 'active' : c?.status === 'frozen' ? 'frozen' : 'expired',
     branch: b ?? null,
-    current_contract: c ? { id: c.id, code: c.code, status: c.status, package_name: c.package.name, package_type: c.package.type, start_date: c.start_date, end_date: c.end_date, sessions_left: c.sessions_left } : null,
+    current_contract: c ? { id: c.id, code: c.code, status: c.status, package_name: c.package.name, package_type: c.package.type, start_date: c.start_date, end_date: c.end_date, sessions_left: c.sessions_left, next_start_date: c.status === 'active' && c.start_date && c.start_date > new Date().toISOString().slice(0, 10) && !contracts.some((x) => x.member_id === m.id && (x.status === 'active' || x.status === 'frozen' || x.status === 'expired') && x.start_date && x.start_date <= new Date().toISOString().slice(0, 10)) ? c.start_date : null } : null,
     pt_contract: ptContract ? ptOut(ptContract) : null,
     debt_amount: contracts.filter((x) => x.member_id === m.id && x.status !== 'cancelled' && x.status !== 'draft').reduce((a, x) => a + x.debt_amount, 0),
     debt_due_date: contracts.filter((x) => x.member_id === m.id && x.debt_amount > 0 && x.due_date).map((x) => x.due_date as string).sort()[0] ?? null,
@@ -645,6 +645,8 @@ addScenario('Khách chi nhánh Quận 2', 'b-q2')
 seedContract('ms27', pid('b-q2', 'm1'), 'expired', 700000, -45)
 addScenario('Nguyễn Thị Kim Ngọc Bảo Trân', Q7)
 seedContract('ms28', pid(Q7, 'm12'), 'active', 3000000, -200)
+addScenario('Mới đăng ký, chưa bắt đầu', Q7, { created_at: iso(-1) })
+seedContract('ms29', pid(Q7, 'm1'), 'active', 700000, 2)
 const pendingSeed = payments.filter((p) => p.status === 'confirmed' && p.method === 'vietqr').slice(0, 3)
 pendingSeed.forEach((p) => {
   p.status = 'pending'
