@@ -31,7 +31,7 @@ export const memberKind = (name: string): 'resident' | 'eco' | 'member' => {
 
 export const packageBox = (p: Pick<Pkg, 'name' | 'category' | 'display_group' | 'bundle_only' | 'price'>): BoxKey => {
   if ((p.category ?? 'member') === 'member') {
-    if (p.bundle_only || p.display_group === 'pt_group' || (/pt/i.test(p.name) && p.price === 0)) return 'bundle'
+    if (p.bundle_only || p.display_group === 'pt_group' || (/\bpt\b/i.test(p.name) && p.price === 0)) return 'bundle'
     return memberKind(p.name)
   }
   return p.category as BoxKey

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ToastProvider } from '../components/Toast'
-import { groupPackages, changedFields, termText } from '../lib/packages'
+import { groupPackages, changedFields, termText, packageBox } from '../lib/packages'
 import type { Pkg } from '../types'
 
 const h = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() }))
@@ -48,6 +48,15 @@ describe('package helpers', () => {
     expect(termText(pkg({ type: 'session', sessions: 10, duration_days: 60 }))).toBe('10 buổi / 60 ngày')
     const f = { name: 'Gói 1 tháng', category: 'member' as const, type: 'month' as const, duration_days: 30, sessions: null, price: 700000, vat_percent: 8, bundled_member_package_id: '' }
     expect(changedFields(M, f)).toEqual({ price: 700000 })
+  })
+})
+
+describe('package boxes', () => {
+  it('puts zero-price Member PT packages in the bundled box, others by name', () => {
+    expect(packageBox({ name: 'Member PT Nhóm 20b', category: 'member', price: 0 } as Pkg)).toBe('bundle')
+    expect(packageBox({ name: 'GÓI CƯ DÂN 3T', category: 'member', price: 900000 } as Pkg)).toBe('resident')
+    expect(packageBox({ name: 'ECO 3 THÁNG', category: 'member', price: 1100000 } as Pkg)).toBe('eco')
+    expect(packageBox({ name: 'MEMBER 1 THÁNG', category: 'member', price: 700000 } as Pkg)).toBe('member')
   })
 })
 
