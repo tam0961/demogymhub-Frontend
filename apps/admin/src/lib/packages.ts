@@ -18,7 +18,7 @@ export function groupPackages(rows: Pkg[], showInactive: boolean, q = ''): Recor
 export const BOX_ORDER = PACKAGE_CATEGORIES
 
 export type BoxKey = 'resident' | 'eco' | 'member' | 'pt_1on1' | 'pt_1on2' | 'pt_group' | 'bundle'
-export const BOX_KEYS: BoxKey[] = ['resident', 'eco', 'member', 'pt_1on1', 'pt_1on2', 'pt_group', 'bundle']
+export const BOX_KEYS: BoxKey[] = ['eco', 'member', 'pt_1on1', 'pt_1on2', 'pt_group', 'bundle', 'resident']
 export const BOX_TITLE: Record<BoxKey, string> = { resident: 'Gói Cư dân', eco: 'Gói Eco', member: 'Gói Member', pt_1on1: 'PT 1:1', pt_1on2: 'PT 1:2', pt_group: 'PT nhóm', bundle: 'Member đi kèm PT' }
 export const boxCategory = (k: BoxKey): PackageCategory => (k === 'pt_1on1' || k === 'pt_1on2' || k === 'pt_group' ? k : 'member')
 

@@ -65,7 +65,7 @@ describe('Packages page', () => {
     page()
     await screen.findByText('PT 10 buổi')
     const heads = screen.getAllByRole('heading', { level: 2 }).map((x) => x.firstChild?.textContent ?? '')
-    expect(heads).toEqual(['Gói Cư dân', 'Gói Eco', 'Gói Member', 'PT 1:1', 'PT 1:2', 'PT nhóm', 'Member đi kèm PT'])
+    expect(heads).toEqual(['Gói Eco', 'Gói Member', 'PT 1:1', 'PT 1:2', 'PT nhóm', 'Member đi kèm PT', 'Gói Cư dân'])
     expect(screen.getAllByRole('heading', { level: 2 })[2].textContent).toMatch(/\d+ gói$/)
     expect(screen.getByText('Chưa gắn')).toBeTruthy()
     expect(screen.getByText('Phiên bản mới')).toBeTruthy()
