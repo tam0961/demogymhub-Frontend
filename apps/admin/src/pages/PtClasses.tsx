@@ -39,11 +39,11 @@ const WEEKDAY = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'T
 const weekdayOf = (iso: string) => WEEKDAY[new Date(iso).getDay()]
 const dmyLocal = (iso: string) => { const d = new Date(iso); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}` }
 const regTone = (r: GroupReg): { label: string; tone: ChipTone } => {
-  if (r.status === 'attended') return { label: 'Có mặt', tone: 'ok' }
+  if (r.status === 'attended') return { label: 'Đã học', tone: 'ok' }
   if (r.status === 'absent') return { label: 'Vắng', tone: 'bad' }
   if (r.status === 'cancelled') return { label: 'Đã hủy', tone: 'bad' }
   if (r.status === 'waitlist') return { label: 'Danh sách chờ', tone: 'neutral' }
-  return { label: 'Đã đặt', tone: 'warn' }
+  return { label: 'Đã đặt lịch', tone: 'warn' }
 }
 
 const cancelLockAt = (startIso: string) => {
@@ -178,7 +178,7 @@ export default function PtClasses() {
     { key: 'when', header: 'Lớp', sortValue: (c) => c.start_at, render: (c) => <><div className="reg-when">{weekdayOf(c.start_at)}, {dmyLocal(c.start_at)} {fmtTime(c.start_at)} - {fmtTime(c.end_at)}</div><div className="cell-sub">{classTitle(c.title)}{c.muscle_group ? ` + ${c.muscle_group}` : ''}</div></> },
     { key: 'pt', header: 'PT', sortValue: (c) => c.trainer?.name ?? '', render: (c) => (c.trainer ? ptName(c.trainer) : '-') },
     { key: 'reg', header: 'Đã đăng ký', numeric: true, sortValue: (c) => c.registered, render: (c) => <Chip tone={fillTone(c)}>{c.registered} / {c.capacity}</Chip> },
-    { key: 'status', header: 'Trạng thái', sortValue: (c) => c.status, render: (c) => (c.status === 'completed' ? <Chip tone="ok">Đã dạy</Chip> : <Chip tone="warn">Sắp diễn ra</Chip>) },
+    { key: 'status', header: 'Trạng thái', sortValue: (c) => c.status, render: (c) => (c.status === 'completed' ? <Chip tone="ok">Có mặt</Chip> : <Chip tone="warn">Đã đặt</Chip>) },
     { key: 'open', header: '', render: (c) => <Button small onClick={() => setDetailId(c.id)}>Xem</Button> },
   ]
   const repSrc = reportScope === 'week' ? { classes, regs } : monthData
@@ -233,7 +233,7 @@ export default function PtClasses() {
       <KpiRow>
         <Kpi value={`${bookedSlots} / ${totalSlots}`} label="Ca có người đăng ký" />
         <Kpi value={`${seatsTaken} / ${seatsAll}`} label="Chỗ đã đặt" note={`Mức lấp đầy ${seatsAll ? Math.round((seatsTaken / seatsAll) * 100) : 0}%`} />
-        <Kpi value={stats?.registrations.attended ?? 0} label="Có mặt" note='Lượt có mặt trong tuần' />
+        <Kpi value={stats?.registrations.attended ?? 0} label="Đã học" note='Lượt được đánh dấu "Đã học" trong tuần' />
         <Kpi value={stats?.registrations.cancelled ?? 0} label="Lượt hủy" note="Trong tuần đang xem" />
       </KpiRow>
 
