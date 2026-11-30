@@ -337,7 +337,7 @@ function RegistrationsPanel({ regs, act }: { regs: GroupReg[]; act: (url: string
     { key: 'name', className: 'reg-name', header: 'Tên', sortValue: (r) => r.name, render: (r) => <span className="cell-main">{r.name}</span> },
     { key: 'phone', header: 'Số điện thoại', render: (r) => r.phone },
     { key: 'email', className: 'reg-email', header: 'Email', render: (r) => r.email ?? '-' },
-    { key: 'class', className: 'reg-class', header: 'Lớp', sortValue: (r) => r.class.start_at, render: (r) => <><div className="reg-when">{weekdayOf(r.class.start_at)}, {dmyLocal(r.class.start_at)} {fmtTime(r.class.start_at)}</div><div className="cell-sub">{classTitle(r.class.title)}{r.class.muscle_group ? ` + ${r.class.muscle_group}` : ''}</div></> },
+    { key: 'class', className: 'reg-class', header: 'Lớp', sortValue: (r) => r.class.start_at, render: (r) => <><div className="reg-when">{fmtTime(r.class.start_at)} {weekdayOf(r.class.start_at)}, {dmyLocal(r.class.start_at)}</div><div className="cell-sub">{classTitle(r.class.title)}{r.class.muscle_group ? ` + ${r.class.muscle_group}` : ''}</div></> },
     { key: 'status', className: 'reg-status', header: 'Tình trạng', sortValue: (r) => r.status, render: (r) => { const t = regTone(r); return <Chip tone={t.tone}>{t.label}</Chip> } },
     {
       key: 'act', header: '', className: 'reg-act',
