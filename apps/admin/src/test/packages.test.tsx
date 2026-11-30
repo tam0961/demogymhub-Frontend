@@ -52,12 +52,12 @@ describe('package helpers', () => {
 })
 
 describe('Packages page', () => {
-  it('renders 4 boxes in order with counts', async () => {
+  it('renders 7 boxes in order with counts', async () => {
     page()
     await screen.findByText('PT 10 buổi')
     const heads = screen.getAllByRole('heading', { level: 2 }).map((x) => x.firstChild?.textContent ?? '')
-    expect(heads).toEqual(['Gói member', 'PT 1:1', 'PT 1:2', 'PT nhóm'])
-    expect(screen.getAllByRole('heading', { level: 2 })[0].textContent).toMatch(/\d+ gói$/)
+    expect(heads).toEqual(['Gói Cư dân', 'Gói Eco', 'Gói Member', 'PT 1:1', 'PT 1:2', 'PT nhóm', 'Member đi kèm PT'])
+    expect(screen.getAllByRole('heading', { level: 2 })[2].textContent).toMatch(/\d+ gói$/)
     expect(screen.getByText('Chưa gắn')).toBeTruthy()
     expect(screen.getByText('Phiên bản mới')).toBeTruthy()
   })

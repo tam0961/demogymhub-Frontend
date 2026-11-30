@@ -17,6 +17,38 @@ export function groupPackages(rows: Pkg[], showInactive: boolean, q = ''): Recor
 
 export const BOX_ORDER = PACKAGE_CATEGORIES
 
+export type BoxKey = 'resident' | 'eco' | 'member' | 'pt_1on1' | 'pt_1on2' | 'pt_group' | 'bundle'
+export const BOX_KEYS: BoxKey[] = ['resident', 'eco', 'member', 'pt_1on1', 'pt_1on2', 'pt_group', 'bundle']
+export const BOX_TITLE: Record<BoxKey, string> = { resident: 'Gói Cư dân', eco: 'Gói Eco', member: 'Gói Member', pt_1on1: 'PT 1:1', pt_1on2: 'PT 1:2', pt_group: 'PT nhóm', bundle: 'Member đi kèm PT' }
+export const boxCategory = (k: BoxKey): PackageCategory => (k === 'pt_1on1' || k === 'pt_1on2' || k === 'pt_group' ? k : 'member')
+
+export const memberKind = (name: string): 'resident' | 'eco' | 'member' => {
+  const n = name.toLowerCase()
+  if (n.includes('cư dân')) return 'resident'
+  if (n.includes('eco')) return 'eco'
+  return 'member'
+}
+
+export const packageBox = (p: Pick<Pkg, 'name' | 'category' | 'display_group' | 'bundle_only'>): BoxKey => {
+  if ((p.category ?? 'member') === 'member') {
+    if (p.bundle_only) return 'bundle'
+    if (p.display_group === 'pt_group') return 'pt_group'
+    return memberKind(p.name)
+  }
+  return p.category as BoxKey
+}
+
+export function boxPackages(rows: Pkg[], showInactive: boolean, q = ''): Record<BoxKey, Pkg[]> {
+  const k = q.trim().toLowerCase()
+  const out = { resident: [], eco: [], member: [], pt_1on1: [], pt_1on2: [], pt_group: [], bundle: [] } as Record<BoxKey, Pkg[]>
+  rows.forEach((p) => {
+    if (!showInactive && !p.active) return
+    if (k && !p.name.toLowerCase().includes(k)) return
+    out[packageBox(p)].push(p)
+  })
+  return out
+}
+
 export function termText(p: Pkg): string {
   if (p.type === 'session') return `${p.sessions ?? 0} buổi${p.duration_days ? ` / ${p.duration_days} ngày` : ''}`
   const d = p.duration_days ?? 0

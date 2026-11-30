@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { PACKAGE_CATEGORIES, PACKAGE_CATEGORY, fmtDate, fmtMoney, isPtCategory, todayISO } from '../lib/format'
-import { BOX_ORDER, bundleText, groupPackages, packageError, termText } from '../lib/packages'
+import { BOX_KEYS, BOX_TITLE, boxCategory, boxPackages, bundleText, packageError, termText } from '../lib/packages'
 import { PROMO_OPTIONS, promoAllowed, type PromoType } from '../lib/promo'
 import { PT_RULE_HINT, hasHsd } from '../lib/pt'
 import { useAuth } from '../context/AuthContext'
@@ -21,13 +21,13 @@ export interface BoxActions {
 }
 
 export function PackageBoxes({ rows, showInactive, q, canEdit, actions }: { rows: Pkg[]; showInactive: boolean; q: string; canEdit: boolean; canCreate: boolean; actions: BoxActions }) {
-  const groups = useMemo(() => groupPackages(rows, showInactive, q), [rows, showInactive, q])
+  const groups = useMemo(() => boxPackages(rows, showInactive, q), [rows, showInactive, q])
   const columnsFor = (cat: PackageCategory): Column<Pkg>[] => {
     const pt = isPtCategory(cat)
     const cols: Column<Pkg>[] = [
       {
         key: 'name', className: 'pk-name', header: 'Tên gói', sortValue: (p) => p.name,
-        render: (p) => <><span className="cell-main">{p.name}</span>{p.replaces_id && <> <Chip>Phiên bản mới</Chip></>}{p.bundle_only && <> <Chip tone="warn">Tặng kèm</Chip></>}{p.promo_type && <> <Chip tone="ok">KM đến {fmtDate(p.promo_until)}</Chip></>}</>,
+        render: (p) => <><span className="cell-main">{p.name}</span>{p.replaces_id && <> <Chip>Phiên bản mới</Chip></>}{p.bundle_only && <> <Chip tone="warn">Đi kèm PT</Chip></>}{p.promo_type && <> <Chip tone="ok">KM đến {fmtDate(p.promo_until)}</Chip></>}</>,
       },
       { key: 'price', className: 'pk-price', header: 'Giá', numeric: true, sortValue: (p) => p.price, render: (p) => <>{fmtMoney(p.price)}</> },
       {
@@ -56,13 +56,14 @@ export function PackageBoxes({ rows, showInactive, q, canEdit, actions }: { rows
   }
   return (
     <div className="stack pkg-boxes">
-      {BOX_ORDER.map((cat) => (
-        <Panel key={cat} title={<>{PACKAGE_CATEGORY[cat]}<span className="panel-count">{groups[cat].length} gói</span></>} flush>
+      {BOX_KEYS.map((key) => { const cat = boxCategory(key); return (
+        <Panel key={key} title={<>{BOX_TITLE[key]}<span className="panel-count">{groups[key].length} gói</span></>} flush>
           {hasHsd(cat) && <div className="panel-note">{PT_RULE_HINT}</div>}
-          {cat !== 'member' && <div className="panel-note">Gói PT đi kèm một gói member: khi bán gói PT, hệ thống tự gán gói member đó cho khách.</div>}
+          {isPtCategory(cat) && <div className="panel-note">Gói PT đi kèm một gói member: khi bán gói PT, hệ thống tự gán gói member đó cho khách.</div>}
+          {key === 'bundle' && <div className="panel-note">Gói member đi kèm gói PT (PT 1:1 và PT nhóm), không bán riêng.</div>}
           <DataTable
             columns={columnsFor(cat)}
-            rows={groups[cat]}
+            rows={groups[key]}
             rowKey={(p) => p.id}
             rowClassName={(p) => (p.active ? '' : 'row-muted')}
             hidePager
@@ -71,7 +72,7 @@ export function PackageBoxes({ rows, showInactive, q, canEdit, actions }: { rows
             itemLabel="gói"
           />
         </Panel>
-      ))}
+      ) })}
     </div>
   )
 }

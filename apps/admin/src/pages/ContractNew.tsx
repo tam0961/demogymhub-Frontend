@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { CreateFlowError, STEP_LABEL, runCreateContract, type CreateOutcome } from '../lib/contracts'
-import { METHODS, METHOD_LABEL, PACKAGE_CATEGORIES, PACKAGE_CATEGORY, isPtCategory, fmtDate, fmtMoney, parseMoney, todayISO } from '../lib/format'
+import { METHODS, METHOD_LABEL, isPtCategory, fmtDate, fmtMoney, parseMoney, todayISO } from '../lib/format'
+import { BOX_KEYS, BOX_TITLE, packageBox } from '../lib/packages'
 import { BANKS, bankReady, loadBank, transferContent, vietQrUrl } from '../lib/bank'
 import { createIpadSession, getBranchIpad, getIpadSession, ipadUrl, setIpadStage } from '../lib/ipad'
 import { QRImage } from '../components/QRImage'
@@ -392,9 +393,9 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
               <Field label="Gói tập" htmlFor="cn-pkg" required hint={pkgs.length === 0 ? 'Chi nhánh này chưa có gói đang bán' : pkg && pkg.price === 0 ? 'Gói này có giá 0 ₫, hãy kiểm tra lại trước khi tiếp tục' : undefined}>
                 <Select id="cn-pkg" aria-invalid={showErr && !pkgOk ? true : undefined} value={pkgId} onChange={(e) => setPkgId(e.target.value)}>
                   <option value="">Chọn gói tập</option>
-                  {PACKAGE_CATEGORIES.map((c) => {
-                    const list = pkgs.filter((p) => (p.category ?? 'member') === c)
-                    return list.length ? <optgroup key={c} label={PACKAGE_CATEGORY[c]}>{list.map((p) => <option key={p.id} value={p.id}>{pkgLabel(p)}</option>)}</optgroup> : null
+                  {BOX_KEYS.filter((k) => k !== 'bundle').map((k) => {
+                    const list = pkgs.filter((p) => packageBox(p) === k)
+                    return list.length ? <optgroup key={k} label={BOX_TITLE[k]}>{list.map((p) => <option key={p.id} value={p.id}>{pkgLabel(p)}</option>)}</optgroup> : null
                   })}
                 </Select>
               </Field>
