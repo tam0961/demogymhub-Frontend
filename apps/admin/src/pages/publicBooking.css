@@ -72,3 +72,9 @@ body:has(.pb) { background: #16100b; }
 .pb-rules h2 { border-bottom: 2px solid var(--pb-accent); padding-bottom: 8px; }
 .pb-copy { text-align: left; font-size: 12px; color: var(--pb-muted); }
 .pb-cell.full { opacity: 0.45; }
+
+.pb-modal { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.pb-modal-box { background: #fff; color: #1c140d; border-radius: 16px; padding: 20px; width: 100%; max-width: 380px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35); }
+.pb-modal-box h2 { margin: 0 0 10px; font-size: 18px; }
+.pb-modal-box ul { margin: 0 0 12px; padding-left: 18px; font-weight: 700; }
+.pb-modal-box .pb-btn { width: 100%; margin-top: 8px; }

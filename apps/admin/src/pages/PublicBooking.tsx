@@ -39,6 +39,7 @@ export default function PublicBooking() {
   const [picked, setPicked] = useState<string[]>([])
   const [shake, setShake] = useState('')
   const [msg, setMsg] = useState('')
+  const [conflict, setConflict] = useState<string[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [zoom, setZoom] = useState(false)
   const [done, setDone] = useState<{ name: string; booked: Booked[] } | null>(null)
@@ -123,7 +124,7 @@ export default function PublicBooking() {
           const s = data?.sessions.find((x) => x.id === f.class_id)
           return `${s ? `${DOW[dowOf(s.date)]} ${dm(s.date)} ${hLabel(s.start)}` : 'Một buổi'} ${REASON_TEXT[f.reason] ?? 'không đăng ký được'}`
         })
-        setMsg(`Chưa đăng ký buổi nào. ${lines.join('; ')}. Vui lòng chọn lại.`)
+        setConflict(lines)
         setPicked((p) => p.filter((id) => !body.failed!.some((f) => f.class_id === id)))
         load()
       } else setMsg((body?.code && ERR_TEXT[body.code]) || 'Không đăng ký được, vui lòng thử lại.')
@@ -248,6 +249,17 @@ export default function PublicBooking() {
         <p className="pb-copy">@copyright_THGym_2025</p>
         <div style={{ height: 110 }} />
       </main>
+
+      {conflict && (
+        <div className="pb-modal" role="alertdialog" aria-modal="true" aria-label="Có lớp không đăng ký được">
+          <div className="pb-modal-box">
+            <h2>Có lớp không đăng ký được</h2>
+            <ul>{conflict.map((l) => <li key={l}>{l}</li>)}</ul>
+            <p className="pb-muted">Chưa đăng ký buổi nào. Bạn vui lòng chọn lớp khác, các lớp còn lại vẫn đang được chọn.</p>
+            <button type="button" className="pb-btn" onClick={() => setConflict(null)}>Đã hiểu</button>
+          </div>
+        </div>
+      )}
 
       {zoom && (
         <div className="pb-lightbox" role="dialog" aria-label="Lịch lớp" onClick={() => setZoom(false)}>
