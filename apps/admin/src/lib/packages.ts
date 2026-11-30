@@ -29,15 +29,15 @@ export const memberKind = (name: string): 'resident' | 'eco' | 'member' => {
   return 'member'
 }
 
-export const packageBox = (p: Pick<Pkg, 'name' | 'category' | 'display_group' | 'bundle_only'>): BoxKey => {
+export const packageBox = (p: Pick<Pkg, 'name' | 'category' | 'display_group' | 'bundle_only' | 'price'>): BoxKey => {
   if ((p.category ?? 'member') === 'member') {
-    if (p.bundle_only || p.display_group === 'pt_group') return 'bundle'
+    if (p.bundle_only || p.display_group === 'pt_group' || (/pt/i.test(p.name) && p.price === 0)) return 'bundle'
     return memberKind(p.name)
   }
   return p.category as BoxKey
 }
 
-export const sellBox = (p: Pick<Pkg, 'name' | 'category' | 'display_group' | 'bundle_only'>): BoxKey => (p.display_group === 'pt_group' && !p.bundle_only ? 'pt_group' : packageBox(p))
+export const sellBox = (p: Pick<Pkg, 'name' | 'category' | 'display_group' | 'bundle_only' | 'price'>): BoxKey => (p.display_group === 'pt_group' && !p.bundle_only ? 'pt_group' : packageBox(p))
 
 export function boxPackages(rows: Pkg[], showInactive: boolean, q = ''): Record<BoxKey, Pkg[]> {
   const k = q.trim().toLowerCase()
