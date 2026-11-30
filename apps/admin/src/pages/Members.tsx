@@ -21,9 +21,10 @@ import type { Branch, CheckinItem, Contract, Gender, ListResp, Me, Member, Membe
 
 const PAGE = 100
 const MAX_PAGES = 20
-const STATUS_OPTIONS = ['Còn hạn', 'Sắp hết hạn', 'Hết hạn', 'Bảo lưu', 'Chưa kích hoạt', 'Chờ ký', 'Đã hủy']
+const STATUS_OPTIONS = ['Còn hạn', 'Sắp hết hạn', 'Hết hạn', 'Bảo lưu', 'Chưa bắt đầu', 'Chưa kích hoạt', 'Chờ ký', 'Đã hủy']
 
 export function statusOf(m: Member) {
+  if (m.current_contract?.next_start_date) return { label: 'Chưa bắt đầu', tone: 'warn' as const }
   if (m.current_contract !== undefined) return memberStatus(m.current_contract)
   if (m.status === 'active') return { label: 'Còn hạn', tone: 'ok' as const }
   if (m.status === 'expired') return { label: 'Hết hạn', tone: 'bad' as const }
@@ -89,7 +90,7 @@ export function memberColumns(showBranch: boolean, branchOf: (m: Member) => Bran
         return m.current_contract ? <><div className="cell-main">{m.current_contract.package_name}</div><div className="cell-sub">{m.current_contract.code}</div></> : <span className="hint-muted">-</span>
       },
     },
-    { key: 'created', className: 'mb-created', header: 'Ngày đăng ký', sortValue: (m) => m.created_at, render: (m) => fmtDate(m.created_at) },
+    { key: 'created', className: 'mb-created', header: 'Ngày đăng ký', sortValue: (m) => m.created_at, render: (m) => <><div className="cell-main">{fmtDate(m.created_at)}</div>{m.current_contract?.next_start_date && <div className="cell-sub">Bắt đầu {fmtDate(m.current_contract.next_start_date)}</div>}</> },
     {
       key: 'end', className: 'mb-end', header: 'Hết hạn', numeric: true, sortValue: (m) => m.pt_contract?.end_date ?? m.current_contract?.end_date,
       render: (m) => {

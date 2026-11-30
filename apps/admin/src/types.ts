@@ -61,6 +61,7 @@ export interface CurrentContract {
   start_date: string | null
   end_date: string | null
   sessions_left: number | null
+  next_start_date?: string | null
 }
 export type PackageType = 'day' | 'month' | 'session'
 export type PackageCategory = 'member' | 'pt_1on1' | 'pt_1on2' | 'pt_group'
