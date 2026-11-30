@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
-import { CONTRACT_STATUS, fmtDate, fmtDateTime, fmtTime } from '../lib/format'
+import { CONTRACT_STATUS, fmtDate, fmtTime } from '../lib/format'
 import { useBranch } from '../context/BranchContext'
 import { useAuth } from '../context/AuthContext'
 import { usePermission } from '../context/usePermission'
@@ -333,11 +333,11 @@ function RegistrationsPanel({ regs, act }: { regs: GroupReg[]; act: (url: string
   const override = !!user?.roles.some((r) => LOCK_OVERRIDE_ROLES.includes(r))
   const rows = [...regs].sort((a, b) => b.created_at.localeCompare(a.created_at) || a.name.localeCompare(b.name))
   const cols: Column<GroupReg>[] = [
-    { key: 'at', header: 'Time', sortValue: (r) => r.created_at, render: (r) => fmtDateTime(r.created_at) },
-    { key: 'name', header: 'Tên', sortValue: (r) => r.name, render: (r) => <span className="cell-main">{r.name}</span> },
+    { key: 'at', header: 'Time', sortValue: (r) => r.created_at, render: (r) => <><div className="reg-when">{fmtTime(r.created_at)}</div><div className="cell-sub">{dmyLocal(r.created_at)}</div></> },
+    { key: 'name', className: 'reg-name', header: 'Tên', sortValue: (r) => r.name, render: (r) => <span className="cell-main">{r.name}</span> },
     { key: 'phone', header: 'Số điện thoại', render: (r) => r.phone },
-    { key: 'email', header: 'Email', render: (r) => r.email ?? '-' },
-    { key: 'class', header: 'Lớp', sortValue: (r) => r.class.start_at, render: (r) => <><div className="reg-when">{weekdayOf(r.class.start_at)}, {dmyLocal(r.class.start_at)} {fmtTime(r.class.start_at)}</div><div className="cell-sub">{classTitle(r.class.title)}{r.class.muscle_group ? ` + ${r.class.muscle_group}` : ''}</div></> },
+    { key: 'email', className: 'reg-email', header: 'Email', render: (r) => r.email ?? '-' },
+    { key: 'class', className: 'reg-class', header: 'Lớp', sortValue: (r) => r.class.start_at, render: (r) => <><div className="reg-when">{weekdayOf(r.class.start_at)}, {dmyLocal(r.class.start_at)} {fmtTime(r.class.start_at)}</div><div className="cell-sub">{classTitle(r.class.title)}{r.class.muscle_group ? ` + ${r.class.muscle_group}` : ''}</div></> },
     { key: 'status', className: 'reg-status', header: 'Tình trạng', sortValue: (r) => r.status, render: (r) => { const t = regTone(r); return <Chip tone={t.tone}>{t.label}</Chip> } },
     {
       key: 'act', header: '', className: 'reg-act',
