@@ -168,7 +168,6 @@ export default function PtClasses() {
     { key: 'name', header: 'Hội viên', sortValue: (c) => c.member.name, render: (c) => <><button type="button" className="cell-main member-link" onClick={() => setMemberPopupId(c.member_id)}>{c.member.name}</button><div className="cell-sub">{c.member.code}</div></> },
     { key: 'phone', header: 'SĐT', render: (c) => c.member.phone },
     { key: 'email', header: 'Email', render: (c) => c.member.email ?? '-' },
-    { key: 'pkg', header: 'Gói PT nhóm', sortValue: (c) => c.package.name, render: (c) => c.package.name },
     { key: 'left', header: 'Còn lại', numeric: true, sortValue: (c) => c.sessions_left ?? 0, render: (c) => c.sessions_total != null ? `${c.sessions_left ?? 0} / ${c.sessions_total} buổi` : '-' },
     { key: 'end', header: 'Hết hạn', numeric: true, sortValue: (c) => c.usage_deadline ?? c.end_date ?? '', render: (c) => fmtDate(c.usage_deadline ?? c.end_date) },
     { key: 'cancels', header: 'Số lần hủy', numeric: true, sortValue: (c) => cancelCounts[c.member_id] ?? 0, render: (c) => ((cancelCounts[c.member_id] ?? 0) > 0 ? <span className="text-bad">{cancelCounts[c.member_id]}</span> : <span className="hint-muted">0</span>) },
