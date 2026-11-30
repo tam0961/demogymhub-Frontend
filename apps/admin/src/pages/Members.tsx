@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext'
 import { useBranch } from '../context/BranchContext'
 import { RequirePermission, usePermission } from '../context/usePermission'
 import { Modal } from '../components/Modal'
+import { ConfirmDialog } from '../components/Dialogs'
 import { PayModal } from '../components/PayModal'
 import { QRImage } from '../components/QRImage'
 import { FaceModal, type FaceResult } from '../components/FaceModal'
@@ -377,6 +378,7 @@ export default function Members() {
             setRows((rs) => rs.map((r) => (r.id === m.id ? { ...r, ...m, current_contract: m.current_contract ?? r.current_contract, pt_contract: m.pt_contract ?? r.pt_contract, branch: m.branch ?? r.branch } : r)))
           }}
           onClose={() => setProfile(null)}
+          onDeleted={() => { setProfile(null); toast('Đã xóa hội viên'); load() }}
         />
       )}
       {editing && (
@@ -407,13 +409,31 @@ export function MemberProfilePopup({ id, onClose }: { id: string; onClose: () =>
   return <MemberProfile member={m} canEdit={false} onEdit={() => {}} onUpdated={(u) => setM((p) => (p ? { ...p, ...u } : p))} onClose={onClose} />
 }
 
-export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose }: { member: Member; canEdit: boolean; onEdit: () => void; onUpdated: (m: Member) => void; onClose: () => void }) {
+export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onDeleted }: { member: Member; canEdit: boolean; onEdit: () => void; onUpdated: (m: Member) => void; onClose: () => void; onDeleted?: () => void }) {
   const { user } = useAuth()
   const { can } = usePermission()
   const nav = useNavigate()
   const [data, setData] = useState<ProfileData | null>(null)
   const [error, setError] = useState('')
   const [faceOpen, setFaceOpen] = useState(false)
+  const [delOpen, setDelOpen] = useState(false)
+  const [delBusy, setDelBusy] = useState(false)
+  const [delErr, setDelErr] = useState('')
+  const delMember = async () => {
+    setDelBusy(true)
+    setDelErr('')
+    try {
+      await api.delete(`/members/${member.id}`)
+      setDelOpen(false)
+      onDeleted?.()
+    } catch (e) {
+      const body = (e as { response?: { data?: { error?: { code?: string; contracts?: number; payments?: number } } } }).response?.data?.error
+      if (body?.code === 'HAS_CONTRACTS') setDelErr(`Hội viên còn ${body.contracts ?? 0} hợp đồng${body.payments ? ` và ${body.payments} phiếu thu` : ''}. Hãy xóa hợp đồng và phiếu thu trước, rồi mới xóa được hội viên.`)
+      else setDelErr(apiError(e).message)
+    } finally {
+      setDelBusy(false)
+    }
+  }
   const [payFor, setPayFor] = useState<Contract | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [tab, setTab] = useState<'info' | 'inbody'>('info')
@@ -464,6 +484,7 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose }: {
           </div>
           <div className="profile-foot-row">
             {canEdit && <Button onClick={onEdit}>Sửa thông tin</Button>}
+            {canEdit && onDeleted && <Button variant="danger" onClick={() => { setDelErr(''); setDelOpen(true) }}>Xóa hội viên</Button>}
             {can('contracts.create') && <Button variant="primary" onClick={() => nav(`/contracts/new?member_id=${member.id}`)}>Tạo HĐ mới</Button>}
           </div>
         </div>
@@ -564,6 +585,17 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose }: {
     </Modal>
     {payFor && <PayModal contract={payFor} onClose={() => { setPayFor(null); setReloadKey((k) => k + 1) }} onChanged={() => setReloadKey((k) => k + 1)} />}
     {faceOpen && <FaceModal member={member} initialFaceId={member.face_id ?? ''} onSave={saveFace} onSent={faceJobs.reload} onClose={() => setFaceOpen(false)} />}
+    {delOpen && (
+      <ConfirmDialog
+        title="Xóa hội viên"
+        danger
+        confirmLabel="Xóa hội viên"
+        busy={delBusy}
+        onClose={() => setDelOpen(false)}
+        message={<><p style={{ margin: 0 }}>Xóa hẳn hội viên <b>{member.name}</b> ({member.code}) khỏi hệ thống. Lịch sử check-in, buổi PT và đăng ký lớp của hội viên cũng bị xóa. Không thể hoàn tác.</p>{delErr && <div className="form-error" role="alert" style={{ marginTop: 10 }}>{delErr}</div>}</>}
+        onConfirm={delMember}
+      />
+    )}
     </>
   )
 }
