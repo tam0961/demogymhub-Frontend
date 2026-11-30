@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { EVENT_LABEL, METHOD_LABEL, PAY_STATUS, categoryLabel, contractActions, daysLeftText, fmtDate, fmtDateTime, fmtMoney, memberStatus } from '../lib/format'
 import { hasHsd, ptUsageMonths } from '../lib/pt'
 import { contractValues, renderDocHtml, templateKeyOf } from '../lib/printDoc'
 import { usePermission } from '../context/usePermission'
-import { FormDialog } from '../components/Dialogs'
+import { ConfirmDialog, FormDialog } from '../components/Dialogs'
 import { Modal } from '../components/Modal'
 import { PayModal, PendingPanel } from '../components/PayModal'
 import { InvoiceModal } from '../components/InvoiceModal'
@@ -34,12 +34,13 @@ export function BundleSection({ c }: { c: Pick<Contract, 'bundled_contracts' | '
 interface TrainingRow { id: string; kind: 'pt_1on1' | 'pt_1on2' | 'group'; start_at: string; end_at: string; completed_at: string | null; trainer: string | null; title: string; note: string | null }
 interface TrainingHistory { rows: TrainingRow[]; summary: { sessions_total: number | null; sessions_left: number | null; done: number } }
 
-type Dlg =null | 'sign' | 'pay' | 'activate' | 'freeze' | 'cancel' | 'staff' | 'edit' | 'invoice' | { pending: Payment } | { receipt: Payment }
+type Dlg =null | 'delete' | { delPay: { payments: number; total: number } } | 'sign' | 'pay' | 'activate' | 'freeze' | 'cancel' | 'staff' | 'edit' | 'invoice' | { pending: Payment } | { receipt: Payment }
 
 export default function ContractDetail() {
   const { id } = useParams()
   const { can } = usePermission()
   const toast = useToast()
+  const navigate = useNavigate()
   const [c, setC] = useState<Contract | null>(null)
   const [error, setError] = useState('')
   const [dlg, setDlg] = useState<Dlg>(null)
@@ -108,6 +109,20 @@ export default function ContractDetail() {
 
   const a = contractActions(c, can)
   const post = (path: string, body?: object) => api.post(`/contracts/${c.id}/${path}`, body ?? {})
+  const del = async (confirmPayments: boolean) => {
+    setBusy(true)
+    try {
+      await api.delete(`/contracts/${c.id}`, { params: confirmPayments ? { confirm_payments: 1 } : {} })
+      toast('Đã xóa hợp đồng')
+      navigate('/contracts')
+    } catch (e) {
+      const body = (e as { response?: { data?: { error?: { code?: string; payments?: number; total?: number } } } }).response?.data?.error
+      if (body?.code === 'HAS_PAYMENTS') setDlg({ delPay: { payments: body.payments ?? 0, total: body.total ?? 0 } })
+      else { setDlg(null); toast(apiError(e).message) }
+    } finally {
+      setBusy(false)
+    }
+  }
   const variant = (k: 'sign' | 'activate' | 'pay') => (a.primary === k ? 'primary' : 'secondary')
 
   const pdf = async () => {
@@ -198,6 +213,7 @@ export default function ContractDetail() {
             {a.pdf && <Button onClick={pdf}>Xem PDF</Button>}
             {can('payments.create') && c.status !== 'cancelled' && c.paid_amount > 0 && <Button onClick={() => setDlg('invoice')}>Lập hóa đơn VAT</Button>}
             {a.cancel && <Button variant="danger" onClick={() => setDlg('cancel')}>Hủy hợp đồng</Button>}
+            {can('contracts.edit') && <Button variant="danger" onClick={() => setDlg('delete')}>Xóa hợp đồng</Button>}
           </div>
         </Panel>
 
@@ -299,6 +315,30 @@ export default function ContractDetail() {
             </Field>
           }
           onSubmit={(reason) => run(() => post('freeze', { days: Number(days), reason }), 'Đã bảo lưu')}
+        />
+      )}
+
+      {dlg === 'delete' && (
+        <ConfirmDialog
+          title="Xóa hợp đồng"
+          danger
+          confirmLabel="Xóa hợp đồng"
+          busy={busy}
+          onClose={close}
+          message={<p style={{ margin: 0 }}>Xóa hẳn hợp đồng <b>{c.code}</b> của <b>{c.member.name}</b> khỏi hệ thống. Không thể hoàn tác.</p>}
+          onConfirm={() => del(false)}
+        />
+      )}
+
+      {dlg && typeof dlg === 'object' && 'delPay' in dlg && (
+        <ConfirmDialog
+          title="Hợp đồng đã có phiếu thu"
+          danger
+          confirmLabel="Xóa luôn phiếu thu"
+          busy={busy}
+          onClose={close}
+          message={<p style={{ margin: 0 }}>Hợp đồng <b>{c.code}</b> có <b>{dlg.delPay.payments}</b> phiếu thu{dlg.delPay.total > 0 ? <> (đã thu <b>{fmtMoney(dlg.delPay.total)}</b>)</> : null}. Bạn có muốn xóa luôn các phiếu thu này không? Phiếu thu bị xóa sẽ không còn tính vào doanh thu. Không thể hoàn tác.</p>}
+          onConfirm={() => del(true)}
         />
       )}
 
