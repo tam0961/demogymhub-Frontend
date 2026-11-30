@@ -519,7 +519,7 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
           <h3 className="cn-box-title">Hợp đồng</h3>
           {data.contracts.length === 0 && <div className="hint-muted">Chưa có hợp đồng</div>}
           {data.contracts.map((c) => {
-            const st = memberStatus({ status: c.status, end_date: c.end_date })
+            const st = memberStatus({ status: c.status, end_date: c.end_date, start_date: c.start_date })
             return (
               <div key={c.id} className="prof-row">
                 <div>

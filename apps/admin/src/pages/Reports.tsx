@@ -330,7 +330,7 @@ export default function Reports() {
           {d.recent_contracts.length === 0 ? <EmptyState title="Chưa có hợp đồng" /> : (
             <div className="table-wrap">
               <table className="table">
-                <thead><tr><th>Mã HĐ</th><th>Hội viên</th><th>Dịch vụ</th><th>Chi nhánh</th><th>Ngày ký</th><th>Trạng thái</th><th className="num">Giá trị</th></tr></thead>
+                <thead><tr><th>Mã HĐ</th><th>Hội viên</th><th>Dịch vụ</th><th>Chi nhánh</th><th>Ngày HĐ</th><th>Trạng thái</th><th className="num">Giá trị</th></tr></thead>
                 <tbody>
                   {d.recent_contracts.map((c) => (
                     <tr key={c.id}>

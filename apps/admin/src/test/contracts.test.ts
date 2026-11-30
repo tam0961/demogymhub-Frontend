@@ -122,6 +122,8 @@ describe('contract status labels and CSV', () => {
     expect(contractStatusLabel({ status: 'active', end_date: '2026-11-15' }, t).label).toBe('Sắp hết hạn')
     expect(contractStatusLabel({ status: 'expired', end_date: null }, t).label).toBe('Hết hạn')
     expect(contractStatusLabel({ status: 'frozen', end_date: null }, t).label).toBe('Bảo lưu')
+    expect(contractStatusLabel({ status: 'active', end_date: '2027-03-01', start_date: '2026-12-02' }, t).label).toBe('Chưa bắt đầu')
+    expect(contractStatusLabel({ status: 'active', end_date: '2027-03-01', start_date: '2026-11-01' }, t).label).toBe('Còn hạn')
     expect(contractStatusLabel({ status: 'signed', end_date: null }, t).label).toBe('Chưa kích hoạt')
     expect(contractStatusLabel({ status: 'draft', end_date: null }, t).label).toBe('Chờ ký')
     expect(contractStatusLabel({ status: 'cancelled', end_date: null }, t).label).toBe('Đã hủy')

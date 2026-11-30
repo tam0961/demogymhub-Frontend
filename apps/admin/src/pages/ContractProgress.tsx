@@ -51,7 +51,7 @@ export default function ContractProgress() {
   const columns: Column<Recent>[] = [
     { key: 'member', header: 'Hội viên', sortValue: (r) => r.member.name, render: (r) => <><span className="cell-main">{r.member.name}</span><div className="cell-sub">{r.member.code}</div></> },
     { key: 'code', header: 'Mã HĐ', render: (r) => <Link to={`/contracts/${r.id}`}>{r.code}</Link> },
-    { key: 'date', header: 'Ngày ký', sortValue: (r) => r.created_at, render: (r) => fmtDate(r.created_at) },
+    { key: 'date', header: 'Ngày HĐ', sortValue: (r) => r.created_at, render: (r) => fmtDate(r.created_at) },
     { key: 'pkg', header: 'Dịch vụ', render: (r) => r.package },
     { key: 'progress', header: 'Tiến độ', sortValue: (r) => r.progress, render: (r) => <div style={{ display: 'flex', gap: 10, alignItems: 'center', minWidth: 160 }}><Bar ratio={r.progress} /><b style={{ width: 40, textAlign: 'right' }}>{Math.round(r.progress * 100)}%</b></div> },
     { key: 'status', header: 'Trạng thái', render: (r) => <Chip tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Chip> },

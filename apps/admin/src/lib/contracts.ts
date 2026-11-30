@@ -2,9 +2,9 @@ import type { Contract, Gender, PayMethod, Payment } from '../types'
 import { METHOD_LABEL, fmtDate, fmtMoney, memberStatus, toCSV } from './format'
 import type { Promo } from './promo'
 
-export const CONTRACT_STATUS_OPTIONS = ['Còn hạn', 'Sắp hết hạn', 'Hết hạn', 'Bảo lưu', 'Chưa kích hoạt', 'Chờ ký', 'Đã hủy']
+export const CONTRACT_STATUS_OPTIONS = ['Còn hạn', 'Sắp hết hạn', 'Hết hạn', 'Bảo lưu', 'Chưa bắt đầu', 'Chưa kích hoạt', 'Chờ ký', 'Đã hủy']
 
-export const contractStatusLabel = (c: Pick<Contract, 'status' | 'end_date'>, today?: string) => memberStatus(c, today)
+export const contractStatusLabel = (c: Pick<Contract, 'status' | 'end_date'> & Partial<Pick<Contract, 'start_date'>>, today?: string) => memberStatus(c, today)
 
 export const sortByDebt = <T extends { debt_amount: number }>(rows: T[]): T[] =>
   rows.filter((c) => c.debt_amount > 0).sort((a, b) => b.debt_amount - a.debt_amount)
@@ -12,7 +12,7 @@ export const sortByDebt = <T extends { debt_amount: number }>(rows: T[]): T[] =>
 export const totalDebt = (rows: { debt_amount: number }[]) => rows.reduce((s, c) => s + c.debt_amount, 0)
 
 export function contractsToCSV(rows: Contract[]): string {
-  const head = ['Mã HĐ', 'Chi nhánh', 'Họ và tên', 'Mã hội viên', 'Gói tập', 'Ngày ký', 'Bắt đầu', 'Hết hạn', 'Giá trị', 'Hình thức', 'Còn nợ', 'Trạng thái']
+  const head = ['Mã HĐ', 'Chi nhánh', 'Họ và tên', 'Mã hội viên', 'Gói tập', 'Ngày HĐ', 'Bắt đầu', 'Hết hạn', 'Giá trị', 'Hình thức', 'Còn nợ', 'Trạng thái']
   const body = rows.map((c) => [
     c.code, c.branch?.name ?? '', c.member.name, c.member.code, c.package.name, fmtDate(c.signed_at ?? c.created_at), fmtDate(c.start_date), fmtDate(c.end_date),
     c.total_amount, c.last_payment_method ? METHOD_LABEL[c.last_payment_method] : '', c.debt_amount, memberStatus(c).label,

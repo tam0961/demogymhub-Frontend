@@ -143,7 +143,7 @@ export default function ContractDetail() {
   const pays = c.payments ?? []
   const pendingSum = pays.filter((p) => p.status === 'pending').reduce((s, p) => s + p.amount, 0)
 
-  const st = memberStatus({ status: c.status, end_date: c.end_date })
+  const st = memberStatus({ status: c.status, end_date: c.end_date, start_date: c.start_date })
   const payCols: Column<Payment>[] = [
     { key: 'at', header: 'Thời gian', sortValue: (p) => p.created_at, render: (p) => fmtDateTime(p.created_at) },
     { key: 'method', header: 'Hình thức', render: (p) => <>{METHOD_LABEL[p.method]}{p.ref ? <div className="cell-sub">{p.ref}</div> : null}</> },
@@ -184,7 +184,7 @@ export default function ContractDetail() {
             <dt>Hội viên</dt><dd><span className="cell-person"><MemberAvatar member={{ id: c.member.id, name: c.member.name, has_photo: mem?.has_photo, photo_version: mem?.photo_version }} size={32} /><span>{c.member.name} ({c.member.code}), {c.member.phone}</span></span></dd>
             <dt>Dịch vụ</dt><dd>{c.package.name} <Chip>{categoryLabel(c.package.category)}</Chip></dd>
             {(c.bundled_contracts ?? []).map((b) => {
-              const s = memberStatus({ status: b.status, end_date: b.end_date })
+              const s = memberStatus({ status: b.status, end_date: b.end_date, start_date: b.start_date })
               return (
                 <div key={b.id} style={{ display: 'contents' }}>
                   <dt>Gói member đi kèm</dt>
