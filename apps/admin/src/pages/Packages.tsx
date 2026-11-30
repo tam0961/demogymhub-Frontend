@@ -27,7 +27,7 @@ export function PackageBoxes({ rows, showInactive, q, canEdit, actions }: { rows
     const cols: Column<Pkg>[] = [
       {
         key: 'name', className: 'pk-name', header: 'Tên gói', sortValue: (p) => p.name,
-        render: (p) => <><span className="cell-main">{p.name}</span>{p.replaces_id && <> <Chip>Phiên bản mới</Chip></>}{p.bundle_only && <> <Chip tone="warn">Đi kèm PT</Chip></>}{p.promo_type && <> <Chip tone="ok">KM đến {fmtDate(p.promo_until)}</Chip></>}</>,
+        render: (p) => <><span className="cell-main">{p.name}</span>{p.replaces_id && <> <Chip>Phiên bản mới</Chip></>}{(p.bundle_only || p.display_group === 'pt_group') && <> <Chip tone="warn">{p.display_group === 'pt_group' ? 'Đi kèm PT nhóm' : 'Đi kèm PT'}</Chip></>}{p.promo_type && <> <Chip tone="ok">KM đến {fmtDate(p.promo_until)}</Chip></>}</>,
       },
       { key: 'price', className: 'pk-price', header: 'Giá', numeric: true, sortValue: (p) => p.price, render: (p) => <>{fmtMoney(p.price)}</> },
       {
