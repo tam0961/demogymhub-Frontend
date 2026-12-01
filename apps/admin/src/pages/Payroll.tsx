@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../components/Dialogs'
 import { Modal } from '../components/Modal'
 import { useToast } from '../components/Toast'
 import { Button, Chip, DataTable, Field, Input, Kpi, KpiRow, MoneyInput, PageHeader, Panel, Segmented, Select, Textarea, type Column } from '../components/ui'
+import { PayrollSheetSettings, PayrollSheetsSection } from './PayrollSheets'
 import { PtStatsSection } from './PtStats'
 import type { PayrollPosition, PayrollPreview, PayrollProfile, PayrollRow, PayrollSettings, PayrollStaff, PayrollTier } from '../types'
 
@@ -66,6 +67,7 @@ function SheetTab({ canManage }: { canManage: boolean }) {
   const [detail, setDetail] = useState<PayrollRow | null>(null)
   const [closing, setClosing] = useState<'close' | 'reopen' | null>(null)
   const [busy, setBusy] = useState(false)
+  const [sheetNonce, setSheetNonce] = useState(0)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -121,6 +123,7 @@ function SheetTab({ canManage }: { canManage: boolean }) {
     try {
       await api.post(closing === 'close' ? '/payroll/close' : '/payroll/reopen', { month })
       toast(closing === 'close' ? `Đã chốt lương tháng ${month}` : `Đã mở lại lương tháng ${month}`)
+      if (closing === 'close') setSheetNonce((n) => n + 1)
       setClosing(null)
       await load()
     } catch (e) {
@@ -160,6 +163,8 @@ function SheetTab({ canManage }: { canManage: boolean }) {
       <Panel title="Bảng lương" count={`${data?.rows.length ?? 0} nhân viên`} flush>
         <DataTable columns={cols} rows={data?.rows ?? []} rowKey={(r) => r.user_id} onRowClick={setDetail} defaultSort={{ key: 'net', dir: 'desc' }} loading={loading} error={error} emptyText="Chưa có nhân viên nào được tính lương. Bật 'Đang tính lương' trong Cài đặt lương." itemLabel="nhân viên" hidePager />
       </Panel>
+
+      {closed && canManage && <PayrollSheetsSection month={month} nonce={sheetNonce} />}
 
       <PtStatsSection month={month} branchId={branchId} />
 
@@ -486,6 +491,8 @@ function SettingsTab({ canManage }: { canManage: boolean }) {
           </div>
         </section>
       )}
+
+      <PayrollSheetSettings canManage={canManage} />
 
       {settings && canManage && (
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
