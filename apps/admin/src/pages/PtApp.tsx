@@ -181,7 +181,7 @@ function NoteBox({ s, onSaved }: { s: Sess; onSaved: () => void }) {
   )
 }
 
-function SessionCard({ g, today, busy, onDone, onSaved }: { g: Sess[]; today: string; busy: string; onDone: (id: string) => void; onSaved: () => void }) {
+function SessionCard({ g, today, busy, onDone, onSaved, onAssign }: { g: Sess[]; today: string; busy: string; onDone: (id: string) => void; onSaved: () => void; onAssign: (s: Sess) => void }) {
   const f = g[0]
   const st = SESSION_STATUS[f.status] ?? SESSION_STATUS.scheduled
   const canDone = dayOf(f.start_at) <= today
@@ -203,6 +203,9 @@ function SessionCard({ g, today, busy, onDone, onSaved }: { g: Sess[]; today: st
             </div>
             {s.status === 'scheduled' && s.member && canDone && (
               <button type="button" className="pta-btn" disabled={busy === s.id} onClick={() => onDone(s.id)}>Đã dạy</button>
+            )}
+            {s.status === 'scheduled' && !s.member && (
+              <button type="button" className="pta-btn" onClick={() => onAssign(s)}>Gán khách</button>
             )}
           </div>
           {s.member && <NoteBox s={s} onSaved={onSaved} />}
@@ -226,7 +229,7 @@ const groupSessions = (rows: Sess[]) => {
 function Home({ d, go, name }: { d: Shared; go: (t: Tab, s?: Sub) => void; name: string }) {
   const today = localDay()
   const cls = useLoad<Cls>('/pt-app/classes', { from: today, to: today })
-  const [adding, setAdding] = useState(false)
+  const [assignSess, setAssignSess] = useState<Sess | null>(null)
   const { busy, complete } = useComplete(d.month.reload)
   const todays = d.month.rows.filter((s) => dayOf(s.start_at) === today && s.status !== 'cancelled')
   const myClasses = cls.rows.filter((c) => c.mine && c.status !== 'cancelled')
@@ -240,8 +243,8 @@ function Home({ d, go, name }: { d: Shared; go: (t: Tab, s?: Sub) => void; name:
   const week = mondayOf(today)
   const weekDone = d.month.rows.filter((s) => s.status === 'completed' && dayOf(s.start_at) >= week).length
   const items = [
-    ...todays.map((s) => ({ t: s.start_at, e: s.end_at, label: s.kind === 'pt_1on2' ? 'PT 1:2' : 'PT 1:1', sub: s.member?.name ?? 'Chưa gán khách', status: s.status })),
-    ...myClasses.map((c) => ({ t: c.start_at, e: c.end_at, label: 'PT nhóm', sub: `${c.title || c.muscle_group || 'Lớp nhóm'} · ${c.registered}/${c.capacity}`, status: c.status })),
+    ...todays.map((s) => ({ t: s.start_at, e: s.end_at, label: s.kind === 'pt_1on2' ? 'PT 1:2' : 'PT 1:1', sub: s.member?.name ?? 'Chưa gán khách - bấm để gán', status: s.status, open: !s.member && s.status === 'scheduled' ? s : null })),
+    ...myClasses.map((c) => ({ t: c.start_at, e: c.end_at, label: 'PT nhóm', sub: `${c.title || c.muscle_group || 'Lớp nhóm'} · ${c.registered}/${c.capacity}`, status: c.status, open: null as Sess | null })),
   ].sort((a, b) => a.t.localeCompare(b.t))
   const err = d.month.err || d.contracts.err || d.leads.err || cls.err
 
@@ -260,15 +263,15 @@ function Home({ d, go, name }: { d: Shared; go: (t: Tab, s?: Sub) => void; name:
           {items.map((i) => {
             const st = SESSION_STATUS[i.status] ?? SESSION_STATUS.scheduled
             return (
-              <div key={i.t + i.label + i.sub} className="pta-row">
+              <div key={i.t + i.label + i.sub} className={`pta-row ${i.open ? 'pta-tap' : ''}`} onClick={i.open ? () => setAssignSess(i.open) : undefined}>
                 <span className="pta-chiptime">{fmtTime(i.t)}</span>
                 <div className="pta-grow"><b>{i.label}</b><div className="pta-sub">{i.sub}</div></div>
                 <Pill tone={st.tone}>{st.label}</Pill>
               </div>
             )
           })}
-          {adding ? <AddSession clients={d.contracts.rows} day={today} onClose={() => setAdding(false)} onDone={() => { setAdding(false); void d.month.reload() }} /> : <button type="button" className="pta-cta wide" onClick={() => setAdding(true)}>Gán khách vào lịch</button>}
         </section>
+        {assignSess && <AssignPopup s={assignSess} clients={d.contracts.rows} onClose={() => setAssignSess(null)} onDone={() => { setAssignSess(null); void d.month.reload() }} />}
 
         <div className="pta-menu">
           <button type="button" onClick={() => go('schedule')}><Ico n="schedule" /><span>Lịch tập</span></button>
@@ -362,7 +365,7 @@ function Schedule({ d }: { d: Shared }) {
   const countOf = (iso: string) => sess.rows.filter((s) => dayOf(s.start_at) === iso && s.status !== 'cancelled').length
   const clsDays = [...new Set(cls.rows.map((c) => dayOf(c.start_at)))]
   const [openCls, setOpenCls] = useState('')
-  const [adding, setAdding] = useState(false)
+  const [assignSess, setAssignSess] = useState<Sess | null>(null)
 
   return (
     <Page title="Lịch tập">
@@ -383,9 +386,9 @@ function Schedule({ d }: { d: Shared }) {
             ))}
           </div>
           {sess.err && <p className="pta-err">{sess.err}</p>}
-          {adding ? <AddSession clients={d.contracts.rows} day={day} onClose={() => setAdding(false)} onDone={() => { setAdding(false); void sess.reload(); void d.month.reload() }} /> : <button type="button" className="pta-cta wide" onClick={() => setAdding(true)}>Gán khách vào lịch</button>}
           {!sess.loading && groups.length === 0 && <Empty text="Không có buổi dạy trong ngày này." />}
-          {groups.map((g) => <SessionCard key={g[0].id} g={g} today={today} busy={busy} onDone={complete} onSaved={() => void sess.reload()} />)}
+          {groups.map((g) => <SessionCard key={g[0].id} g={g} today={today} busy={busy} onDone={complete} onSaved={() => void sess.reload()} onAssign={setAssignSess} />)}
+          {assignSess && <AssignPopup s={assignSess} clients={d.contracts.rows} onClose={() => setAssignSess(null)} onDone={() => { setAssignSess(null); void sess.reload(); void d.month.reload() }} />}
         </>
       )}
 
@@ -424,25 +427,53 @@ function Schedule({ d }: { d: Shared }) {
   )
 }
 
-function AddSession({ clients, day, onDone, onClose }: { clients: Ctr[]; day: string; onDone: () => void; onClose: () => void }) {
-  const [id, setId] = useState('')
-  const options = clients.filter((c) => c.status === 'active' && (c.sessions_left ?? 0) > 0 && c.category !== 'pt_group')
-  const picked = options.find((c) => c.id === id)
+function AssignPopup({ s, clients, onDone, onClose }: { s: Sess; clients: Ctr[]; onDone: () => void; onClose: () => void }) {
+  const toast = useToast()
+  const [kind, setKind] = useState<'pt_1on1' | 'pt_1on2'>(s.kind)
+  const [a, setA] = useState('')
+  const [b, setB] = useState('')
+  const [busy, setBusy] = useState(false)
+  const options = clients.filter((c) => c.status === 'active' && (c.sessions_left ?? 0) > 0 && c.category === kind)
+  const ca = options.find((c) => c.id === a)
+  const cb = options.find((c) => c.id === b)
+  const ready = !!ca && (kind === 'pt_1on1' || (!!cb && cb.id !== ca.id))
+  const pickKind = (k: 'pt_1on1' | 'pt_1on2') => { setKind(k); setA(''); setB('') }
+  const save = async () => {
+    if (!ca) return
+    setBusy(true)
+    try {
+      await api.post(`/pt/sessions/${s.id}/assign`, { member_id: ca.member.id, contract_id: ca.id, ...(kind === 'pt_1on2' && cb ? { partner: { member_id: cb.member.id, contract_id: cb.id } } : {}) })
+      toast('Đã gán khách vào lịch')
+      onDone()
+    } catch (e) {
+      toast(apiError(e).message, true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const row = (label: string, v: string, set: (x: string) => void, skip: string) => (
+    <label>{label}
+      <select className="pta-select" value={v} onChange={(e) => set(e.target.value)}>
+        <option value="">{options.length ? 'Chọn khách' : `Chưa có khách ${kind === 'pt_1on1' ? 'PT 1:1' : 'PT 1:2'} còn buổi`}</option>
+        {options.filter((c) => c.id !== skip).map((c) => <option key={c.id} value={c.id}>{c.member.name}, còn {c.sessions_left} buổi</option>)}
+      </select>
+    </label>
+  )
   return (
-    <section className="pta-card pta-form">
-      <header className="pta-cardhead"><b>Gán khách vào lịch</b></header>
-      <label>Khách của bạn
-        <select className="pta-select" value={id} onChange={(e) => setId(e.target.value)}>
-          <option value="">{options.length ? 'Chọn khách' : 'Chưa có khách PT 1:1 hoặc 1:2 còn buổi'}</option>
-          {options.map((c) => <option key={c.id} value={c.id}>{c.member.name}, còn {c.sessions_left} buổi</option>)}
-        </select>
-      </label>
-      {picked && <BookForm key={picked.id} c={picked} others={clients} initDate={day < localDay() ? localDay() : day} onDone={onDone} onClose={onClose} />}
-      {!picked && <div className="pta-actions"><button type="button" className="pta-cta dark" onClick={onClose}>Đóng</button></div>}
-    </section>
+    <div className="pta-modal" role="dialog" aria-modal="true" onClick={onClose}>
+      <section className="pta-sheet" onClick={(e) => e.stopPropagation()}>
+        <header className="pta-cardhead"><b>Gán khách {fmtTime(s.start_at)}</b></header>
+        <Chips items={[{ key: 'pt_1on1', label: '1-1' }, { key: 'pt_1on2', label: '1-2' }]} value={kind} onChange={pickKind} />
+        {row('Khách 1', a, setA, b)}
+        {kind === 'pt_1on2' && row('Khách 2', b, setB, a)}
+        <div className="pta-actions">
+          <button type="button" className="pta-cta dark" onClick={onClose}>Hủy</button>
+          <button type="button" className="pta-cta" disabled={busy || !ready} onClick={save}>Gán khách</button>
+        </div>
+      </section>
+    </div>
   )
 }
-
 function BookForm({ c, others, initDate, onDone, onClose }: { c: Ctr; others: Ctr[]; initDate?: string; onDone: () => void; onClose: () => void }) {
   const toast = useToast()
   const [date, setDate] = useState(initDate ?? addDay(localDay(), 1))

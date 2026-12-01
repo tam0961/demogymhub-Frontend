@@ -156,3 +156,6 @@ i.done { background: var(--brand); }
 .pta-kpihead { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-bottom: 6px; }
 .pta-prog { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
 .pta-prog i { display: block; height: 100%; background: var(--ok); border-radius: 999px; }
+.pta-modal { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgba(15, 16, 18, .5); }
+.pta-sheet { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 10px; padding: 14px 14px calc(18px + env(safe-area-inset-bottom)); background: #fff; border-radius: 18px 18px 0 0; }
+.pta-sheet label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
