@@ -115,6 +115,7 @@ const attDay = (d: number, a: string, b: string | null) => {
 
 const payrollTiers = (a: [number | null, number][]) => a.map(([upTo, rate]) => ({ upTo, rate }))
 const payrollSheetCfg = { url: '', folder_id: '' }
+const contractDriveCfg = { url: '', folder_id: '' }
 const payrollSettings = {
   memberTiers: payrollTiers([[15_000_000, 1.5], [25_000_000, 2.5], [35_000_000, 3.5], [null, 4.5]]),
   ptTiers: payrollTiers([[30_000_000, 25], [50_000_000, 27], [65_000_000, 30], [null, 35]]),
@@ -763,6 +764,13 @@ export const mockAdapter: AxiosAdapter = async (config) => {
   const body = typeof config.data === 'string' && config.data ? JSON.parse(config.data) : (config.data ?? {})
   const params = (config.params ?? {}) as Record<string, string | number | undefined>
   const ok = (data: unknown, extra: object = {}) => ({ data: { data, ...extra }, status: 200, statusText: 'OK', headers: {}, config })
+  if (url === '/contracts/drive-config') {
+    if (method === 'put') { const b = body as { url: string; folder: string }; contractDriveCfg.url = b.url; contractDriveCfg.folder_id = b.folder; }
+    return ok(contractDriveCfg)
+  }
+  if (url === '/contracts/drive-script') return ok({ code: "const SECRET = 'mock';" })
+  if (/^\/contracts\/[^/]+\/file$/.test(url)) return ok({ stored: true, drive_configured: !!contractDriveCfg.url, drive_url: contractDriveCfg.url ? 'https://drive.google.com/file/d/mock/view' : null, drive_error: null, at: new Date().toISOString() })
+  if (/^\/contracts\/[^/]+\/file\/retry$/.test(url)) return ok({ drive_url: 'https://drive.google.com/file/d/mock/view', drive_error: null })
   if (url === '/contracts/terms-url') {
     if (method === 'put') { mockTermsUrl = String((body as { url?: string })?.url ?? ''); return ok({ url: mockTermsUrl }) }
     return ok({ url: mockTermsUrl })

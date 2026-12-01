@@ -14,7 +14,7 @@ export function loadPhoto(m: Pick<PhotoRef, 'id' | 'photo_version'>): Promise<st
   if (hit) return Promise.resolve(hit)
   let p = pending.get(key)
   if (!p) {
-    p = api.get(`/members/${m.id}/photo`, { responseType: 'blob' })
+    p = api.get(`/members/${m.id}/photo`, { responseType: 'blob', params: m.photo_version ? { v: m.photo_version } : undefined })
       .then((r) => {
         const url = URL.createObjectURL(r.data as Blob)
         cache.set(key, url)

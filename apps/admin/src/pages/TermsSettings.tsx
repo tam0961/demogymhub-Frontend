@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { usePermission } from '../context/usePermission'
+import { ContractDriveSettings } from './ContractDrive'
 import { Button, Field, Input, PageHeader, Panel, useToast } from '../components/ui'
 
 export default function TermsSettings() {
@@ -44,6 +45,7 @@ export default function TermsSettings() {
           {can('system.manage_settings') && <div className="full" style={{ display: 'flex', justifyContent: 'flex-end' }}><Button type="submit" variant="primary" disabled={busy || loading}>{busy ? 'Đang lưu...' : 'Lưu'}</Button></div>}
         </form>
       </Panel>
+      <ContractDriveSettings canManage={can('system.manage_settings')} />
     </>
   )
 }

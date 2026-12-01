@@ -8,6 +8,7 @@ import { contractValues, renderDocHtml, templateKeyOf } from '../lib/printDoc'
 import { usePermission } from '../context/usePermission'
 import { ConfirmDialog, FormDialog } from '../components/Dialogs'
 import { Modal } from '../components/Modal'
+import { ContractDriveStatus } from './ContractDrive'
 import { PayModal, PendingPanel } from '../components/PayModal'
 import { InvoiceModal } from '../components/InvoiceModal'
 import { SignaturePad } from '../components/SignaturePad'
@@ -181,6 +182,7 @@ export default function ContractDetail() {
       <div className="detail-grid">
         <Panel title="Thông tin hợp đồng">
           <dl className="kv">
+            <ContractDriveStatus contractId={c.id} signed={c.status !== 'draft'} />
             <dt>Hội viên</dt><dd><span className="cell-person"><MemberAvatar member={{ id: c.member.id, name: c.member.name, has_photo: mem?.has_photo, photo_version: mem?.photo_version }} size={32} /><span>{c.member.name} ({c.member.code}), {c.member.phone}</span></span></dd>
             <dt>Dịch vụ</dt><dd>{c.package.name} <Chip>{categoryLabel(c.package.category)}</Chip></dd>
             {(c.bundled_contracts ?? []).map((b) => {
