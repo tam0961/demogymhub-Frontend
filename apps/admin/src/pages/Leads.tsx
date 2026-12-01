@@ -35,40 +35,37 @@ function LeadStats({ rows }: { rows: Lead[] }) {
 
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString('sv-SE')
 const inRange = (iso: string, from: string, to: string) => (!from || dayOf(iso) >= from) && (!to || dayOf(iso) <= to)
+const needPt = (l: Lead) => (l.note ?? '').includes('Cần PT tư vấn: Có') || l.pt_name ? 'Có' : (l.note ?? '').includes('Cần PT tư vấn: Không') ? 'Không' : ''
 const EDITABLE: LeadStatus[] = ['new', 'contacted', 'trial_booked', 'lost']
 
-export function leadColumns(actions: { canEdit: boolean; onEdit: (l: Lead) => void; onConvert: (l: Lead) => void; pts?: { id: string; name: string }[]; onAssign?: (l: Lead, ptId: string | null) => void }, _branchOf?: (l: Lead) => Branch | undefined): Column<Lead>[] {
+export function leadColumns(actions: { canEdit: boolean; onEdit: (l: Lead) => void; onConvert: (l: Lead) => void; onDelete?: (l: Lead) => void; pts?: { id: string; name: string }[]; onAssign?: (l: Lead, ptId: string | null) => void }, _branchOf?: (l: Lead) => Branch | undefined): Column<Lead>[] {
   const ptName = (l: Lead) => actions.pts?.find((p) => p.id === l.assigned_to)?.name ?? ''
   return [
-    { key: 'created', header: 'Ngày giờ', sortValue: (l) => l.created_at, render: (l) => fmtDateTime(l.created_at) },
-    { key: 'name', header: 'Khách hàng', sortValue: (l) => l.name, render: (l) => <span className="cell-main">{l.name}</span> },
-    { key: 'phone', header: 'Số điện thoại', sortValue: (l) => l.phone, render: (l) => l.phone },
-    { key: 'source', header: 'Nguồn', sortValue: (l) => l.source ?? '', render: (l) => l.source || '-' },
+    { key: 'created', header: 'Giờ đăng ký', sortValue: (l) => l.created_at, render: (l) => fmtDateTime(l.created_at) },
+    { key: 'name', header: 'Họ tên', sortValue: (l) => l.name, render: (l) => <span className="cell-main">{l.name}</span> },
+    { key: 'phone', header: 'SĐT', sortValue: (l) => l.phone, render: (l) => l.phone },
     { key: 'interest', header: 'Gói quan tâm', sortValue: (l) => l.interest ?? '', render: (l) => l.interest || '-' },
-    { key: 'reg_type', header: 'Nhánh ĐK', sortValue: (l) => l.reg_type ?? '', render: (l) => l.reg_type || '-' },
-    { key: 'pt_name', header: 'PT tư vấn', sortValue: (l) => l.pt_name ?? '', render: (l) => l.pt_name || '-' },
-    { key: 'outcome', header: 'Tình trạng', sortValue: (l) => l.outcome ?? '', render: (l) => l.outcome || '-' },
-    { key: 'call_response', header: 'Phản hồi sau gọi', sortValue: (l) => l.call_response ?? '', render: (l) => l.call_response || '-' },
-    { key: 'option_pref', header: 'Tùy chọn', sortValue: (l) => l.option_pref ?? '', render: (l) => l.option_pref || '-' },
-    { key: 'note', header: 'Ghi chú', sortValue: (l) => l.note ?? '', render: (l) => <span title={l.note ?? ''}>{(l.note ?? '').slice(0, 60) || '-'}</span> },
-    { key: 'status', header: 'Trạng thái', sortValue: (l) => LEAD_STATUS[l.status].label, render: (l) => <Chip tone={LEAD_STATUS[l.status].tone}>{LEAD_STATUS[l.status].label}</Chip> },
+    { key: 'need_pt', header: 'Cần PT tư vấn', sortValue: needPt, render: (l) => needPt(l) || '-' },
     {
-      key: 'assignee', header: 'Sale phụ trách', sortValue: ptName,
+      key: 'assignee', header: 'Người phụ trách', sortValue: ptName,
       render: (l) => (actions.canEdit && actions.onAssign ? (
         <span onClick={(e) => e.stopPropagation()}>
-          <Select aria-label={`Sale phụ trách ${l.name}`} value={l.assigned_to ?? ''} onChange={(e) => actions.onAssign!(l, e.target.value || null)}>
+          <Select aria-label={`Người phụ trách ${l.name}`} value={l.assigned_to ?? ''} onChange={(e) => actions.onAssign!(l, e.target.value || null)}>
             <option value="">Chưa phân công</option>
             {actions.pts?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
         </span>
       ) : (ptName(l) || '-')),
     },
+    { key: 'call_response', header: 'Phản hồi PT', sortValue: (l) => l.call_response ?? '', render: (l) => l.call_response || '-' },
     {
       key: 'actions', header: '',
-      render: (l) => actions.canEdit && (
+      render: (l) => (
         <div className="row-actions" onClick={(e) => e.stopPropagation()}>
-          <Button small onClick={() => actions.onEdit(l)}>Sửa</Button>
-          {l.status !== 'converted' && <Button small onClick={() => actions.onConvert(l)}>Chuyển hội viên</Button>}
+          {l.status === 'converted' && <Chip tone={LEAD_STATUS.converted.tone}>{LEAD_STATUS.converted.label}</Chip>}
+          {actions.canEdit && <Button small onClick={() => actions.onEdit(l)}>Sửa</Button>}
+          {actions.canEdit && l.status !== 'converted' && <Button small onClick={() => actions.onConvert(l)}>Chuyển hội viên</Button>}
+          {actions.canEdit && actions.onDelete && <Button small variant="danger" onClick={() => actions.onDelete!(l)}>Xóa</Button>}
         </div>
       ),
     },
@@ -88,6 +85,7 @@ export default function Leads() {
   const [converting, setConverting] = useState<Lead | null>(null)
   const [convErr, setConvErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [deleting, setDeleting] = useState<Lead | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -134,9 +132,24 @@ export default function Leads() {
     }
   }, [toast])
   const columns = useMemo(
-    () => leadColumns({ canEdit: can('leads.update'), onEdit: setEditing, onConvert: (l) => { setConvErr(''); setConverting(l) }, pts, onAssign: assign }),
+    () => leadColumns({ canEdit: can('leads.update'), onEdit: setEditing, onConvert: (l) => { setConvErr(''); setConverting(l) }, onDelete: setDeleting, pts, onAssign: assign }),
     [can, pts, assign],
   )
+
+  const remove = async () => {
+    if (!deleting) return
+    setBusy(true)
+    try {
+      await api.delete(`/leads/${deleting.id}`)
+      setRows((x) => x.filter((r) => r.id !== deleting.id))
+      setDeleting(null)
+      toast('Đã xóa khách')
+    } catch (e) {
+      toast(apiError(e).message, true)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const convert = async () => {
     if (!converting) return
@@ -197,6 +210,17 @@ export default function Leads() {
       )}
       {editing && (
         <LeadModal lead={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); toast('Đã lưu'); load() }} />
+      )}
+      {deleting && (
+        <ConfirmDialog
+          title="Xóa khách tiềm năng"
+          message={<>Xóa <b>{deleting.name}</b> ({deleting.phone}) khỏi danh sách? Không khôi phục được.</>}
+          confirmLabel="Xóa"
+          danger
+          busy={busy}
+          onConfirm={remove}
+          onClose={() => setDeleting(null)}
+        />
       )}
       {converting && (
         <ConfirmDialog
