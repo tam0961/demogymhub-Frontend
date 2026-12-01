@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
+import { fetchAll } from '../lib/fetchAll'
 import { apiError } from '../lib/errors'
 import { nameLines } from '../lib/nameLines'
 import { GENDER_LABEL, METHOD_LABEL, downloadBlob, fmtDate, fmtDateTime, fmtMoney, daysLeftText, memberStatus, toCSV, CONTRACT_STATUS, PT_REASON } from '../lib/format'
@@ -20,8 +21,6 @@ import { InbodyPanel } from '../components/InbodyPanel'
 import { BranchTag, Button, Chip, DataTable, Field, Icon, Input, Segmented, Select, Tabs, useToast, type Column } from '../components/ui'
 import type { Branch, CheckinItem, Contract, Gender, ListResp, Me, Member, MemberStatus, Payment, PtEligibility } from '../types'
 
-const PAGE = 100
-const MAX_PAGES = 20
 const STATUS_OPTIONS = ['Còn hạn', 'Sắp hết hạn', 'Hết hạn', 'Bảo lưu', 'Chưa bắt đầu', 'Chưa kích hoạt', 'Chờ ký', 'Đã hủy']
 
 export function statusOf(m: Member) {
@@ -30,16 +29,6 @@ export function statusOf(m: Member) {
   if (m.status === 'active') return { label: 'Còn hạn', tone: 'ok' as const }
   if (m.status === 'expired') return { label: 'Hết hạn', tone: 'bad' as const }
   return { label: 'Bảo lưu', tone: 'neutral' as const }
-}
-
-async function fetchAll<T>(url: string, params: Record<string, unknown>): Promise<T[]> {
-  const out: T[] = []
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const { data } = await api.get<ListResp<T>>(url, { params: { ...params, page, limit: PAGE } })
-    out.push(...data.data)
-    if (out.length >= data.meta.total || data.data.length === 0) break
-  }
-  return out
 }
 
 export const showBranchColumn = (user: Pick<Me, 'branches'> | null | undefined, branchId: string | null) => !branchId && (user?.branches.length ?? 0) > 1
