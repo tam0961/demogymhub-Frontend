@@ -2,14 +2,13 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { fmtDateTime } from '../lib/format'
-import { LEAD_STATUS, leadErrorText } from '../lib/leads'
+import { LEAD_STATUS, PHAN_HOI, leadErrorText, needPt } from '../lib/leads'
 import { useAuth } from '../context/AuthContext'
 import { useBranch } from '../context/BranchContext'
 import { usePermission } from '../context/usePermission'
-import { ConfirmDialog } from '../components/Dialogs'
 import { Modal } from '../components/Modal'
 import { DateRangePicker, type DateRange } from '../components/DateRangePicker'
-import { Button, Chip, DataTable, Field, Input, Kpi, KpiRow, Panel, Select, Textarea, useToast, type Column } from '../components/ui'
+import { Button, DataTable, Field, Input, Kpi, KpiRow, Panel, Select, Textarea, useToast, type Column } from '../components/ui'
 import type { Branch, Lead, LeadStatus, ListResp } from '../types'
 
 type Tab = 'all' | LeadStatus
@@ -35,39 +34,28 @@ function LeadStats({ rows }: { rows: Lead[] }) {
 
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString('sv-SE')
 const inRange = (iso: string, from: string, to: string) => (!from || dayOf(iso) >= from) && (!to || dayOf(iso) <= to)
-const needPt = (l: Lead) => (l.note ?? '').includes('Cần PT tư vấn: Có') || l.pt_name ? 'Có' : (l.note ?? '').includes('Cần PT tư vấn: Không') ? 'Không' : ''
 const EDITABLE: LeadStatus[] = ['new', 'contacted', 'trial_booked', 'lost']
 
-export function leadColumns(actions: { canEdit: boolean; onEdit: (l: Lead) => void; onConvert: (l: Lead) => void; onDelete?: (l: Lead) => void; pts?: { id: string; name: string }[]; onAssign?: (l: Lead, ptId: string | null) => void }, _branchOf?: (l: Lead) => Branch | undefined): Column<Lead>[] {
-  const ptName = (l: Lead) => actions.pts?.find((p) => p.id === l.assigned_to)?.name ?? ''
+export function leadColumns(actions: { canEdit: boolean; onResponse?: (l: Lead, v: string | null) => void; pts?: { id: string; name: string }[] }, _branchOf?: (l: Lead) => Branch | undefined): Column<Lead>[] {
+  const ptName = (l: Lead) => actions.pts?.find((p) => p.id === l.assigned_to)?.name || l.pt_name || ''
   return [
     { key: 'created', header: 'Giờ đăng ký', sortValue: (l) => l.created_at, render: (l) => fmtDateTime(l.created_at) },
     { key: 'name', header: 'Họ tên', sortValue: (l) => l.name, render: (l) => <span className="cell-main">{l.name}</span> },
     { key: 'phone', header: 'SĐT', sortValue: (l) => l.phone, render: (l) => l.phone },
     { key: 'interest', header: 'Gói quan tâm', sortValue: (l) => l.interest ?? '', render: (l) => l.interest || '-' },
     { key: 'need_pt', header: 'Cần PT tư vấn', sortValue: needPt, render: (l) => needPt(l) || '-' },
+    { key: 'assignee', header: 'Người phụ trách', sortValue: ptName, render: (l) => ptName(l) || '-' },
     {
-      key: 'assignee', header: 'Người phụ trách', sortValue: ptName,
-      render: (l) => (actions.canEdit && actions.onAssign ? (
+      key: 'call_response', header: 'Phản hồi PT', sortValue: (l) => l.call_response ?? '',
+      render: (l) => (actions.canEdit && actions.onResponse ? (
         <span onClick={(e) => e.stopPropagation()}>
-          <Select aria-label={`Người phụ trách ${l.name}`} value={l.assigned_to ?? ''} onChange={(e) => actions.onAssign!(l, e.target.value || null)}>
-            <option value="">Chưa phân công</option>
-            {actions.pts?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          <Select aria-label={`Phản hồi PT ${l.name}`} value={l.call_response ?? ''} onChange={(e) => actions.onResponse!(l, e.target.value || null)}>
+            <option value="">-</option>
+            {l.call_response && !PHAN_HOI.includes(l.call_response) && <option value={l.call_response}>{l.call_response}</option>}
+            {PHAN_HOI.map((r) => <option key={r} value={r}>{r}</option>)}
           </Select>
         </span>
-      ) : (ptName(l) || '-')),
-    },
-    { key: 'call_response', header: 'Phản hồi PT', sortValue: (l) => l.call_response ?? '', render: (l) => l.call_response || '-' },
-    {
-      key: 'actions', header: '',
-      render: (l) => (
-        <div className="row-actions" onClick={(e) => e.stopPropagation()}>
-          {l.status === 'converted' && <Chip tone={LEAD_STATUS.converted.tone}>{LEAD_STATUS.converted.label}</Chip>}
-          {actions.canEdit && <Button small onClick={() => actions.onEdit(l)}>Sửa</Button>}
-          {actions.canEdit && l.status !== 'converted' && <Button small onClick={() => actions.onConvert(l)}>Chuyển hội viên</Button>}
-          {actions.canEdit && actions.onDelete && <Button small variant="danger" onClick={() => actions.onDelete!(l)}>Xóa</Button>}
-        </div>
-      ),
+      ) : (l.call_response || '-')),
     },
   ]
 }
@@ -82,10 +70,6 @@ export default function Leads() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [editing, setEditing] = useState<Lead | 'new' | null>(null)
-  const [converting, setConverting] = useState<Lead | null>(null)
-  const [convErr, setConvErr] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [deleting, setDeleting] = useState<Lead | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -123,49 +107,18 @@ export default function Leads() {
   useEffect(() => {
     api.get<{ data: { id: string; name: string }[] }>('/contracts/pt-staff', { params: { branch_id: branchId ?? undefined } }).then((r) => setPts(r.data.data)).catch(() => setPts([]))
   }, [branchId])
-  const assign = useCallback(async (l: Lead, ptId: string | null) => {
+  const respond = useCallback(async (l: Lead, v: string | null) => {
     try {
-      await api.patch(`/leads/${l.id}`, { assigned_to: ptId })
-      setRows((x) => x.map((r) => (r.id === l.id ? { ...r, assigned_to: ptId } : r)))
+      await api.patch(`/leads/${l.id}`, { call_response: v })
+      setRows((x) => x.map((r) => (r.id === l.id ? { ...r, call_response: v } : r)))
     } catch (e) {
       toast(apiError(e).message, true)
     }
   }, [toast])
   const columns = useMemo(
-    () => leadColumns({ canEdit: can('leads.update'), onEdit: setEditing, onConvert: (l) => { setConvErr(''); setConverting(l) }, onDelete: setDeleting, pts, onAssign: assign }),
-    [can, pts, assign],
+    () => leadColumns({ canEdit: can('leads.update'), onResponse: respond, pts }),
+    [can, pts, respond],
   )
-
-  const remove = async () => {
-    if (!deleting) return
-    setBusy(true)
-    try {
-      await api.delete(`/leads/${deleting.id}`)
-      setRows((x) => x.filter((r) => r.id !== deleting.id))
-      setDeleting(null)
-      toast('Đã xóa khách')
-    } catch (e) {
-      toast(apiError(e).message, true)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const convert = async () => {
-    if (!converting) return
-    setBusy(true)
-    setConvErr('')
-    try {
-      await api.post(`/leads/${converting.id}/convert`)
-      setConverting(null)
-      toast('Đã chuyển thành hội viên')
-      load()
-    } catch (e) {
-      setConvErr(leadErrorText(apiError(e)).form ?? '')
-    } finally {
-      setBusy(false)
-    }
-  }
 
   return (
     <>
@@ -210,27 +163,6 @@ export default function Leads() {
       )}
       {editing && (
         <LeadModal lead={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); toast('Đã lưu'); load() }} />
-      )}
-      {deleting && (
-        <ConfirmDialog
-          title="Xóa khách tiềm năng"
-          message={<>Xóa <b>{deleting.name}</b> ({deleting.phone}) khỏi danh sách? Không khôi phục được.</>}
-          confirmLabel="Xóa"
-          danger
-          busy={busy}
-          onConfirm={remove}
-          onClose={() => setDeleting(null)}
-        />
-      )}
-      {converting && (
-        <ConfirmDialog
-          title="Chuyển thành hội viên"
-          message={<>Tạo hội viên mới cho <b>{converting.name}</b> ({converting.phone}) tại chi nhánh của khách?{convErr && <div className="form-error" role="alert">{convErr}</div>}</>}
-          confirmLabel="Chuyển hội viên"
-          busy={busy}
-          onConfirm={convert}
-          onClose={() => setConverting(null)}
-        />
       )}
     </>
   )

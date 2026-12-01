@@ -11,6 +11,11 @@ export const LEAD_STATUS: Record<LeadStatus, { label: string; tone: ChipTone }> 
   lost: { label: 'Không thành công', tone: 'bad' },
 }
 
+export const PHAN_HOI = ['Đã chốt', 'Đã hẹn đến tập', 'Hẹn gọi lại', 'Không nghe máy', 'Không quan tâm']
+
+export const needPt = (l: { note?: string | null; pt_name?: string | null }): string =>
+  (l.note ?? '').includes('Cần PT tư vấn: Có') || l.pt_name ? 'Có' : (l.note ?? '').includes('Cần PT tư vấn: Không') ? 'Không' : ''
+
 export function leadErrorText(e: { status: number; code: string; message: string }): { phone?: string; form?: string } {
   if (e.code === 'DUPLICATE_PHONE') return { form: 'Số điện thoại đã là hội viên, không thể chuyển đổi' }
   if (e.code === 'ALREADY_CONVERTED') return { form: 'Khách này đã được chuyển thành hội viên' }

@@ -2,7 +2,8 @@ import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } f
 import { Link, Navigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
-import { fmtDate, fmtMoney, fmtTime, initials } from '../lib/format'
+import { fmtDate, fmtDateTime, fmtMoney, fmtTime, initials } from '../lib/format'
+import { PHAN_HOI, needPt } from '../lib/leads'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 import './ptApp.css'
@@ -14,7 +15,7 @@ interface Person { id: string; code: string; name: string; phone: string }
 interface Sess { id: string; start_at: string; end_at: string; status: string; note: string | null; kind: 'pt_1on1' | 'pt_1on2'; member: Person | null; contract_code: string | null; sessions_left: number | null }
 interface Cls { id: string; title: string | null; muscle_group: string | null; trainer: { id: string; name: string } | null; mine: boolean; start_at: string; end_at: string; capacity: number; status: string; registered: number; registrations: { id: string; name: string; phone: string; status: string }[] }
 interface Ctr { id: string; code: string; status: string; member: Person; package_name: string; category: string; sessions_total: number | null; sessions_left: number | null; start_date: string | null; end_date: string | null; total_amount: number; paid_amount: number; last_active: string | null; off_track: boolean }
-interface LeadRow { id: string; name: string; phone: string; source: string | null; interest: string | null; status: string; note: string | null; created_at: string }
+interface LeadRow { id: string; name: string; phone: string; source: string | null; interest: string | null; status: string; note: string | null; pt_name: string | null; call_response: string | null; created_at: string }
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const localDay = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -51,7 +52,6 @@ const CONTRACT_STATUS: Record<string, { tone: Tone; label: string }> = {
   cancelled: { tone: 'bad', label: 'Đã hủy' },
 }
 const CAT: Record<string, string> = { pt_1on1: 'PT 1:1', pt_1on2: 'PT 1:2', pt_group: 'PT nhóm' }
-const LEAD_STATUS: Record<string, string> = { new: 'Mới', contacted: 'Đã liên hệ', trial_booked: 'Hẹn tập thử', converted: 'Đã chốt', lost: 'Không chốt' }
 
 const Pill = ({ tone, children }: { tone: Tone; children: ReactNode }) => <span className={`pta-pill pta-${tone}`}>{children}</span>
 const Avatar = ({ name }: { name: string }) => <span className={`pta-av pta-av${(name.charCodeAt(0) || 0) % 5}`} aria-hidden="true">{initials(name)}</span>
@@ -225,7 +225,7 @@ function Home({ d, go, name }: { d: Shared; go: (t: Tab, s?: Sub) => void; name:
   const myClasses = cls.rows.filter((c) => c.mine && c.status !== 'cancelled')
   const now = Date.now()
   const pending = todays.filter((s) => s.status === 'scheduled' && s.member && new Date(s.start_at).getTime() <= now)
-  const newLeads = d.leads.rows.filter((l) => l.status === 'new')
+  const newLeads = d.leads.rows.filter((l) => !l.call_response)
   const active = d.contracts.rows.filter((c) => c.status === 'active')
   const soon = active.filter((c) => (c.sessions_left != null && c.sessions_left <= 3) || (c.end_date && new Date(c.end_date).getTime() - now <= 7 * 86400000))
   const debts = active.filter((c) => c.total_amount - c.paid_amount > 0)
@@ -558,17 +558,10 @@ function Clients({ d, preset }: { d: Shared; preset: Sub }) {
 
 function Leads({ d }: { d: Shared }) {
   const toast = useToast()
-  const [f, setF] = useState<'new' | 'talk' | 'won'>('new')
-  const [edit, setEdit] = useState<{ id: string; status: string; note: string } | null>(null)
   const rows = d.leads.rows
-  const grp = (k: string) => (k === 'new' ? rows.filter((l) => l.status === 'new') : k === 'talk' ? rows.filter((l) => ['contacted', 'trial_booked'].includes(l.status)) : rows.filter((l) => l.status === 'converted'))
-  const shown = grp(f)
-  const save = async () => {
-    if (!edit) return
+  const respond = async (l: LeadRow, v: string) => {
     try {
-      await api.patch(`/pt-app/leads/${edit.id}`, { status: edit.status, note: edit.note || null })
-      toast('Đã cập nhật lead')
-      setEdit(null)
+      await api.patch(`/pt-app/leads/${l.id}`, { call_response: v || null })
       await d.leads.reload()
     } catch (e) {
       toast(apiError(e).message, true)
@@ -576,35 +569,27 @@ function Leads({ d }: { d: Shared }) {
   }
   return (
     <Page title="Giao lead MKT">
-      <Chips items={[{ key: 'new', label: `Lead mới (${grp('new').length})` }, { key: 'talk', label: `Đã tư vấn (${grp('talk').length})` }, { key: 'won', label: `Đã chốt (${grp('won').length})` }]} value={f} onChange={setF} />
       {d.leads.err && <p className="pta-err">{d.leads.err}</p>}
-      {!d.leads.loading && shown.length === 0 && <Empty text="Không có lead." />}
+      {!d.leads.loading && rows.length === 0 && <Empty text="Không có lead." />}
       <section className="pta-list">
-        {shown.map((l) => (
+        {rows.map((l) => (
           <div key={l.id} className="pta-leadwrap">
             <div className="pta-item">
               <Avatar name={l.name} />
               <div className="pta-grow">
                 <div className="pta-name">{l.name}</div>
-                <div className="pta-sub">{tel(l.phone)}{l.source ? ` · ${l.source}` : ''}</div>
-                {l.interest && <div className="pta-sub">Quan tâm: {l.interest}</div>}
-                {l.note && <div className="pta-sub">Ghi chú: {l.note}</div>}
+                <div className="pta-sub">{tel(l.phone)} · {fmtDateTime(l.created_at)}</div>
+                <div className="pta-sub">Gói quan tâm: {l.interest || '-'}</div>
+                <div className="pta-sub">Cần PT tư vấn: {needPt(l) || '-'}</div>
               </div>
-              {l.status === 'new' ? <Pill tone="warn">Mới</Pill> : <Pill tone={l.status === 'converted' ? 'ok' : l.status === 'lost' ? 'bad' : 'info'}>{LEAD_STATUS[l.status]}</Pill>}
             </div>
-            {l.status !== 'converted' && edit?.id !== l.id && <button type="button" className="pta-link" onClick={() => setEdit({ id: l.id, status: l.status, note: l.note ?? '' })}>Cập nhật kết quả</button>}
-            {edit?.id === l.id && (
-              <div className="pta-edit">
-                <select className="pta-select" aria-label="Trạng thái lead" value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>
-                  {['new', 'contacted', 'trial_booked', 'lost'].map((s) => <option key={s} value={s}>{LEAD_STATUS[s]}</option>)}
-                </select>
-                <textarea className="pta-select" aria-label="Ghi chú" rows={3} placeholder="Ghi chú" value={edit.note} onChange={(e) => setEdit({ ...edit, note: e.target.value })} />
-                <div className="pta-actions">
-                  <button type="button" className="pta-cta dark" onClick={() => setEdit(null)}>Đóng</button>
-                  <button type="button" className="pta-cta" onClick={save}>Lưu</button>
-                </div>
-              </div>
-            )}
+            <div className="pta-edit">
+              <select className="pta-select" aria-label={`Phản hồi PT ${l.name}`} value={l.call_response ?? ''} onChange={(e) => respond(l, e.target.value)}>
+                <option value="">Phản hồi PT: chưa có</option>
+                {l.call_response && !PHAN_HOI.includes(l.call_response) && <option value={l.call_response}>{l.call_response}</option>}
+                {PHAN_HOI.map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
+            </div>
           </div>
         ))}
       </section>
@@ -774,7 +759,7 @@ export default function PtApp() {
   if (!user.roles.includes('trainer')) return <Navigate to="/" replace />
   const d: Shared = { month, contracts, leads }
   const go = (t: Tab, s: Sub = null) => { setTab(t); setSub(s) }
-  const newLeads = leads.rows.filter((l) => l.status === 'new').length
+  const newLeads = leads.rows.filter((l) => !l.call_response).length
   return (
     <div className="pta">
       <main className="pta-main">
