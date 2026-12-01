@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { fmtDate, fmtMoney, fmtTime, initials } from '../lib/format'
+import { disablePush, enablePush, isSubscribed, pushSupported } from '../lib/push'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 import './ptApp.css'
@@ -720,6 +721,34 @@ function useInstall() {
   return { ev, standalone, ios }
 }
 
+function PushCard() {
+  const toast = useToast()
+  const [on, setOn] = useState<boolean | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { void isSubscribed().then(setOn) }, [])
+  if (!pushSupported()) return null
+  const toggle = async () => {
+    setBusy(true)
+    try {
+      if (on) { await disablePush(); setOn(false); return }
+      const r = await enablePush()
+      if (r === 'ok') { setOn(true); toast('Đã bật thông báo') }
+      else toast(r === 'denied' ? 'Bạn đã chặn thông báo trong cài đặt trình duyệt' : 'Máy chủ chưa bật thông báo', true)
+    } catch (e) {
+      toast(apiError(e).message, true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="pta-card">
+      <header className="pta-cardhead"><b>Thông báo</b></header>
+      <p className="pta-sub">Nhận thông báo khi có lịch PT mới được đặt cho bạn.</p>
+      <button type="button" className="pta-cta" disabled={busy || on === null} onClick={() => void toggle()}>{on ? 'Tắt thông báo' : 'Bật thông báo'}</button>
+    </section>
+  )
+}
+
 function Settings() {
   const { user, logout } = useAuth()
   const inst = useInstall()
@@ -745,6 +774,7 @@ function Settings() {
           )}
         </section>
       )}
+      <PushCard />
       <section className="pta-list">
         <Link className="pta-item" to="/me"><div className="pta-grow pta-name">Đổi mật khẩu và phiên đăng nhập</div><Ico n="next" size={16} /></Link>
         <button type="button" className="pta-item pta-logout" onClick={() => void logout()}><div className="pta-grow pta-name">Đăng xuất</div></button>
