@@ -114,6 +114,7 @@ const attDay = (d: number, a: string, b: string | null) => {
 }
 
 const payrollTiers = (a: [number | null, number][]) => a.map(([upTo, rate]) => ({ upTo, rate }))
+const payrollSheetCfg = { url: '', folder_id: '' }
 const payrollSettings = {
   memberTiers: payrollTiers([[15_000_000, 1.5], [25_000_000, 2.5], [35_000_000, 3.5], [null, 4.5]]),
   ptTiers: payrollTiers([[30_000_000, 25], [50_000_000, 27], [65_000_000, 30], [null, 35]]),
@@ -1910,6 +1911,11 @@ export const mockAdapter: AxiosAdapter = async (config) => {
       return ok(b)
     }
     if (url === '/payroll/refresh' && method === 'post') return ok({ month: (body as { month: string }).month, refreshed: true })
+    if (url === '/payroll/sheet-config' && method === 'get') return ok(payrollSheetCfg)
+    if (url === '/payroll/sheet-config' && method === 'put') { const b = body as { url: string; folder: string }; payrollSheetCfg.url = b.url; payrollSheetCfg.folder_id = b.folder; return ok(payrollSheetCfg) }
+    if (url === '/payroll/sheet-script' && method === 'get') return ok({ code: "const SECRET = 'mock';" })
+    if (url === '/payroll/sheets' && method === 'get') return ok({ month: String(params.month ?? ''), configured: !!payrollSheetCfg.url, status: payrollSheetCfg.url ? 'done' : null, at: new Date().toISOString(), error: null, url: payrollSheetCfg.url ? 'https://docs.google.com/spreadsheets/d/mock/edit' : null, staff: payrollStaff.map((u, i) => ({ user_id: u.user_id, name: u.name, url: payrollSheetCfg.url ? `https://docs.google.com/spreadsheets/d/mock/edit#gid=${i}` : null, error: null })) })
+    if (url === '/payroll/sheets/retry' && method === 'post') return ok({ month: (body as { month: string }).month, status: 'running' })
     if (url === '/payroll/close' && method === 'post') { payrollClosed.add((body as { month: string }).month); return ok({ month: (body as { month: string }).month, status: 'closed', closed_at: new Date().toISOString() }) }
     if (url === '/payroll/reopen' && method === 'post') { payrollClosed.delete((body as { month: string }).month); return ok({ month: (body as { month: string }).month, status: 'open' }) }
     if (url === '/payroll/periods' && method === 'get') return ok([...payrollClosed].map((m) => ({ month: m, status: 'closed', closed_at: new Date().toISOString() })))
