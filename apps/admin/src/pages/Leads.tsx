@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
-import { fmtDateTime } from '../lib/format'
 import { LEAD_STATUS, PHAN_HOI, leadErrorText, needPt } from '../lib/leads'
 import { useAuth } from '../context/AuthContext'
 import { useBranch } from '../context/BranchContext'
@@ -22,7 +21,7 @@ const STAT_COLS = Object.keys(LEAD_STATUS) as LeadStatus[]
 function LeadStats({ rows }: { rows: Lead[] }) {
   const n = (st: LeadStatus) => rows.filter((l) => l.status === st).length
   return (
-    <Panel title="Thống kê" note={`${rows.length} khách`}>
+    <Panel title="Thống kê" note={`${rows.length} khách`} className="lead-stats">
       <KpiRow>
         <Kpi value={rows.length} label="Tổng khách" />
         {STAT_COLS.map((st) => <Kpi key={st} value={n(st)} label={LEAD_STATUS[st].label} />)}
@@ -36,15 +35,16 @@ const dayOf = (iso: string) => new Date(iso).toLocaleDateString('sv-SE')
 const inRange = (iso: string, from: string, to: string) => (!from || dayOf(iso) >= from) && (!to || dayOf(iso) <= to)
 const EDITABLE: LeadStatus[] = ['new', 'contacted', 'trial_booked', 'lost']
 
+const noteText = (n: string | null | undefined) => (n ?? '').replace(/Cần PT tư vấn:\s*(Có|Không)\s*[;,.]?\s*/g, '').trim()
+
 export function leadColumns(actions: { canEdit: boolean; onResponse?: (l: Lead, v: string | null) => void; pts?: { id: string; name: string }[] }, _branchOf?: (l: Lead) => Branch | undefined): Column<Lead>[] {
   const ptName = (l: Lead) => actions.pts?.find((p) => p.id === l.assigned_to)?.name || l.pt_name || ''
   return [
-    { key: 'created', header: 'Giờ đăng ký', sortValue: (l) => l.created_at, render: (l) => fmtDateTime(l.created_at) },
-    { key: 'name', header: 'Họ tên', sortValue: (l) => l.name, render: (l) => <span className="cell-main">{l.name}</span> },
+    { key: 'name', header: 'Tên khách', sortValue: (l) => l.name, render: (l) => <span className="cell-main">{l.name}</span> },
     { key: 'phone', header: 'SĐT', sortValue: (l) => l.phone, render: (l) => l.phone },
     { key: 'interest', header: 'Gói quan tâm', sortValue: (l) => l.interest ?? '', render: (l) => l.interest || '-' },
     { key: 'need_pt', header: 'Cần PT tư vấn', sortValue: needPt, render: (l) => needPt(l) || '-' },
-    { key: 'assignee', header: 'Người phụ trách', sortValue: ptName, render: (l) => ptName(l) || '-' },
+    { key: 'assignee', header: 'Chia lead PT', sortValue: (l) => (needPt(l) === 'Có' ? ptName(l) : ''), render: (l) => (needPt(l) === 'Có' ? ptName(l) || '-' : '') },
     {
       key: 'call_response', header: 'Phản hồi PT', sortValue: (l) => l.call_response ?? '',
       render: (l) => (actions.canEdit && actions.onResponse ? (
@@ -57,6 +57,7 @@ export function leadColumns(actions: { canEdit: boolean; onResponse?: (l: Lead, 
         </span>
       ) : (l.call_response || '-')),
     },
+    { key: 'note', header: 'Ghi chú', sortValue: (l) => noteText(l.note), render: (l) => <span title={noteText(l.note)}>{noteText(l.note).slice(0, 80) || '-'}</span> },
   ]
 }
 
@@ -150,7 +151,7 @@ export default function Leads() {
       </div>
       <LeadStats rows={filtered} />
       <div className="card">
-        <DataTable columns={columns} rows={filtered} rowKey={(l) => l.id} loading={loading} error={error} emptyText="Chưa có khách tiềm năng" itemLabel="khách" />
+        <DataTable columns={columns} rows={filtered} rowKey={(l) => l.id} loading={loading} error={error} emptyText="Chưa có khách tiềm năng" itemLabel="khách" rowClassName={(l) => (needPt(l) === 'Có' ? 'lead-need-pt' : '')} />
       </div>
       {showFilter && (
         <Modal

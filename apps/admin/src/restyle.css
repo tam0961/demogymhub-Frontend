@@ -967,3 +967,10 @@ html:has(.scan-app), html:has(.scan-app) body { background: transparent; overflo
 .panel-body > .prof-row:first-child, .panel-body > button.prof-row-click:first-child, .panel-body > .scan-row:first-child, .panel-body > .task:first-child, .panel-body > .recent:first-child,
 .panel > .task:first-child, .panel > .recent:first-child, .panel > .match-item:first-child { border-top: 0; }
 .panel > div:not(.panel-head) > .task:first-child, .panel > div:not(.panel-head) > .recent:first-child, .panel > div:not(.panel-head) > .prof-row:first-child { border-top: 0; }
+.lead-stats { margin-bottom: 8px; }
+.lead-stats .panel-head { padding-top: 8px; padding-bottom: 4px; }
+.lead-stats .panel-body { padding: 0 14px 10px; }
+.lead-stats .kpi-row { margin-bottom: 0; gap: 10px; }
+.lead-stats .kpi2 { padding: 8px 12px; }
+.lead-stats .kpi2-value { font-size: 20px; }
+.lead-need-pt td { font-weight: 700; }

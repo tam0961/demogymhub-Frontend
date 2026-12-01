@@ -29,7 +29,7 @@ describe('leadColumns', () => {
 
   it('shows only the sheet columns, with no row buttons', () => {
     render1(lead({ note: 'Cần PT tư vấn: Có', pt_name: 'Trang' }))
-    for (const h of ['Giờ đăng ký', 'Họ tên', 'SĐT', 'Gói quan tâm', 'Cần PT tư vấn', 'Người phụ trách', 'Phản hồi PT']) expect(screen.getByText(h)).toBeTruthy()
+    for (const h of ['Tên khách', 'SĐT', 'Gói quan tâm', 'Cần PT tư vấn', 'Chia lead PT', 'Phản hồi PT', 'Ghi chú']) expect(screen.getByText(h)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Sửa' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Xóa' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Chuyển hội viên' })).toBeNull()
