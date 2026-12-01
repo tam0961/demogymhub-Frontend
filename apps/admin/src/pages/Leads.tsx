@@ -89,6 +89,20 @@ export default function Leads() {
     }
   }, [branchId])
   useEffect(() => { load() }, [load])
+  useEffect(() => {
+    const t = setInterval(async () => {
+      if (document.hidden) return
+      try {
+        const { data } = await api.get<ListResp<Lead>>('/leads', { params: { limit: 50, page: 1, branch_id: branchId ?? undefined } })
+        setRows((cur) => {
+          const fresh = new Map(data.data.map((l) => [l.id, l]))
+          const known = new Set(cur.map((l) => l.id))
+          return [...data.data.filter((l) => !known.has(l.id)), ...cur.map((l) => fresh.get(l.id) ?? l)]
+        })
+      } catch { /* keep the current list */ }
+    }, 10000)
+    return () => clearInterval(t)
+  }, [branchId])
 
   const [fl, setFl] = useState<Record<FilterKey, string>>({ source: '', reg_type: '', pt_name: '', outcome: '', call_response: '' })
   const [range, setRange] = useState<DateRange>({ from: '', to: '' })

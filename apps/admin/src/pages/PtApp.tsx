@@ -75,24 +75,29 @@ const Ico = ({ n, size = 22 }: { n: string; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATHS[n]} /></svg>
 )
 
-function useLoad<T>(path: string, params?: Record<string, string>) {
+function useLoad<T>(path: string, params?: Record<string, string>, pollMs = 0) {
   const [rows, setRows] = useState<T[]>([])
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(true)
   const key = JSON.stringify(params ?? {})
-  const reload = useCallback(async () => {
-    setLoading(true)
+  const reload = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
     try {
       const { data } = await api.get(path, { params: JSON.parse(key) })
       setRows(data.data)
       setErr('')
     } catch (e) {
-      setErr(apiError(e).message)
+      if (!silent) setErr(apiError(e).message)
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }, [path, key])
   useEffect(() => { void reload() }, [reload])
+  useEffect(() => {
+    if (!pollMs) return
+    const t = setInterval(() => { if (!document.hidden) void reload(true) }, pollMs)
+    return () => clearInterval(t)
+  }, [reload, pollMs])
   return { rows, err, loading, reload }
 }
 
@@ -783,7 +788,7 @@ export default function PtApp() {
   const today = localDay()
   const month = useLoad<Sess>('/pt-app/schedule', { from: monthStart(today), to: addDay(today, 30) })
   const contracts = useLoad<Ctr>('/pt-app/contracts')
-  const leads = useLoad<LeadRow>('/pt-app/leads')
+  const leads = useLoad<LeadRow>('/pt-app/leads', undefined, 10000)
   if (!ready) return <div className="loading">Đang tải...</div>
   if (!user) return <Navigate to="/login" replace state={{ from: '/pt-app' }} />
   if (!user.roles.includes('trainer')) return <Navigate to="/" replace />
