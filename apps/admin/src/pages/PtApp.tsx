@@ -226,6 +226,7 @@ const groupSessions = (rows: Sess[]) => {
 function Home({ d, go, name }: { d: Shared; go: (t: Tab, s?: Sub) => void; name: string }) {
   const today = localDay()
   const cls = useLoad<Cls>('/pt-app/classes', { from: today, to: today })
+  const [adding, setAdding] = useState(false)
   const { busy, complete } = useComplete(d.month.reload)
   const todays = d.month.rows.filter((s) => dayOf(s.start_at) === today && s.status !== 'cancelled')
   const myClasses = cls.rows.filter((c) => c.mine && c.status !== 'cancelled')
@@ -266,6 +267,7 @@ function Home({ d, go, name }: { d: Shared; go: (t: Tab, s?: Sub) => void; name:
               </div>
             )
           })}
+          {adding ? <AddSession clients={d.contracts.rows} day={today} onClose={() => setAdding(false)} onDone={() => { setAdding(false); void d.month.reload() }} /> : <button type="button" className="pta-cta wide" onClick={() => setAdding(true)}>Gán khách vào lịch</button>}
         </section>
 
         <div className="pta-menu">
@@ -360,6 +362,7 @@ function Schedule({ d }: { d: Shared }) {
   const countOf = (iso: string) => sess.rows.filter((s) => dayOf(s.start_at) === iso && s.status !== 'cancelled').length
   const clsDays = [...new Set(cls.rows.map((c) => dayOf(c.start_at)))]
   const [openCls, setOpenCls] = useState('')
+  const [adding, setAdding] = useState(false)
 
   return (
     <Page title="Lịch tập">
@@ -380,6 +383,7 @@ function Schedule({ d }: { d: Shared }) {
             ))}
           </div>
           {sess.err && <p className="pta-err">{sess.err}</p>}
+          {adding ? <AddSession clients={d.contracts.rows} day={day} onClose={() => setAdding(false)} onDone={() => { setAdding(false); void sess.reload(); void d.month.reload() }} /> : <button type="button" className="pta-cta wide" onClick={() => setAdding(true)}>Gán khách vào lịch</button>}
           {!sess.loading && groups.length === 0 && <Empty text="Không có buổi dạy trong ngày này." />}
           {groups.map((g) => <SessionCard key={g[0].id} g={g} today={today} busy={busy} onDone={complete} onSaved={() => void sess.reload()} />)}
         </>
@@ -420,9 +424,28 @@ function Schedule({ d }: { d: Shared }) {
   )
 }
 
-function BookForm({ c, others, onDone, onClose }: { c: Ctr; others: Ctr[]; onDone: () => void; onClose: () => void }) {
+function AddSession({ clients, day, onDone, onClose }: { clients: Ctr[]; day: string; onDone: () => void; onClose: () => void }) {
+  const [id, setId] = useState('')
+  const options = clients.filter((c) => c.status === 'active' && (c.sessions_left ?? 0) > 0 && c.category !== 'pt_group')
+  const picked = options.find((c) => c.id === id)
+  return (
+    <section className="pta-card pta-form">
+      <header className="pta-cardhead"><b>Gán khách vào lịch</b></header>
+      <label>Khách của bạn
+        <select className="pta-select" value={id} onChange={(e) => setId(e.target.value)}>
+          <option value="">{options.length ? 'Chọn khách' : 'Chưa có khách PT 1:1 hoặc 1:2 còn buổi'}</option>
+          {options.map((c) => <option key={c.id} value={c.id}>{c.member.name}, còn {c.sessions_left} buổi</option>)}
+        </select>
+      </label>
+      {picked && <BookForm key={picked.id} c={picked} others={clients} initDate={day < localDay() ? localDay() : day} onDone={onDone} onClose={onClose} />}
+      {!picked && <div className="pta-actions"><button type="button" className="pta-cta dark" onClick={onClose}>Đóng</button></div>}
+    </section>
+  )
+}
+
+function BookForm({ c, others, initDate, onDone, onClose }: { c: Ctr; others: Ctr[]; initDate?: string; onDone: () => void; onClose: () => void }) {
   const toast = useToast()
-  const [date, setDate] = useState(addDay(localDay(), 1))
+  const [date, setDate] = useState(initDate ?? addDay(localDay(), 1))
   const [time, setTime] = useState('18:00')
   const [dur, setDur] = useState('60')
   const [busy, setBusy] = useState(false)
@@ -588,7 +611,7 @@ function Leads({ d }: { d: Shared }) {
                 <div className="pta-sub">Gói quan tâm: {l.interest || '-'}</div>
               </div>
               <a className="pta-ib pta-act" href={`tel:${l.phone}`} aria-label={`Gọi ${l.name}`}><Ico n="phone" size={20} /></a>
-              <a className="pta-ib pta-act zalo" href={`https://zalo.me/${l.phone.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" aria-label={`Nhắn Zalo ${l.name}`}><Ico n="chat" size={20} /></a>
+              <a className="pta-ib pta-act zalo" href={`https://zalo.me/${l.phone.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" aria-label={`Nhắn Zalo ${l.name}`}><img src="/zalo.png" alt="Zalo" width="36" height="36" /></a>
             </div>
             <div className="pta-edit">
               <select className="pta-select fit" aria-label={`Phản hồi PT ${l.name}`} value={l.call_response ?? ''} onChange={(e) => respond(l, e.target.value)}>
