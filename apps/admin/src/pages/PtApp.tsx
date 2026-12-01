@@ -1,9 +1,10 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { fmtDate, fmtDateTime, fmtMoney, fmtTime, initials } from '../lib/format'
-import { PHAN_HOI, needPt } from '../lib/leads'
+import { PHAN_HOI } from '../lib/leads'
+import { setAccessToken } from '../lib/session'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 import './ptApp.css'
@@ -186,7 +187,7 @@ function SessionCard({ g, today, busy, onDone, onSaved }: { g: Sess[]; today: st
   const canDone = dayOf(f.start_at) <= today
   return (
     <article className="pta-sess">
-      <div className="pta-time">{fmtTime(f.start_at)} – {fmtTime(f.end_at)}</div>
+      <div className="pta-time">{fmtTime(f.start_at)}</div>
       <div className="pta-box">
         <div className="pta-boxhead">
           <b>{f.kind === 'pt_1on2' ? 'PT 1:2' : 'PT 1:1'}</b>
@@ -246,7 +247,7 @@ function Home({ d, go, name }: { d: Shared; go: (t: Tab, s?: Sub) => void; name:
   return (
     <>
       <section className="pta-hero">
-        <div className="pta-logo"><b>TH</b> GYM &amp; FITNESS</div>
+        <img className="pta-logoimg" src="/logo.png" alt="TH Gym" />
         <h1>Xin chào, {givenName(name)}</h1>
         <p>Chúc bạn một ngày dạy thật tốt</p>
       </section>
@@ -259,7 +260,7 @@ function Home({ d, go, name }: { d: Shared; go: (t: Tab, s?: Sub) => void; name:
             const st = SESSION_STATUS[i.status] ?? SESSION_STATUS.scheduled
             return (
               <div key={i.t + i.label + i.sub} className="pta-row">
-                <span className="pta-chiptime">{fmtTime(i.t)} – {fmtTime(i.e)}</span>
+                <span className="pta-chiptime">{fmtTime(i.t)}</span>
                 <div className="pta-grow"><b>{i.label}</b><div className="pta-sub">{i.sub}</div></div>
                 <Pill tone={st.tone}>{st.label}</Pill>
               </div>
@@ -302,22 +303,26 @@ function Home({ d, go, name }: { d: Shared; go: (t: Tab, s?: Sub) => void; name:
   )
 }
 
-function ClassAttend({ c, today, onChanged }: { c: Cls; today: string; onChanged: () => void }) {
+function ClassAttend({ c, clients, onChanged }: { c: Cls; clients: Ctr[]; onChanged: () => void }) {
   const toast = useToast()
-  const [busy, setBusy] = useState('')
-  const finish = async () => {
-    setBusy(c.id)
+  const [busy, setBusy] = useState(false)
+  const [pick, setPick] = useState('')
+  const taken = new Set(c.registrations.map((r) => r.phone))
+  const options = clients.filter((x) => x.status === 'active' && (x.sessions_left ?? 0) > 0 && x.category === 'pt_group' && !taken.has(x.member.phone))
+  const canAdd = c.status === 'scheduled' && new Date(c.start_at).getTime() > Date.now()
+  const assign = async () => {
+    setBusy(true)
     try {
-      await api.post(`/pt/classes/${c.id}/complete`, {})
-      toast('Đã hoàn thành lớp')
+      await api.post(`/pt-app/classes/${c.id}/registrations`, { member_id: pick })
+      toast('Đã gán khách vào lớp')
+      setPick('')
       onChanged()
     } catch (e) {
       toast(apiError(e).message, true)
     } finally {
-      setBusy('')
+      setBusy(false)
     }
   }
-  const canMark = dayOf(c.start_at) === today && c.status !== 'cancelled'
   return (
     <div className="pta-attend">
       {c.registered === 0 && <div className="pta-sub">Chưa có học viên đăng ký.</div>}
@@ -328,7 +333,16 @@ function ClassAttend({ c, today, onChanged }: { c: Cls; today: string; onChanged
           <span className="pta-sub">{r.status === 'absent' ? 'Vắng' : 'Có mặt'}</span>
         </div>
       ))}
-      {canMark && c.status === 'scheduled' && <button type="button" className="pta-cta" disabled={busy === c.id} onClick={finish}>Hoàn thành lớp</button>}
+      {canAdd && (
+        <div className="pta-assign">
+          <select className="pta-select" aria-label="Chọn khách của bạn" value={pick} onChange={(e) => setPick(e.target.value)}>
+            <option value="">{options.length ? 'Chọn khách của bạn' : 'Không có khách PT nhóm còn buổi'}</option>
+            {options.map((x) => <option key={x.id} value={x.member.id}>{x.member.name}, còn {x.sessions_left} buổi</option>)}
+          </select>
+          <button type="button" className="pta-cta" disabled={busy || !pick} onClick={assign}>Gán vào lớp</button>
+        </div>
+      )}
+      <p className="pta-sub">Hoàn thành lớp do lễ tân thực hiện.</p>
     </div>
   )
 }
@@ -341,18 +355,6 @@ function Schedule({ d }: { d: Shared }) {
   const days = Array.from({ length: 7 }, (_, i) => addDay(week, i))
   const sess = useLoad<Sess>('/pt-app/schedule', { from: week, to: addDay(week, 6) })
   const cls = useLoad<Cls>('/pt-app/classes', { from: week, to: addDay(week, 6) })
-  const off = useLoad<string>('/pt-app/off', { from: week, to: addDay(week, 6) })
-  const toast = useToast()
-  const isOff = off.rows.includes(day)
-  const toggleOff = async () => {
-    try {
-      await api.put('/pt-app/off', { date: day, off: !isOff })
-      toast(isOff ? 'Đã bỏ báo OFF' : 'Đã báo OFF ngày này')
-      await off.reload()
-    } catch (e) {
-      toast(apiError(e).message, true)
-    }
-  }
   const { busy, complete } = useComplete(async () => { await sess.reload(); await d.month.reload() })
   const groups = groupSessions(sess.rows.filter((s) => dayOf(s.start_at) === day))
   const countOf = (iso: string) => sess.rows.filter((s) => dayOf(s.start_at) === iso && s.status !== 'cancelled').length
@@ -373,11 +375,10 @@ function Schedule({ d }: { d: Shared }) {
           <div className="pta-strip">
             {days.map((iso) => (
               <button key={iso} type="button" className={`${day === iso ? 'on' : ''} ${iso === today ? 'today' : ''}`} aria-pressed={day === iso} onClick={() => setDay(iso)}>
-                <small>{dow(iso)}</small><b>{iso.slice(8)}/{iso.slice(5, 7)}</b>{off.rows.includes(iso) ? <em>OFF</em> : countOf(iso) > 0 && <i>{countOf(iso)}</i>}
+                <small>{dow(iso)}</small><b>{iso.slice(8)}/{iso.slice(5, 7)}</b>{countOf(iso) > 0 && <i>{countOf(iso)}</i>}
               </button>
             ))}
           </div>
-          <button type="button" className={`pta-off ${isOff ? 'on' : ''}`} disabled={day < today} onClick={toggleOff}>{isOff ? 'Đang báo OFF - bấm để bỏ' : 'Báo OFF ngày này'}</button>
           {sess.err && <p className="pta-err">{sess.err}</p>}
           {!sess.loading && groups.length === 0 && <Empty text="Không có buổi dạy trong ngày này." />}
           {groups.map((g) => <SessionCard key={g[0].id} g={g} today={today} busy={busy} onDone={complete} onSaved={() => void sess.reload()} />)}
@@ -396,7 +397,7 @@ function Schedule({ d }: { d: Shared }) {
                 <tbody>
                   {cls.rows.filter((c) => dayOf(c.start_at) === iso).map((c) => (
                     <Fragment key={c.id}>
-                    <tr className={`${c.mine ? 'pta-mine pta-tap' : ''} ${c.status === 'cancelled' ? 'pta-offrow' : ''}`} onClick={c.mine ? () => setOpenCls(openCls === c.id ? '' : c.id) : undefined}>
+                    <tr className={`${c.mine ? 'pta-mine ' : ''}pta-tap ${c.status === 'cancelled' ? 'pta-offrow' : ''}`} onClick={() => setOpenCls(openCls === c.id ? '' : c.id)}>
                       <td>{fmtTime(c.start_at)}</td>
                       <td>{c.trainer ? givenName(c.trainer.name) : '-'}</td>
                       <td>
@@ -406,7 +407,7 @@ function Schedule({ d }: { d: Shared }) {
                         {c.status === 'completed' && <span> (xong)</span>}
                       </td>
                     </tr>
-                    {c.mine && openCls === c.id && <tr className="pta-mine"><td colSpan={3}><ClassAttend c={c} today={today} onChanged={() => void cls.reload()} /></td></tr>}
+                    {openCls === c.id && <tr className="pta-mine"><td colSpan={3}><ClassAttend c={c} clients={d.contracts.rows} onChanged={() => void cls.reload()} /></td></tr>}
                     </Fragment>
                   ))}
                 </tbody>
@@ -506,10 +507,10 @@ function ClientDetail({ c, d, onBack }: { c: Ctr; d: Shared; onBack: () => void 
         <section className="pta-card">
           <header className="pta-cardhead"><b>Lịch sắp tới</b></header>
           {upcoming.length === 0 && <Empty text="Chưa có buổi hẹn sắp tới." />}
-          {upcoming.map((s) => <div key={s.id} className="pta-row"><div className="pta-grow"><b>{dayLabel(dayOf(s.start_at))}</b><div className="pta-sub">{fmtTime(s.start_at)} – {fmtTime(s.end_at)} · {s.kind === 'pt_1on2' ? 'PT 1:2' : 'PT 1:1'}</div></div></div>)}
+          {upcoming.map((s) => <div key={s.id} className="pta-row"><div className="pta-grow"><b>{dayLabel(dayOf(s.start_at))}</b><div className="pta-sub">{fmtTime(s.start_at)} · {s.kind === 'pt_1on2' ? 'PT 1:2' : 'PT 1:1'}</div></div></div>)}
           <header className="pta-cardhead"><b>Đã tập gần đây</b></header>
           {history.length === 0 && <Empty text="Chưa có buổi hoàn thành trong tháng." />}
-          {history.slice(0, 8).map((s) => <div key={s.id} className="pta-row"><div className="pta-grow"><b>{fmtDate(dayOf(s.start_at))}</b><div className="pta-sub">{fmtTime(s.start_at)} – {fmtTime(s.end_at)}</div></div><Pill tone="ok">Đã hoàn thành</Pill></div>)}
+          {history.slice(0, 8).map((s) => <div key={s.id} className="pta-row"><div className="pta-grow"><b>{fmtDate(dayOf(s.start_at))}</b><div className="pta-sub">{fmtTime(s.start_at)}</div></div><Pill tone="ok">Đã hoàn thành</Pill></div>)}
         </section>
       )}
       {booking && <BookForm c={c} others={d.contracts.rows} onClose={() => setBooking(false)} onDone={() => { setBooking(false); void d.month.reload() }} />}
@@ -585,11 +586,12 @@ function Leads({ d }: { d: Shared }) {
                 <div className="pta-name">{l.name}</div>
                 <div className="pta-sub">{tel(l.phone)} · {fmtDateTime(l.created_at)}</div>
                 <div className="pta-sub">Gói quan tâm: {l.interest || '-'}</div>
-                <div className="pta-sub">Cần PT tư vấn: {needPt(l) || '-'}</div>
               </div>
+              <a className="pta-ib pta-act" href={`tel:${l.phone}`} aria-label={`Gọi ${l.name}`}><Ico n="phone" size={20} /></a>
+              <a className="pta-ib pta-act zalo" href={`https://zalo.me/${l.phone.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" aria-label={`Nhắn Zalo ${l.name}`}><Ico n="chat" size={20} /></a>
             </div>
             <div className="pta-edit">
-              <select className="pta-select" aria-label={`Phản hồi PT ${l.name}`} value={l.call_response ?? ''} onChange={(e) => respond(l, e.target.value)}>
+              <select className="pta-select fit" aria-label={`Phản hồi PT ${l.name}`} value={l.call_response ?? ''} onChange={(e) => respond(l, e.target.value)}>
                 <option value="">Phản hồi PT: chưa có</option>
                 {l.call_response && !PHAN_HOI.includes(l.call_response) && <option value={l.call_response}>{l.call_response}</option>}
                 {PHAN_HOI.map((r) => <option key={r} value={r}>{r}</option>)}
@@ -710,9 +712,47 @@ function useInstall() {
   return { ev, standalone, ios }
 }
 
+function Password({ onBack }: { onBack: () => void }) {
+  const toast = useToast()
+  const [cur, setCur] = useState('')
+  const [nw, setNw] = useState('')
+  const [nw2, setNw2] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async () => {
+    setErr('')
+    if (nw.length < 8) return setErr('Mật khẩu mới tối thiểu 8 ký tự')
+    if (nw !== nw2) return setErr('Mật khẩu nhập lại không khớp')
+    setBusy(true)
+    try {
+      const { data } = await api.post('/auth/change-password', { current: cur, new: nw })
+      if (data.data?.access_token) setAccessToken(data.data.access_token)
+      toast('Đã đổi mật khẩu')
+      onBack()
+    } catch (e) {
+      setErr(apiError(e).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Page title="Đổi mật khẩu" onBack={onBack}>
+      <section className="pta-card pta-pw">
+        <label>Mật khẩu hiện tại<input className="pta-select" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></label>
+        <label>Mật khẩu mới (tối thiểu 8 ký tự)<input className="pta-select" type="password" autoComplete="new-password" value={nw} onChange={(e) => setNw(e.target.value)} /></label>
+        <label>Nhập lại mật khẩu mới<input className="pta-select" type="password" autoComplete="new-password" value={nw2} onChange={(e) => setNw2(e.target.value)} /></label>
+        {err && <p className="pta-err">{err}</p>}
+        <button type="button" className="pta-cta" disabled={busy || !cur || !nw || !nw2} onClick={submit}>Đổi mật khẩu</button>
+      </section>
+    </Page>
+  )
+}
+
 function Settings() {
   const { user, logout } = useAuth()
   const inst = useInstall()
+  const [pw, setPw] = useState(false)
+  if (pw) return <Password onBack={() => setPw(false)} />
   return (
     <Page title="Cài đặt">
       <section className="pta-profile">
@@ -736,7 +776,7 @@ function Settings() {
         </section>
       )}
       <section className="pta-list">
-        <Link className="pta-item" to="/me"><div className="pta-grow pta-name">Đổi mật khẩu và phiên đăng nhập</div><Ico n="next" size={16} /></Link>
+        <button type="button" className="pta-item" onClick={() => setPw(true)}><div className="pta-grow pta-name">Đổi mật khẩu</div><Ico n="next" size={16} /></button>
         <button type="button" className="pta-item pta-logout" onClick={() => void logout()}><div className="pta-grow pta-name">Đăng xuất</div></button>
       </section>
     </Page>
