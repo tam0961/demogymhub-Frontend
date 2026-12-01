@@ -25,19 +25,22 @@ describe('lead status chips', () => {
 
 describe('leadColumns', () => {
   const render1 = (l: Lead, canEdit = true) =>
-    render(<MemoryRouter><DataTable columns={leadColumns({ canEdit, onEdit: noop, onConvert: noop }, () => undefined)} rows={[l]} rowKey={(x) => x.id} /></MemoryRouter>)
+    render(<MemoryRouter><DataTable columns={leadColumns({ canEdit, onResponse: noop }, () => undefined)} rows={[l]} rowKey={(x) => x.id} /></MemoryRouter>)
 
-  it('shows the convert button only for unconverted leads', () => {
-    render1(lead())
-    expect(screen.getByRole('button', { name: 'Chuyển hội viên' })).toBeTruthy()
-    cleanup()
-    render1(lead({ status: 'converted' }))
-    expect(screen.queryByRole('button', { name: 'Chuyển hội viên' })).toBeNull()
-    expect(screen.getByText('Đã chuyển hội viên')).toBeTruthy()
-  })
-  it('hides actions without leads.update', () => {
-    render1(lead(), false)
+  it('shows only the sheet columns, with no row buttons', () => {
+    render1(lead({ note: 'Cần PT tư vấn: Có', pt_name: 'Trang' }))
+    for (const h of ['Giờ đăng ký', 'Họ tên', 'SĐT', 'Gói quan tâm', 'Cần PT tư vấn', 'Người phụ trách', 'Phản hồi PT']) expect(screen.getByText(h)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Sửa' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Xóa' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Chuyển hội viên' })).toBeNull()
+    expect(screen.getByText('Trang')).toBeTruthy()
+  })
+  it('lets staff pick the PT response from the sheet list', () => {
+    render1(lead())
+    expect(screen.getByRole('combobox', { name: /Phản hồi PT/ })).toBeTruthy()
+    cleanup()
+    render1(lead(), false)
+    expect(screen.queryByRole('combobox', { name: /Phản hồi PT/ })).toBeNull()
   })
 })
 
