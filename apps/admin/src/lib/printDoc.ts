@@ -1,5 +1,6 @@
 import { METHOD_LABEL, fmtDate, fmtDateTime, fmtMoney, todayISO } from './format'
 import { paymentCode } from './contracts'
+import { paperCss, type PrinterSettings } from './printSettings'
 import type { Contract, Payment } from '../types'
 
 export const fillTemplate = (text: string, values: Record<string, string>) => text.replace(/\{\{(\w+)\}\}/g, (m, k: string) => values[k] ?? m)
@@ -21,7 +22,7 @@ export function receiptValues(c: Contract & { branch?: { name: string } | null }
   return { ...contractValues(c), ma_phieu_thu: paymentCode(p), ngay_thu: fmtDateTime(p.created_at), so_tien: fmtMoney(p.amount), hinh_thuc: METHOD_LABEL[p.method], nhan_vien_thu: staff ?? '-', ghi_chu: p.note ?? '' }
 }
 
-export function renderDocHtml(title: string, body: string, values: Record<string, string>, withBar = true): string {
+export function renderDocHtml(title: string, body: string, values: Record<string, string>, withBar = true, printer?: PrinterSettings): string {
   const t = escapeHtml(fillTemplate(title, values))
-  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${t}</title><style>body{font:14px/1.7 'Be Vietnam Pro',Arial,sans-serif;margin:0;color:#111}.bar{position:sticky;top:0;background:#f4f4f2;border-bottom:1px solid #ddd;padding:10px 40px;display:flex;justify-content:flex-end}.bar button{font:inherit;padding:6px 14px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer}main{max-width:780px;margin:24px auto;padding:0 40px 60px}h1{text-align:center;font-size:20px}pre{white-space:pre-wrap;font:inherit}@media print{.bar{display:none}main{margin:0}}</style></head><body>${withBar ? '<div class="bar"><button onclick="window.print()">In hoặc lưu thành PDF</button></div>' : ''}<main><h1>${t}</h1><pre>${escapeHtml(fillTemplate(body, values))}</pre></main></body></html>`
+  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${t}</title><style>body{font:14px/1.7 'Be Vietnam Pro',Arial,sans-serif;margin:0;color:#111}.bar{position:sticky;top:0;background:#f4f4f2;border-bottom:1px solid #ddd;padding:10px 40px;display:flex;justify-content:flex-end}.bar button{font:inherit;padding:6px 14px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer}main{max-width:780px;margin:24px auto;padding:0 40px 60px}h1{text-align:center;font-size:20px}pre{white-space:pre-wrap;font:inherit}@media print{.bar{display:none}main{margin:0}}${printer ? paperCss(printer) : ''}</style></head><body>${withBar ? '<div class="bar"><button onclick="window.print()">In hoặc lưu thành PDF</button></div>' : ''}<main><h1>${t}</h1><pre>${escapeHtml(fillTemplate(body, values))}</pre></main></body></html>`
 }

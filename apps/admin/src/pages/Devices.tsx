@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext'
 import { Button, Chip, Field, Input, PageHeader, Panel, Select, useToast } from '../components/ui'
 import { ConfirmDialog } from '../components/Dialogs'
 import { copyText } from './Expiring'
+import InbodyFolder from '../components/InbodyFolder'
+import PrinterSetup from '../components/PrinterSetup'
 
 interface Device { id: string; name: string; branch_id: string; branch_name?: string; device_key: string; last_seen_at: string | null; paused?: boolean }
 const pushUrl = (key: string) => `${window.location.origin}/api/public/attendance/hikvision/${key}`
@@ -109,6 +111,8 @@ export default function Devices() {
         </form>
       </Panel>
       {pausing && <ConfirmDialog title="Tạm dừng kết nối máy chấm công" message={`Khi tạm dừng, khách quét mặt ở "${pausing.name}" sẽ không hiện popup, không tự check-in và không nhận việc đăng ký khuôn mặt. Bấm "Tiếp tục kết nối" để bật lại.`} confirmLabel="Tạm dừng" busy={pauseBusy} onConfirm={() => setPaused(pausing, true)} onClose={() => setPausing(null)} />}
+      <InbodyFolder />
+      <PrinterSetup />
     </>
   )
 }

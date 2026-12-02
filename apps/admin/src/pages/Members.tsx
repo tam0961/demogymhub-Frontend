@@ -390,7 +390,6 @@ export function MemberProfilePopup({ id, onClose }: { id: string; onClose: () =>
 }
 
 export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onDeleted }: { member: Member; canEdit: boolean; onEdit: () => void; onUpdated: (m: Member) => void; onClose: () => void; onDeleted?: () => void }) {
-  const { user } = useAuth()
   const { can } = usePermission()
   const nav = useNavigate()
   const [data, setData] = useState<ProfileData | null>(null)
@@ -417,7 +416,6 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
   const [payFor, setPayFor] = useState<Contract | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [tab, setTab] = useState<'info' | 'inbody'>('info')
-  const branch = member.branch ?? user?.branches.find((b) => b.id === member.branch_id)
 
   useEffect(() => {
     let alive = true
@@ -477,7 +475,6 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
           <dt>Mã hội viên</dt><dd>{member.code}</dd>
           <dt>Điện thoại</dt><dd>{member.phone}</dd>
           <dt>Giới tính</dt><dd>{member.gender ? GENDER_LABEL[member.gender] : '-'}</dd>
-          <dt>Chi nhánh</dt><dd><BranchTag branch={branch} /></dd>
           <dt>Ngày tham gia</dt><dd>{fmtDate(member.created_at)}</dd>
           {member.email && <><dt>Email</dt><dd>{member.email}</dd></>}
         </dl>

@@ -166,6 +166,7 @@ export const branchColor = (code?: string | null) => {
 
 export function BranchTag({ branch, cross }: { branch?: { code: string; name: string } | null; cross?: boolean }) {
   if (!branch) return <span className="hint-muted">-</span>
+  if (branch.code.toUpperCase() === 'Q7') return null
   const c = branchColor(branch.code)
   return (
     <span className="branch-tag">

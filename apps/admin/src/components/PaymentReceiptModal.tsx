@@ -3,6 +3,7 @@ import { api } from '../lib/api'
 import { paymentCode } from '../lib/contracts'
 import { METHOD_LABEL, PAY_STATUS, fmtDateTime, fmtMoney } from '../lib/format'
 import { receiptValues, renderDocHtml } from '../lib/printDoc'
+import { loadPrinter } from '../lib/printSettings'
 import { Modal } from './Modal'
 import { Button, Chip } from './ui'
 import type { Contract, ListResp, Payment } from '../types'
@@ -26,7 +27,9 @@ export function PaymentReceiptModal({ payment, contract, onClose }: { payment: P
     return () => { alive = false }
   }, [contract.id, payment.id, staff])
 
-  const html = useMemo(() => renderDocHtml(tpl.title, tpl.body, receiptValues(contract, payment, staff), false), [tpl, contract, payment, staff])
+  const printer = useMemo(() => loadPrinter(), [])
+  const html = useMemo(() => renderDocHtml(tpl.title, tpl.body, receiptValues(contract, payment, staff), false, printer), [tpl, contract, payment, staff, printer])
+  const autoDone = useRef(false)
   const print = () => { const w = frame.current?.contentWindow; if (w) { w.focus(); w.print() } }
 
   return (
@@ -43,7 +46,7 @@ export function PaymentReceiptModal({ payment, contract, onClose }: { payment: P
           <dt>Nhân viên thu</dt><dd>{staff ?? <span className="hint-muted">-</span>}</dd>
           {payment.note && <><dt>Ghi chú</dt><dd>{payment.note}</dd></>}
         </dl>
-        <iframe ref={frame} className="receipt-frame" title="Mẫu phiếu thu" srcDoc={html} />
+        <iframe ref={frame} className="receipt-frame" title="Mẫu phiếu thu" srcDoc={html} onLoad={() => { if (printer.auto_print && !autoDone.current && staff !== null) { autoDone.current = true; print() } }} />
       </div>
     </Modal>
   )

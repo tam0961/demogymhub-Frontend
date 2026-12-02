@@ -946,6 +946,21 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     t!.checked_out_at = iso()
     return ok(t)
   }
+  if (url === '/members/inbody/import' && method === 'post') {
+    need('inbody.create')
+    const rows = (body?.rows ?? []) as { phone: string; measured_on: string; weight: number; height: number; body_fat: number; muscle: number }[]
+    let imported = 0
+    let duplicate = 0
+    const unmatched = new Set<string>()
+    for (const r of rows) {
+      const m = members.find((x) => x.phone.replace(/\D/g, '') === r.phone.replace(/\D/g, ''))
+      if (!m) { unmatched.add(r.phone); continue }
+      if (inbodyRows.some((x) => x.member_id === m.id && x.measured_on === r.measured_on && x.weight === r.weight && x.source === 'inbody')) { duplicate++; continue }
+      inbodyRows.push({ id: nid('ib'), member_id: m.id, measured_on: r.measured_on, weight: r.weight, height: r.height, body_fat: r.body_fat, muscle: r.muscle, source: 'inbody', note: null, created_by: me.id, created_by_name: me.name, created_at: iso() })
+      imported++
+    }
+    return ok({ imported, duplicate, unmatched: [...unmatched] })
+  }
   const ibm = url.match(/^\/members\/([^/]+)\/inbody(?:\/([^/]+))?$/)
   if (ibm) {
     const m = members.find((x) => x.id === ibm[1])

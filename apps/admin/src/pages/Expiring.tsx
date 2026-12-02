@@ -4,7 +4,7 @@ import { apiError } from '../lib/errors'
 import { fmtDate } from '../lib/format'
 import { reminderText } from '../lib/leads'
 import { useBranch } from '../context/BranchContext'
-import { BranchTag, Button, DataTable, PageHeader, Tabs, useToast, type Column } from '../components/ui'
+import { Button, DataTable, PageHeader, Tabs, useToast, type Column } from '../components/ui'
 import type { ExpiringRow } from '../types'
 
 type Days = '7' | '14' | '30'
@@ -48,7 +48,6 @@ export default function Expiring() {
     { key: 'code', header: 'Mã', sortValue: (r) => r.member_code, render: (r) => r.member_code },
     { key: 'name', header: 'Hội viên', sortValue: (r) => r.name, render: (r) => <><span className="cell-main">{r.name}</span><div className="cell-sub">{r.phone}</div></> },
     { key: 'pkg', header: 'Gói', sortValue: (r) => r.package_name, render: (r) => r.package_name },
-    { key: 'branch', header: 'Chi nhánh', render: (r) => <BranchTag branch={r.branch} /> },
     { key: 'end', header: 'Hết hạn', numeric: true, sortValue: (r) => r.end_date, render: (r) => fmtDate(r.end_date) },
     { key: 'left', header: 'Còn lại', numeric: true, sortValue: (r) => r.days_left, render: (r) => (r.days_left === 0 ? 'Hôm nay' : `${r.days_left} ngày`) },
     { key: 'copy', header: '', render: (r) => <Button small onClick={(e) => { e.stopPropagation(); copy(r) }}>Sao chép tin nhắn</Button> },

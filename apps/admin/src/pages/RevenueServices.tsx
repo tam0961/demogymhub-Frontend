@@ -80,7 +80,7 @@ export default function RevenueServices() {
   return (
     <>
       <PageHeader
-        title="Doanh thu theo dịch vụ"
+        title="Doanh thu theo gói"
         sub="Dịch vụ nào đang gánh doanh thu."
         action={(
           <div style={{ display: 'flex', gap: 8, flexWrap: 'nowrap', alignItems: 'center', whiteSpace: 'nowrap' }}>

@@ -330,14 +330,13 @@ export default function Reports() {
           {d.recent_contracts.length === 0 ? <EmptyState title="Chưa có hợp đồng" /> : (
             <div className="table-wrap">
               <table className="table">
-                <thead><tr><th>Mã HĐ</th><th>Hội viên</th><th>Dịch vụ</th><th>Chi nhánh</th><th>Ngày HĐ</th><th>Trạng thái</th><th className="num">Giá trị</th></tr></thead>
+                <thead><tr><th>Mã HĐ</th><th>Hội viên</th><th>Dịch vụ</th><th>Ngày HĐ</th><th>Trạng thái</th><th className="num">Giá trị</th></tr></thead>
                 <tbody>
                   {d.recent_contracts.map((c) => (
                     <tr key={c.id}>
                       <td><Link to={`/contracts/${c.id}`}>{c.code}</Link></td>
                       <td><span className="cell-main">{c.member.name}</span><div className="cell-sub">{c.member.code}</div></td>
                       <td>{c.package}</td>
-                      <td><BranchTag branch={c.branch} /></td>
                       <td>{fmtDate(c.created_at)}</td>
                       <td><Chip tone={STATUS[c.status]?.tone ?? 'neutral'}>{STATUS[c.status]?.label ?? c.status}</Chip></td>
                       <td className="num">{fmtMoney(c.total_amount)}</td>

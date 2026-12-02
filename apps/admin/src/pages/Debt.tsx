@@ -5,7 +5,7 @@ import { sortByDebt, totalDebt } from '../lib/contracts'
 import { daysLeftText, fmtDate, fmtMoney, memberStatus } from '../lib/format'
 import { useBranch } from '../context/BranchContext'
 import { MemberProfilePopup } from './Members'
-import { BranchTag, Chip, DataTable, Kpi, KpiRow, PageHeader, type Column } from '../components/ui'
+import { Chip, DataTable, Kpi, KpiRow, PageHeader, type Column } from '../components/ui'
 import type { Contract } from '../types'
 
 export default function Debt() {
@@ -39,8 +39,8 @@ export default function Debt() {
 
   const columns: Column<Contract>[] = [
     { key: 'member', header: 'Hội viên', sortValue: (c) => c.member.name, render: (c) => <><div className="cell-main">{c.member.name}</div><div className="cell-sub">{c.member.code} - {c.member.phone}</div></> },
-    { key: 'code', header: 'Hợp đồng', sortValue: (c) => c.code, render: (c) => <><div className="cell-main">{c.code}</div><div className="cell-sub">{c.package.name}</div></> },
-    { key: 'branch', header: 'Chi nhánh', render: (c) => <BranchTag branch={c.branch} /> },
+    { key: 'code', header: 'Hợp đồng', sortValue: (c) => c.code, render: (c) => <div className="cell-main">{c.code}</div> },
+    { key: 'pkg', header: 'Gói tập', sortValue: (c) => c.package.name, render: (c) => c.package.name },
     { key: 'total', header: 'Giá trị', numeric: true, sortValue: (c) => c.total_amount, render: (c) => fmtMoney(c.total_amount) },
     { key: 'paid', header: 'Đã thu', numeric: true, sortValue: (c) => c.paid_amount, render: (c) => fmtMoney(c.paid_amount) },
     { key: 'due', header: 'Hạn đóng', numeric: true, sortValue: (c) => c.due_date ?? '', render: (c) => c.due_date ? <>{fmtDate(c.due_date)}{(c.overdue_days ?? 0) > 0 && <> <Chip tone="bad">quá hạn {c.overdue_days} ngày</Chip></>}</> : '-' },
