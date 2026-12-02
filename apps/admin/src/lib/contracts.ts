@@ -38,6 +38,7 @@ export interface CreateInput {
   signature: string | null
   paid: number
   method: PayMethod
+  collector_user_id?: string | null
   canApprove: boolean
   startDate?: string
   today?: string
@@ -97,7 +98,7 @@ export async function runCreateContract(post: Post, input: CreateInput, errText:
   out.signed = true
   let debt = Number(contract.total_amount ?? 0)
   if (input.paid > 0) {
-    const pay = await run('payment', () => post('/payments', { contract_id: contract.id, method: input.method, amount: input.paid }))
+    const pay = await run('payment', () => post('/payments', { contract_id: contract.id, method: input.method, amount: input.paid, collector_user_id: input.collector_user_id || undefined }))
     out.paymentId = pay.data.data.id
     out.paymentStatus = pay.data.data.status
     if (pay.data.data.status === 'confirmed') debt -= input.paid

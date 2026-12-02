@@ -61,6 +61,7 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
   const [promoValue, setPromoValue] = useState('')
   const [note, setNote] = useState('')
   const [saleId, setSaleId] = useState('')
+  const [collectorId, setCollectorId] = useState('')
   const [sales, setSales] = useState<{ id: string; name: string }[]>([])
   const [ptId, setPtId] = useState('')
   const [pts, setPts] = useState<{ id: string; name: string }[]>([])
@@ -150,9 +151,10 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
   const pkgOk = !!pkg
   const startOk = !!start
   const saleOk = !!saleId || sales.length === 0
+  const collectorOk = qt.paid <= 0 || !!collectorId || sales.length === 0
   const ptOk = !needsPt || !!ptId || pts.length === 0
   const emailReqOk = !isGroup || emailOk
-  const missingCount = [nameOk, phoneOk, pkgOk, startOk, saleOk, ptOk, emailReqOk].filter((x) => !x).length
+  const missingCount = [nameOk, phoneOk, pkgOk, startOk, saleOk, collectorOk, ptOk, emailReqOk].filter((x) => !x).length
   const canNext = missingCount === 0 && !promoErr
   const goNext = () => {
     if (!canNext) {
@@ -222,7 +224,7 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
           faceId: !existing ? faceId.trim() || null : null,
           sale_user_id: saleId || null,
           pt_user_id: needsPt ? ptId || null : null,
-          note, signature: withSignature ? sig : null, paid: withSignature ? qt.paid : 0, method,
+          note, signature: withSignature ? sig : null, paid: withSignature ? qt.paid : 0, method, collector_user_id: collectorId || null,
           canApprove: can('contracts.approve'), startDate: start,
         },
         (e) => apiError(e).message,
@@ -444,7 +446,12 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
               </div>
               <div className="form-grid cols-3">
               <Field label="Ngày thanh toán" htmlFor="cn-pdate"><Input id="cn-pdate" type="date" readOnly value={todayISO()} /></Field>
-              <Field label="Nhân viên thu" htmlFor="cn-staff"><Input id="cn-staff" readOnly value={user?.name ?? ''} /></Field>
+              <Field label="Nhân viên thu" htmlFor="cn-staff" required={qt.paid > 0 && sales.length > 0}>
+                <Select id="cn-staff" aria-invalid={showErr && !collectorOk ? true : undefined} value={collectorId} onChange={(e) => setCollectorId(e.target.value)}>
+                  <option value="">Chọn nhân viên thu</option>
+                  {sales.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                </Select>
+              </Field>
               <Field label="Hình thức thanh toán" htmlFor="cn-method">
                 <Select id="cn-method" value={method} onChange={(e) => setMethod(e.target.value as PayMethod)}>
                   {METHODS.map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}
@@ -495,7 +502,7 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
               <dt>Giá trị</dt><dd>{fmtMoney(qt.total)}{qt.discount > 0 ? ` (đã giảm ${fmtMoney(qt.discount)})` : ''}</dd>
               {promo && <><dt>Khuyến mãi</dt><dd>{promoLabel?.label}: {promoNum.toLocaleString('vi-VN')}</dd></>}
               <dt>Đã thanh toán</dt><dd>{fmtMoney(qt.paid)}{qt.paid > 0 ? `, ${METHOD_LABEL[method]}` : ''}</dd>
-              {qt.paid > 0 && <><dt>Nhân viên thu</dt><dd>{user?.name ?? '-'}</dd></>}
+              {qt.paid > 0 && <><dt>Nhân viên thu</dt><dd>{sales.find((u) => u.id === collectorId)?.name ?? user?.name ?? '-'}</dd></>}
               <dt>Còn thiếu</dt><dd>{fmtMoney(qt.remain)}</dd>
               {qt.remain > 0 && <><dt>Ngày đóng tiếp theo</dt><dd>{fmtDate(nextPayDate)}</dd></>}
             </dl>

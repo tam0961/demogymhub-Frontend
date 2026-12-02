@@ -120,6 +120,15 @@ export function PayModal({ contract, onClose, onChanged }: { contract: Contract;
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [created, setCreated] = useState<Payment | null>(null)
+  const [staff, setStaff] = useState<{ id: string; name: string }[]>([])
+  const [collectorId, setCollectorId] = useState('')
+  useEffect(() => {
+    let alive = true
+    api.get<{ data: { id: string; name: string }[] }>('/contracts/sale-staff', { params: { branch_id: contract.branch_id } })
+      .then((r) => { if (alive) setStaff(r.data.data) })
+      .catch(() => { if (alive) setStaff([]) })
+    return () => { alive = false }
+  }, [contract.branch_id])
   const bank = loadBank()
   const left = Math.max(0, contract.debt_amount - parseMoney(amount))
   const showQr = method === 'transfer' || method === 'vietqr'
@@ -131,7 +140,7 @@ export function PayModal({ contract, onClose, onChanged }: { contract: Contract;
     setErr('')
     try {
       const { data } = await api.post('/payments', {
-        contract_id: contract.id, method, amount: parseMoney(amount), ref: ref.trim() || undefined, note: note.trim() || undefined,
+        contract_id: contract.id, method, amount: parseMoney(amount), ref: ref.trim() || undefined, note: note.trim() || undefined, collector_user_id: collectorId || undefined,
       })
       setCreated(data.data)
       onChanged()
@@ -177,6 +186,12 @@ export function PayModal({ contract, onClose, onChanged }: { contract: Contract;
           </div>
           <div className="cn-money-item"><span className="cn-money-label">Còn lại sau khi thu</span><b className={`cn-money-val ${left > 0 ? 'bad' : 'ok'}`}>{left > 0 ? fmtMoney(left) : 'Đã thu đủ'}</b></div>
         </div>
+        <Field label="Nhân viên thu" htmlFor="pm-staff" required={staff.length > 0}>
+          <Select id="pm-staff" required={staff.length > 0} value={collectorId} onChange={(e) => setCollectorId(e.target.value)}>
+            <option value="">Chọn nhân viên thu</option>
+            {staff.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+          </Select>
+        </Field>
         <Field label="Phương thức" htmlFor="pm-method">
           <Select id="pm-method" value={method} onChange={(e) => setMethod(e.target.value as PayMethod)}>
             {METHODS.map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}

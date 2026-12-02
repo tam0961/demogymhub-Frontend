@@ -12,12 +12,11 @@ import { RequirePermission, usePermission } from '../context/usePermission'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/Dialogs'
 import { PayModal } from '../components/PayModal'
-import { QRImage } from '../components/QRImage'
 import { FaceModal, type FaceResult } from '../components/FaceModal'
 import type { ProcessedPhoto } from '../lib/photo'
 import { MemberAvatar } from '../components/MemberAvatar'
-import { FaceDeviceSend, FaceJobsLine, useFaceJobs } from '../components/FaceDeviceSend'
 import { InbodyPanel } from '../components/InbodyPanel'
+import { FaceJobsLine, useFaceJobs } from '../components/FaceDeviceSend'
 import { BranchTag, Button, Chip, DataTable, Field, Icon, Input, Segmented, Select, Tabs, useToast, type Column } from '../components/ui'
 import type { Branch, CheckinItem, Contract, Gender, ListResp, Me, Member, MemberStatus, Payment, PtEligibility } from '../types'
 
@@ -266,8 +265,6 @@ export default function Members() {
   const urlQ = params.get('q') ?? ''
   const [q, setQ] = useState(urlQ)
   const [status, setStatus] = useState('')
-  const [ptId, setPtId] = useState('')
-  const [pts, setPts] = useState<{ id: string; name: string }[]>([])
   const [filters, setFilters] = useState<MemberFilters>(NO_FILTERS)
   const [filterOpen, setFilterOpen] = useState(false)
   const [rows, setRows] = useState<Member[]>([])
@@ -291,17 +288,13 @@ export default function Members() {
     setLoading(true)
     setError('')
     try {
-      setRows(await fetchAll<Member>('/members', { q: urlQ || undefined, branch_id: branchId ?? undefined, pt_user_id: ptId || undefined }))
+      setRows(await fetchAll<Member>('/members', { q: urlQ || undefined, branch_id: branchId ?? undefined }))
     } catch (e) {
       setError(apiError(e).message)
     } finally {
       setLoading(false)
     }
-  }, [urlQ, branchId, ptId])
-  useEffect(() => {
-    api.get<{ data: { id: string; name: string }[] }>('/contracts/pt-staff', { params: { branch_id: branchId ?? undefined } }).then((r) => setPts(r.data.data)).catch(() => setPts([]))
-  }, [branchId])
-
+  }, [urlQ, branchId])
   useEffect(() => {
     load()
   }, [load])
@@ -327,10 +320,6 @@ export default function Members() {
           <Select aria-label="Lọc trạng thái" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">Mọi trạng thái</option>
             {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
-          </Select>
-          <Select aria-label="Lọc PT phụ trách" value={ptId} onChange={(e) => setPtId(e.target.value)}>
-            <option value="">Tất cả PT</option>
-            {pts.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </Select>
           <Button onClick={() => setFilterOpen(true)}>Bộ lọc{activeFilters ? ` (${activeFilters})` : ''}</Button>
           {selected.length > 0 && <span className="sel-chip"><button type="button" aria-label="Bỏ chọn tất cả" onClick={() => setSelected([])}>×</button>Đã chọn {selected.length} hội viên</span>}
@@ -465,14 +454,11 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
     <>
     <Modal
       title={`${member.name.toLocaleUpperCase('vi-VN')} | ${member.phone}`}
-      size="large"
+      size="xl"
       onClose={onClose}
       footer={
         <div className="profile-foot prof-foot-one">
-          <div className="profile-foot-row">
-            {canEdit && <Button onClick={() => setFaceOpen(true)}>Ảnh khuôn mặt</Button>}
-            {canEdit && <FaceDeviceSend memberId={member.id} memberName={member.name} hasPhoto={!!member.has_photo} onSent={faceJobs.reload} />}
-          </div>
+          <div className="profile-foot-row" style={{ display: "none" }} />
           <div className="profile-foot-row">
             {canEdit && <Button onClick={onEdit}>Sửa thông tin</Button>}
             {canEdit && onDeleted && <Button variant="danger" onClick={() => { setDelErr(''); setDelOpen(true) }}>Xóa hội viên</Button>}
@@ -481,7 +467,7 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
         </div>
       }
     >
-      <div className="prof-grid">
+      <div className={`prof-grid${tab === 'info' ? ' prof-grid-3' : ''}`}>
       <aside className="prof-side">
       <div className="profile-head">
         <div className={`profile-photo${canEdit ? ' is-click' : ''}`} onClick={canEdit ? () => setFaceOpen(true) : undefined}>
@@ -514,7 +500,7 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
             return (
               <div key={c.id} className="prof-row">
                 <div>
-                  <div>{pkgOf(c)}</div>
+                  <div><button type="button" className="cell-link" onClick={() => nav(`/contracts/${c.id}`)}>{pkgOf(c)}</button></div>
                   <div className="cell-sub">{fmtDate(c.start_date)} đến {fmtDate(c.end_date)}</div>
                 </div>
                 <Chip tone={st.tone}>{c.status === 'active' ? st.label : CONTRACT_STATUS[c.status].label}</Chip>
@@ -522,10 +508,10 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
             )
           })}
           </section>
-          {data.contracts.length > 0 && (
+          {data.contracts.some((c) => c.debt_amount > 0) && (
             <section className="cn-box">
-              <h3 className="cn-box-title">Công nợ theo hợp đồng</h3>
-              {data.contracts.map((c) => {
+              <h3 className="cn-box-title">Công nợ</h3>
+              {data.contracts.filter((c) => c.debt_amount > 0).map((c) => {
                 const owes = c.debt_amount > 0 && can('payments.create')
                 const body = (
                   <>
@@ -542,11 +528,16 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
               })}
             </section>
           )}
+        </>
+      )}
+      </div>
+      {data && tab === 'info' && (
+        <div className="prof-main prof-right">
           {can('payments.read') && (
             <section className="cn-box">
-              <h3 className="cn-box-title">Lịch sử thanh toán ({data.payments.length} khoản)</h3>
+              <h3 className="cn-box-title">Lịch sử thanh toán</h3>
               {data.payments.length === 0 && <div className="hint-muted">Chưa có thanh toán</div>}
-              {data.payments.map((p) => (
+              {data.payments.slice(0, 5).map((p) => (
                 <div key={p.id} className="prof-row">
                   <div>
                     <div>{fmtDate(p.created_at)}, {data.contracts.find((c) => c.id === p.contract_id)?.package.name ?? ''} ({p.contract?.code})</div>
@@ -569,9 +560,8 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
               ))}
             </section>
           )}
-        </>
+        </div>
       )}
-      </div>
       </div>
     </Modal>
     {payFor && <PayModal contract={payFor} onClose={() => { setPayFor(null); setReloadKey((k) => k + 1) }} onChanged={() => setReloadKey((k) => k + 1)} />}
@@ -731,18 +721,6 @@ export function MemberModal({ member, onClose, onSaved }: { member: Member | nul
             <span className="hint-muted">{`${hasPhoto ? 'Đã có ảnh.' : 'Chưa có ảnh.'}${faceId ? ` Face ID: ${faceId}.` : ''}`}</span>
           </div>
         </section>
-        {member && (
-          <section className="cn-box">
-            <h3 className="cn-box-title">Mã QR check-in</h3>
-            <div className="qr-box">
-              <QRImage text={member.code} size={140} />
-              <div>
-                <b>{member.code}</b>
-                <Button small onClick={() => window.print()}>In mã</Button>
-              </div>
-            </div>
-          </section>
-        )}
       </form>
     </Modal>
     {faceOpen && <FaceModal member={member} initialPhoto={photo} initialFaceId={faceId} onSave={saveFace} onClose={() => setFaceOpen(false)} />}

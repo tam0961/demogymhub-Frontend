@@ -1257,6 +1257,8 @@ export const mockAdapter: AxiosAdapter = async (config) => {
       : []
     return ok({ rows, summary: { sessions_total: (c as Contract).sessions_total ?? null, sessions_left: (c as Contract).sessions_left ?? null, done: rows.length } })
   }
+  if (url === '/contracts/sale-staff') return ok([{ id: 'u-sale1', name: 'Ngô Thị Huyền Trang' }, { id: 'u-sale2', name: 'Vũ Bảo Khánh' }])
+  if (url === '/contracts/pt-staff') return ok([{ id: 'u-pt1', name: 'Vũ Bảo Khánh' }, { id: 'u-pt2', name: 'Ngô Thị Huyền Trang' }, { id: 'u-pt3', name: 'Thịnh' }])
   const cm = url.match(/^\/contracts\/([^/]+)(?:\/(\w+))?$/)
   if (cm) {
     const c = contracts.find((x) => x.id === cm[1])
@@ -1371,6 +1373,8 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     if (params.status) rows = rows.filter((p) => p.status === params.status)
     if (params.method) rows = rows.filter((p) => p.method === params.method)
     if (params.date) rows = rows.filter((p) => p.created_at.slice(0, 10) === params.date)
+    if (params.from) rows = rows.filter((p) => p.created_at.slice(0, 10) >= (params.from ?? ''))
+    if (params.to) rows = rows.filter((p) => p.created_at.slice(0, 10) <= (params.to ?? ''))
     rows = rows.slice().sort((a, b) => b.created_at.localeCompare(a.created_at))
     return paged(rows.map((p) => {
       const c = contracts.find((x) => x.id === p.contract_id)
@@ -1844,10 +1848,8 @@ export const mockAdapter: AxiosAdapter = async (config) => {
   if (url === '/zalo/bot/report-preview') return ok(new Blob(['%PDF-1.4'], { type: 'application/pdf' }))
   if (url === '/zalo/bot/report-send') { botCfg.report_last = { month: '2026-10', url: 'https://drive.google.com/file/d/mock/view', at: new Date().toISOString() }; return ok({ month: '2026-10', url: botCfg.report_last.url }) }
   if (url === '/zalo/bot/check' || url === '/zalo/bot/send-test' || url === '/zalo/bot/send-test-clean' || url === '/zalo/bot/send-test-shoot') return ok({ ok: true, message: 'ok' })
-  if (url === '/contracts/pt-staff') return ok([{ id: 'u-pt1', name: 'Vũ Bảo Khánh' }, { id: 'u-pt2', name: 'Ngô Thị Huyền Trang' }, { id: 'u-pt3', name: 'Thịnh' }])
   if (/^\/contracts\/[^/]+\/staff$/.test(url) && method === 'patch') return ok({})
   if (/^\/contracts\/[^/]+$/.test(url) && method === 'patch') { need('contracts.edit'); return ok({}) }
-  if (url === '/contracts/sale-staff') return ok([{ id: 'u-sale1', name: 'Ngô Thị Huyền Trang' }, { id: 'u-sale2', name: 'Vũ Bảo Khánh' }])
   if (url === '/attendance/face-jobs' && method === 'get') return ok([{ id: 'fj1', device_name: 'Máy Q7', status: 'done', message: null, created_at: new Date().toISOString() }])
   if (url === '/attendance/face-jobs' && method === 'post') return ok([{ id: 'fj2', status: 'pending' }])
   if (url === '/staff' || url.startsWith('/staff/')) {
