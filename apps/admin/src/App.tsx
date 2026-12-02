@@ -28,7 +28,6 @@ import SheetSettings from './pages/SheetSettings'
 import PrintTemplates from './pages/PrintTemplates'
 import PtDesk from './pages/PtDesk'
 import RevenueServices from './pages/RevenueServices'
-import ContractProgress from './pages/ContractProgress'
 import OpsStats from './pages/OpsStats'
 import WorkPerformance from './pages/WorkPerformance'
 import MarketingStats from './pages/MarketingStats'
@@ -86,7 +85,6 @@ export default function App() {
         <Route path="pt/one"element={<PermRoute permission="pt_sessions.read"><PtOne /></PermRoute>} />
         <Route path="pt/desk" element={<PermRoute permission="pt_sessions.read"><PtDesk /></PermRoute>} />
         <Route path="reports/services" element={<PermRoute permission="reports.view"><RevenueServices /></PermRoute>} />
-        <Route path="reports/progress" element={<PermRoute permission="reports.view"><ContractProgress /></PermRoute>} />
         <Route path="reports/ops" element={<PermRoute permission="reports.view"><OpsStats /></PermRoute>} />
         <Route path="reports/work" element={<PermRoute permission="reports.view"><WorkPerformance /></PermRoute>} />
         <Route path="pt/classes" element={<PermRoute permission="pt_sessions.read"><PtClasses /></PermRoute>} />

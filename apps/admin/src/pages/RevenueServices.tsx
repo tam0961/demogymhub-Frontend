@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
-import { fmtMoney, fmtTr } from '../lib/format'
+import { fmtMoney, fmtTr, todayISO } from '../lib/format'
 import { useBranch } from '../context/BranchContext'
 import { DataTable, PageHeader, Panel, Select, type Column } from '../components/ui'
 
@@ -10,6 +10,7 @@ interface Data { days: number; total: number; groups: { key: 'gym' | 'pt' | 'gro
 
 const RANGES = [{ v: 7, label: '7 ngày qua' }, { v: 30, label: '30 ngày qua' }, { v: 90, label: '90 ngày qua' }, { v: 365, label: '12 tháng qua' }]
 const GROUP: Record<string, { label: string; color: string }> = { gym: { label: 'Gym', color: 'var(--brand)' }, pt: { label: 'PT', color: 'var(--c2)' }, group: { label: 'Lớp nhóm', color: 'var(--c3)' } }
+const shift = (iso: string, n: number) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10)
 const pct = (x: number) => `${(x * 100).toFixed(1).replace('.', ',')}%`
 const compact = (n: number) => (Math.abs(n) >= 1e6 ? fmtTr(n) : fmtMoney(n))
 
@@ -34,23 +35,25 @@ function Donut({ parts, total }: { parts: { color: string; value: number }[]; to
 
 export default function RevenueServices() {
   const { branchId } = useBranch()
-  const [days, setDays] = useState(30)
+  const [from, setFrom] = useState(() => shift(todayISO(), -29))
+  const [to, setTo] = useState(todayISO)
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
   const load = useCallback(async () => {
+    if (!from || !to || from > to) { setError('Khoảng ngày không hợp lệ'); setLoading(false); return }
     setLoading(true)
     setError('')
     try {
-      const r = await api.get<{ data: Data }>('/reports/revenue-services', { params: { days, branch_id: branchId ?? undefined } })
+      const r = await api.get<{ data: Data }>('/reports/revenue-services', { params: { from, to, branch_id: branchId ?? undefined } })
       setData(r.data.data)
     } catch (e) {
       setError(apiError(e).message)
     } finally {
       setLoading(false)
     }
-  }, [days, branchId])
+  }, [from, to, branchId])
   useEffect(() => { load() }, [load])
 
   const columns: Column<Item>[] = [
@@ -66,7 +69,16 @@ export default function RevenueServices() {
       <PageHeader
         title="Doanh thu theo dịch vụ"
         sub="Dịch vụ nào đang gánh doanh thu."
-        action={<Select aria-label="Khoảng thời gian" value={days} onChange={(e) => setDays(Number(e.target.value))}>{RANGES.map((r) => <option key={r.v} value={r.v}>{r.label}</option>)}</Select>}
+        action={(
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <Select aria-label="Chọn nhanh" value="" onChange={(e) => { if (e.target.value) { setTo(todayISO()); setFrom(shift(todayISO(), -(Number(e.target.value) - 1))) } }}>
+              <option value="">Chọn nhanh</option>
+              {RANGES.map((r) => <option key={r.v} value={r.v}>{r.label}</option>)}
+            </Select>
+            <input className="input" type="date" aria-label="Từ ngày" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+            <input className="input" type="date" aria-label="Đến ngày" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+          </div>
+        )}
       />
       {error && <div className="form-error" role="alert">{error}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16, alignItems: 'start' }}>

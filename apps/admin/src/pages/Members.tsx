@@ -64,10 +64,11 @@ export function memberColumns(showBranch: boolean, branchOf: (m: Member) => Bran
       render: (m) => (
         <div className="cell-person">
           <MemberAvatar member={m} />
-          <div><div className="cell-main">{nameLines(m.name)}</div><div className="cell-sub">{m.phone}{m.gender ? ` · ${GENDER_LABEL[m.gender]}` : ''}</div></div>
+          <div><div className="cell-main">{nameLines(m.name)}</div></div>
         </div>
       ),
     },
+    { key: 'phone', className: 'mb-phone', header: 'Số điện thoại', sortValue: (m) => m.phone, render: (m) => m.phone },
     { key: 'status', className: 'mb-status', header: 'Trạng thái', sortValue: (m) => statusOf(m).label, render: (m) => { const s = statusOf(m); return <Chip tone={s.tone}>{s.label}</Chip> } },
   ]
   if (showBranch) cols.push({ key: 'branch', header: 'Chi nhánh', sortValue: (m) => branchOf(m)?.name, render: (m) => <BranchTag branch={branchOf(m)} /> })
