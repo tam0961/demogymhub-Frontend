@@ -87,7 +87,6 @@ export default function ScanPopup() {
   const [queue, setQueue] = useState<ScanItem[]>([])
   const [bridgeOk, setBridgeOk] = useState<boolean | null>(null)
   const [paused, setPaused] = useState<boolean | null>(null)
-  const [perm, setPerm] = useState<NotificationPermission | 'none'>(typeof Notification === 'undefined' ? 'none' : Notification.permission)
   const cur = queue[0]
 
   useEffect(() => {
@@ -133,10 +132,7 @@ export default function ScanPopup() {
   }, [cur, next])
 
   const warn = bridgeOk === false && !paused ? <div className="scan-offline" role="alert">Cầu nối máy chấm công đang tắt. Khách quét mặt sẽ không hiện popup và không tự check-in. Hãy mở lại chay-quet.bat trên máy này.</div> : null
-  const ask = perm === 'default' ? (
-    <button type="button" className="scan-notify" onClick={() => { void Notification.requestPermission().then(setPerm) }}>Bật thông báo để popup check-in hiện cả khi không mở tab này</button>
-  ) : null
-  if (!cur) return <>{warn}{ask}</>
+  if (!cur) return <>{warn}</>
   const m = cur.member
   const v = verdict(cur)
   const days = m?.end_date ? daysLeftText(m.end_date) : ''
@@ -148,7 +144,6 @@ export default function ScanPopup() {
   return (
     <>
     {warn}
-    {ask}
     <div className="scan-overlay" role="alertdialog" aria-live="assertive" aria-label="Khách vừa quét mặt">
       <div className={`scan-card scan-${v.tone}`}>
         <div className="scan-banner">
