@@ -1,6 +1,6 @@
 export interface InbodyImportRow { phone: string; measured_on: string; weight: number; height: number; body_fat: number; muscle: number }
 
-const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/^\d+ /, '')
 
 export function decodeCsv(buf: ArrayBuffer): string {
   const b = new Uint8Array(buf)
@@ -34,23 +34,27 @@ export function parseCsv(text: string): string[][] {
   return rows
 }
 
-const FIELDS: Record<keyof InbodyImportRow, string[][]> = {
-  phone: [['tel'], ['phone'], ['mobile'], ['so dien thoai'], ['sdt'], ['dien thoai'], ['id']],
-  measured_on: [['datetimes'], ['date'], ['ngay'], ['test date'], ['time']],
-  weight: [['weight'], ['can nang'], ['wt']],
-  height: [['height'], ['chieu cao'], ['ht']],
-  body_fat: [['pbf'], ['percent body fat'], ['body fat percentage'], ['ty le mo'], ['mo co the']],
-  muscle: [['smm'], ['skeletal muscle mass'], ['khoi luong co']],
+const FIELDS: Record<'measured_on' | 'weight' | 'height' | 'body_fat' | 'muscle', string[]> = {
+  measured_on: ['test date time', 'test date', 'datetimes', 'date', 'ngay do', 'ngay'],
+  weight: ['weight', 'can nang'],
+  height: ['height', 'chieu cao'],
+  body_fat: ['pbf', 'percent body fat', 'ty le mo'],
+  muscle: ['smm', 'skeletal muscle mass', 'khoi luong co'],
 }
+const PHONE_FIELDS = ['mobile number', 'phone number', 'tel', 'phone', 'so dien thoai', 'sdt', 'id']
 
-function pickColumn(headers: string[], names: string[][]): number {
+function pickColumn(headers: string[], names: string[]): number {
   const h = headers.map(fold)
-  for (const [n] of names) {
-    let i = h.findIndex((x) => x === n)
-    if (i < 0 && n.length > 3) i = h.findIndex((x) => x.includes(n))
+  for (const n of names) {
+    const i = h.findIndex((x) => x === n || x.startsWith(`${n} `))
     if (i >= 0) return i
   }
   return -1
+}
+
+const phonesOf = (headers: string[]) => {
+  const h = headers.map(fold)
+  return PHONE_FIELDS.map((n) => h.findIndex((x) => x === n || x.startsWith(`${n} `))).filter((i, k, a) => i >= 0 && a.indexOf(i) === k)
 }
 
 const num = (s: string) => {
@@ -73,20 +77,22 @@ export function parseInbodyCsv(text: string): { rows: InbodyImportRow[]; skipped
   const all = parseCsv(text)
   if (all.length < 2) return { rows: [], skipped: 0, missing: [] }
   const headers = all[0]
-  const idx = {} as Record<keyof InbodyImportRow, number>
+  const idx = {} as Record<keyof typeof FIELDS, number>
   const missing: string[] = []
-  for (const k of Object.keys(FIELDS) as (keyof InbodyImportRow)[]) {
+  for (const k of Object.keys(FIELDS) as (keyof typeof FIELDS)[]) {
     idx[k] = pickColumn(headers, FIELDS[k])
     if (idx[k] < 0) missing.push(k)
   }
+  const phoneCols = phonesOf(headers)
+  if (!phoneCols.length) missing.unshift('phone')
   if (missing.length) return { rows: [], skipped: all.length - 1, missing }
   const rows: InbodyImportRow[] = []
   let skipped = 0
   for (const r of all.slice(1)) {
     const date = toIsoDate(r[idx.measured_on] ?? '')
-    const phone = (r[idx.phone] ?? '').replace(/\D/g, '')
+    const phone = phoneCols.map((i) => (r[i] ?? '').replace(/\D/g, '')).find((d) => d.length >= 9 && d.length <= 11) ?? ''
     const o = { phone, measured_on: date ?? '', weight: num(r[idx.weight]), height: num(r[idx.height]), body_fat: num(r[idx.body_fat]), muscle: num(r[idx.muscle]) }
-    if (!date || phone.length < 9 || [o.weight, o.height, o.body_fat, o.muscle].some((v) => !Number.isFinite(v))) { skipped++; continue }
+    if (!date || !phone || [o.weight, o.height, o.body_fat, o.muscle].some((v) => !Number.isFinite(v))) { skipped++; continue }
     rows.push(o)
   }
   return { rows, skipped, missing: [] }

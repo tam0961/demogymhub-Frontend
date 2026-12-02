@@ -8,6 +8,16 @@ describe('inbody csv import', () => {
     expect(r.rows).toEqual([{ phone: '0901234567', measured_on: '2026-12-01', weight: 70.5, height: 172, muscle: 30.1, body_fat: 18.2 }])
     expect(r.skipped).toBe(1)
   })
+  it('parses the real InBody export layout', () => {
+    const csv = [
+      '"1. Name","2. ID","3. Height","7. Mobile Number","8. Phone Number","14. Test Date / Time","15. Weight","30. SMM (Skeletal Muscle Mass)","36. PBF (Percent Body Fat)","4. Date of Birth"',
+      '"a","0122555","184","-","0901 234 567","20240404204854","98,4","46,7","17,5","1984..."',
+      '"b","0122555","184","-","-","20240404204854","98,4","46,7","17,5","1984..."',
+    ].join(String.fromCharCode(10))
+    const r = parseInbodyCsv(csv)
+    expect(r.rows).toEqual([{ phone: '0901234567', measured_on: '2024-04-04', weight: 98.4, height: 184, muscle: 46.7, body_fat: 17.5 }])
+    expect(r.skipped).toBe(1)
+  })
   it('reports missing columns', () => {
     expect(parseInbodyCsv('A,B\n1,2\n').missing.length).toBeGreaterThan(0)
   })
