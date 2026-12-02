@@ -1,6 +1,7 @@
 import { Suspense, lazy, type ComponentType } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireAuth } from './components/Layout'
+import PopupApp from './pages/PopupApp'
 import { PermRoute } from './components/PermRoute'
 import Audit from './pages/Audit'
 import Closing from './pages/Closing'
@@ -68,6 +69,7 @@ export default function App() {
       <Route path="/ipad/:token" element={<IpadPage />} />
       <Route path="/pt-app" element={<PtApp />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/popup" element={<PopupApp />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route element={<RequireAuth />}>

@@ -79,7 +79,9 @@ function notify(it: ScanItem, label: string) {
   } catch { /* trình duyệt không cho tạo thông báo: bỏ qua */ }
 }
 
-export default function ScanPopup() {
+declare global { interface Window { gymhubPopup?: { setVisible(v: boolean): void } } }
+
+export default function ScanPopup({ appMode = false }: { appMode?: boolean }) {
   const nav = useNavigate()
   const { can } = usePermission()
   const allowed = can('checkins.read')
@@ -104,7 +106,7 @@ export default function ScanPopup() {
           setBridgeOk(data.data.bridge_ok)
           setPaused(data.data.paused ?? null)
           if (data.data.items.length) {
-            data.data.items.forEach((it) => notify(it, verdict(it).label))
+            if (!appMode) data.data.items.forEach((it) => notify(it, verdict(it).label))
             setQueue((q) => [...q, ...data.data.items])
           }
         } catch {
@@ -114,7 +116,7 @@ export default function ScanPopup() {
     }
     loop()
     return () => { alive = false }
-  }, [allowed])
+  }, [allowed, appMode])
 
   useEffect(() => {
     const on = (e: Event) => setQueue((q) => [...q, (e as CustomEvent<ScanItem>).detail])
@@ -127,11 +129,15 @@ export default function ScanPopup() {
   useEffect(() => {
     if (!cur) return
     beep(cur.result === 'allowed')
-    const t = setTimeout(next, cur.result === 'allowed' ? 10000 : 25000)
+    const t = setTimeout(next, appMode || cur.result === 'allowed' ? 10000 : 25000)
     return () => clearTimeout(t)
-  }, [cur, next])
+  }, [cur, next, appMode])
 
-  const warn = bridgeOk === false && !paused ? <div className="scan-offline" role="alert">Cầu nối máy chấm công đang tắt. Khách quét mặt sẽ không hiện popup và không tự check-in. Hãy mở lại chay-quet.bat trên máy này.</div> : null
+  useEffect(() => {
+    if (appMode) window.gymhubPopup?.setVisible(!!cur)
+  }, [appMode, cur])
+
+  const warn = !appMode && bridgeOk === false && !paused ? <div className="scan-offline" role="alert">Cầu nối máy chấm công đang tắt. Khách quét mặt sẽ không hiện popup và không tự check-in. Hãy mở lại chay-quet.bat trên máy này.</div> : null
   if (!cur) return <>{warn}</>
   const m = cur.member
   const v = verdict(cur)
@@ -144,7 +150,7 @@ export default function ScanPopup() {
   return (
     <>
     {warn}
-    <div className="scan-overlay" role="alertdialog" aria-live="assertive" aria-label="Khách vừa quét mặt">
+    <div className={`scan-overlay${appMode ? ' scan-app' : ''}`} role="alertdialog" aria-live="assertive" aria-label="Khách vừa quét mặt">
       <div className={`scan-card scan-${v.tone}`}>
         <div className="scan-banner">
           <div className="scan-title">{v.label}</div>
@@ -202,11 +208,11 @@ export default function ScanPopup() {
               </div>
               )}
             </dl>
-            <div className="scan-foot">
+            {!appMode && <div className="scan-foot">
               <Button onClick={() => go(`/members?q=${encodeURIComponent(m.code)}`)}>Mở hồ sơ</Button>
               {m.debt_contract && <Button variant="primary" onClick={() => go(`/contracts/${m.debt_contract!.id}`)}>Thu tiền</Button>}
               {cur.result !== 'allowed' && <Button variant={m.debt_contract ? 'secondary' : 'primary'} onClick={() => go(`/contracts/new?member_id=${m.id}`)}>Gia hạn</Button>}
-            </div>
+            </div>}
           </>
         ) : (
           <>
