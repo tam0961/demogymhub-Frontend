@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { fetchAll } from '../lib/fetchAll'
 import { apiError } from '../lib/errors'
 import { sortByDebt, totalDebt } from '../lib/contracts'
 import { daysLeftText, fmtDate, fmtMoney, memberStatus } from '../lib/format'
 import { useBranch } from '../context/BranchContext'
+import { MemberProfilePopup } from './Members'
 import { BranchTag, Chip, DataTable, Kpi, KpiRow, PageHeader, type Column } from '../components/ui'
 import type { Contract } from '../types'
 
 export default function Debt() {
   const { branchId } = useBranch()
-  const nav = useNavigate()
+  const [memberId, setMemberId] = useState<string | null>(null)
   const [rows, setRows] = useState<Contract[]>([])
   const [q, setQ] = useState('')
   const [loading, setLoading] = useState(true)
@@ -54,7 +54,7 @@ export default function Debt() {
 
   return (
     <>
-      <PageHeader title="Công nợ" sub="Hợp đồng còn thiếu tiền, xếp theo số nợ giảm dần. Bấm dòng để mở hợp đồng và thu tiền." />
+      <PageHeader title="Công nợ" sub="Hợp đồng còn thiếu tiền, xếp theo số nợ giảm dần. Bấm dòng để mở hồ sơ hội viên." />
       <KpiRow>
         <Kpi value={<span className="text-bad">{fmtMoney(totalDebt(rows))}</span>} label="Tổng công nợ" />
         <Kpi value={rows.length} label="Hợp đồng còn nợ" />
@@ -65,8 +65,9 @@ export default function Debt() {
         <div className="grow"><span className="hint-muted">{filtered.length} hợp đồng</span></div>
       </div>
       <div className="card">
-        <DataTable columns={columns} rows={filtered} rowKey={(c) => c.id} onRowClick={(c) => nav(`/contracts/${c.id}`)} defaultSort={{ key: 'debt', dir: 'desc' }} loading={loading} error={error} emptyText="Không có hợp đồng còn nợ" itemLabel="hợp đồng" />
+        <DataTable columns={columns} rows={filtered} rowKey={(c) => c.id} onRowClick={(c) => setMemberId(c.member_id)} defaultSort={{ key: 'debt', dir: 'desc' }} loading={loading} error={error} emptyText="Không có hợp đồng còn nợ" itemLabel="hợp đồng" />
       </div>
+      {memberId && <MemberProfilePopup id={memberId} onClose={() => { setMemberId(null); load() }} />}
     </>
   )
 }

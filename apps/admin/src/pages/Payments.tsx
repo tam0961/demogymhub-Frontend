@@ -6,11 +6,13 @@ import { paymentCode } from '../lib/contracts'
 import { METHODS, METHOD_LABEL, PAY_STATUS, downloadBlob, fmtDate, fmtMoney, toCSV, todayISO } from '../lib/format'
 import { useBranch } from '../context/BranchContext'
 import { Modal } from '../components/Modal'
+import { ConfirmDialog } from '../components/Dialogs'
+import { usePermission } from '../context/usePermission'
 import { PendingPanel } from '../components/PayModal'
 import { PaymentReceiptModal } from '../components/PaymentReceiptModal'
 import { MemberProfilePopup } from './Members'
 import { api } from '../lib/api'
-import { Button, Chip, DataTable, Field, Icon, Kpi, KpiRow, Select, type Column } from '../components/ui'
+import { Button, Chip, DataTable, Field, Icon, Kpi, KpiRow, Select, useToast, type Column } from '../components/ui'
 import type { Contract, PayMethod, Payment } from '../types'
 
 export function paymentsToCSV(rows: Payment[]) {
@@ -76,6 +78,12 @@ function PayFilterModal({ value, staff, onApply, onClose }: { value: PayFilters;
 export default function Payments() {
   const { branchId } = useBranch()
   const nav = useNavigate()
+  const { can } = usePermission()
+  const toast = useToast()
+  const [selected, setSelected] = useState<string[]>([])
+  const [delOpen, setDelOpen] = useState(false)
+  const [delBusy, setDelBusy] = useState(false)
+  const [delErr, setDelErr] = useState('')
   const [q, setQ] = useState('')
   const [filters, setFilters] = useState<PayFilters>(() => { const t = todayISO(); return { from: t, to: t, method: '', status: '', staff: '' } })
   const [filterOpen, setFilterOpen] = useState(false)
@@ -118,6 +126,32 @@ export default function Payments() {
     return byStaff.filter((p) => paymentCode(p).toLowerCase().includes(k) || (p.contract?.code ?? '').toLowerCase().includes(k) || (p.contract?.member?.name ?? '').toLowerCase().includes(k))
   }, [rows, q, staff])
   const staffNames = useMemo(() => [...new Set([...rows.map((p) => p.created_by_name ?? '').filter(Boolean), ...(staff ? [staff] : [])])].sort((a, b) => a.localeCompare(b, 'vi')), [rows, staff])
+  const selectedRows = filtered.filter((p) => selected.includes(p.id))
+  const delPayments = async () => {
+    setDelBusy(true)
+    setDelErr('')
+    const failed: string[] = []
+    let lastErr = ''
+    for (const p of selectedRows) {
+      try {
+        await api.delete(`/payments/${p.id}`)
+      } catch (e) {
+        failed.push(p.id)
+        lastErr = apiError(e).message
+      }
+    }
+    setDelBusy(false)
+    setSelected(failed)
+    if (failed.length) {
+      setDelErr(`Không xóa được ${failed.length}/${selectedRows.length} phiếu: ${lastErr}`)
+    } else {
+      setDelOpen(false)
+    }
+    if (failed.length < selectedRows.length) {
+      toast(`Đã xóa ${selectedRows.length - failed.length} phiếu thu`)
+      load()
+    }
+  }
   const t0 = todayISO()
   const activeFilters = [method, status, staff].filter(Boolean).length
   const quick = RANGES.find((r) => { const [a, b] = r.get(t0); return a === from && b === to })?.v ?? ''
@@ -151,6 +185,7 @@ export default function Payments() {
       <div className="page-head members-head">
         <h1>Phiếu thu</h1>
         <div className="members-filters">
+        {selected.length > 0 && <span className="sel-chip"><button type="button" aria-label="Bỏ chọn tất cả" onClick={() => setSelected([])}>×</button>Đã chọn {selected.length} phiếu</span>}
         <input className="input" type="search" placeholder="Tìm mã phiếu, tên, mã hợp đồng" aria-label="Tìm phiếu thu" value={q} onChange={(e) => setQ(e.target.value)} />
         <Select aria-label="Chọn nhanh giai đoạn" value={quick} onChange={(e) => { const r = RANGES.find((x) => x.v === e.target.value); if (r) { const [a, b] = r.get(todayISO()); setFilters((x) => ({ ...x, from: a, to: b })) } }}>
           {!quick && <option value="">{fmtDate(from)} - {fmtDate(to)}</option>}
@@ -159,6 +194,7 @@ export default function Payments() {
         <Button onClick={() => setFilterOpen(true)}>Bộ lọc{activeFilters ? ` (${activeFilters})` : ''}</Button>
         </div>
         <div className="page-action">
+          {can('payments.delete') && selected.length > 0 && <Button variant="danger" onClick={() => { setDelErr(''); setDelOpen(true) }}>Xóa {selected.length} phiếu</Button>}
           <Button onClick={() => downloadBlob(new Blob(['﻿' + paymentsToCSV(filtered)], { type: 'text/csv;charset=utf-8' }), 'phieu-thu.csv')} disabled={filtered.length === 0}><Icon name="download" size={16} />Xuất CSV</Button>
         </div>
       </div>
@@ -176,7 +212,10 @@ export default function Payments() {
           columns={columns}
           rows={filtered}
           rowKey={(p) => p.id}
-                    loading={loading}
+          selectable
+          selected={selected}
+          onSelectionChange={setSelected}
+          loading={loading}
           error={error}
           emptyText="Không có giao dịch"
           itemLabel="phiếu"
@@ -188,6 +227,17 @@ export default function Payments() {
         <Modal title="Giao dịch chờ xác nhận" size="large" onClose={() => { setPending(null); load() }} footer={<Button onClick={() => { setPending(null); load() }}>Đóng</Button>}>
           <PendingPanel payment={pending} onConfirmed={load} />
         </Modal>
+      )}
+      {delOpen && (
+        <ConfirmDialog
+          title="Xóa phiếu thu"
+          danger
+          confirmLabel={`Xóa ${selectedRows.length} phiếu`}
+          busy={delBusy}
+          onClose={() => setDelOpen(false)}
+          message={<><p style={{ margin: 0 }}>Xóa hẳn {selectedRows.length} phiếu thu ({fmtMoney(sum(selectedRows))}). Công nợ hợp đồng được tính lại. Không thể hoàn tác.</p>{delErr && <div className="form-error" role="alert" style={{ marginTop: 10 }}>{delErr}</div>}</>}
+          onConfirm={delPayments}
+        />
       )}
       {receipt && <PaymentReceiptModal payment={receipt.payment} contract={receipt.contract} onClose={() => setReceipt(null)} />}
       {memberId && <MemberProfilePopup id={memberId} onClose={() => setMemberId(null)} />}

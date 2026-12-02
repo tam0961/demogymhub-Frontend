@@ -13,7 +13,7 @@ const P = {
   members: ['members.read', 'members.create', 'members.update'],
   packages: ['packages.read', 'packages.create', 'packages.update'],
   contracts: ['contracts.create', 'contracts.read', 'contracts.sign', 'contracts.activate', 'contracts.edit'],
-  payments: ['payments.create', 'payments.read', 'payments.refund_request'],
+  payments: ['payments.create', 'payments.read', 'payments.refund_request', 'payments.delete'],
   shifts: ['shifts.open', 'shifts.close'],
   checkins: ['checkins.create', 'checkins.read'],
   pt: ['pt_sessions.read', 'pt_sessions.create', 'pt_sessions.complete', 'pt_sessions.cancel'],
@@ -1404,6 +1404,16 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     addEvent(c!, 'payment', me.name, null, { amount, method: body.method })
     log(me.email, 'payments.create', c!.code)
     return ok(p)
+  }
+  const pyd = url.match(/^\/payments\/([^/]+)$/)
+  if (pyd && method === 'delete') {
+    need('payments.delete')
+    const i = payments.findIndex((x) => x.id === pyd[1])
+    if (i < 0) fail(config, 404, 'NOT_FOUND', 'Không tìm thấy giao dịch')
+    const [gone] = payments.splice(i, 1)
+    const c = contracts.find((x) => x.id === gone.contract_id)
+    if (c) { recalc(c); addEvent(c, 'payment_deleted', me.name, null, { amount: gone.amount, method: gone.method }); log(me.email, 'payments.delete', c.code) }
+    return ok({ id: gone.id })
   }
   const pym = url.match(/^\/payments\/([^/]+)\/(\w+)$/)
   if (pym) {
