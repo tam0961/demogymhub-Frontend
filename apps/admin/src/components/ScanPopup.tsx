@@ -81,6 +81,8 @@ function notify(it: ScanItem, label: string) {
 
 declare global { interface Window { gymhubPopup?: { setVisible(v: boolean, h?: number): void; openPage?(path: string): void } } }
 
+const properName = (n: string) => n.trim().split(/\s+/).map((w) => w.charAt(0).toLocaleUpperCase('vi-VN') + w.slice(1).toLocaleLowerCase('vi-VN')).join(' ')
+
 export default function ScanPopup({ appMode = false }: { appMode?: boolean }) {
   const nav = useNavigate()
   const { can } = usePermission()
@@ -90,13 +92,11 @@ export default function ScanPopup({ appMode = false }: { appMode?: boolean }) {
   const fresh = useCallback((items: ScanItem[]) => {
     if (!appMode) return items
     return items.filter((it) => {
-      if (it.result !== 'allowed') return true
-      const key = it.member?.id ?? it.employee_no
+      const key = `${it.member?.id ?? it.employee_no}:${it.result}`
       const now = Date.now()
       const prev = lastOk.current.get(key)
-      if (prev && now - prev < 10000) return false
       lastOk.current.set(key, now)
-      return true
+      return !(prev && now - prev < 10000)
     })
   }, [appMode])
   const [queue, setQueue] = useState<ScanItem[]>([])
@@ -185,7 +185,7 @@ export default function ScanPopup({ appMode = false }: { appMode?: boolean }) {
             <div className="scan-person">
               <MemberAvatar member={{ id: m.id, name: m.name, has_photo: m.has_photo, photo_version: m.photo_version }} size={192} />
               <div>
-                <div className="scan-name">{m.name}</div>
+                <div className="scan-name">{properName(m.name)}</div>
                 <div className="scan-sub">{m.code} · {m.phone}</div>
               </div>
             </div>
