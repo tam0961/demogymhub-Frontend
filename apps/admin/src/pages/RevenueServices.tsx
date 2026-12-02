@@ -8,7 +8,20 @@ import { DataTable, PageHeader, Panel, Select, type Column } from '../components
 interface Item { name: string; group: 'gym' | 'pt' | 'group'; contracts: number; revenue: number; average: number | null; share: number }
 interface Data { days: number; total: number; groups: { key: 'gym' | 'pt' | 'group'; revenue: number }[]; items: Item[] }
 
-const RANGES = [{ v: 7, label: '7 ngày qua' }, { v: 30, label: '30 ngày qua' }, { v: 90, label: '90 ngày qua' }, { v: 365, label: '12 tháng qua' }]
+const dow = (iso: string) => (new Date(iso + 'T00:00:00Z').getUTCDay() + 6) % 7
+const monthStart = (iso: string, n = 0) => { const d = new Date(iso + 'T00:00:00Z'); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1)).toISOString().slice(0, 10) }
+const RANGES: { v: string; label: string; get: (t: string) => [string, string] }[] = [
+  { v: 'today', label: 'Hôm nay', get: (t) => [t, t] },
+  { v: 'yesterday', label: 'Hôm qua', get: (t) => [shift(t, -1), shift(t, -1)] },
+  { v: 'week', label: 'Tuần này', get: (t) => [shift(t, -dow(t)), t] },
+  { v: 'lastweek', label: 'Tuần trước', get: (t) => [shift(t, -dow(t) - 7), shift(t, -dow(t) - 1)] },
+  { v: 'month', label: 'Tháng này', get: (t) => [monthStart(t), t] },
+  { v: 'lastmonth', label: 'Tháng trước', get: (t) => [monthStart(t, -1), shift(monthStart(t), -1)] },
+  { v: '7', label: '7 ngày qua', get: (t) => [shift(t, -6), t] },
+  { v: '30', label: '30 ngày qua', get: (t) => [shift(t, -29), t] },
+  { v: '90', label: '90 ngày qua', get: (t) => [shift(t, -89), t] },
+  { v: '365', label: '12 tháng qua', get: (t) => [shift(t, -364), t] },
+]
 const GROUP: Record<string, { label: string; color: string }> = { gym: { label: 'Gym', color: 'var(--brand)' }, pt: { label: 'PT', color: 'var(--c2)' }, group: { label: 'Lớp nhóm', color: 'var(--c3)' } }
 const shift = (iso: string, n: number) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10)
 const pct = (x: number) => `${(x * 100).toFixed(1).replace('.', ',')}%`
@@ -70,13 +83,13 @@ export default function RevenueServices() {
         title="Doanh thu theo dịch vụ"
         sub="Dịch vụ nào đang gánh doanh thu."
         action={(
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Select aria-label="Chọn nhanh" value="" onChange={(e) => { if (e.target.value) { setTo(todayISO()); setFrom(shift(todayISO(), -(Number(e.target.value) - 1))) } }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'nowrap', alignItems: 'center', whiteSpace: 'nowrap' }}>
+            <Select aria-label="Chọn nhanh" value="" onChange={(e) => { const r = RANGES.find((x) => x.v === e.target.value); if (r) { const [f, t] = r.get(todayISO()); setFrom(f); setTo(t) } }}>
               <option value="">Chọn nhanh</option>
               {RANGES.map((r) => <option key={r.v} value={r.v}>{r.label}</option>)}
             </Select>
-            <input className="input" type="date" aria-label="Từ ngày" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
-            <input className="input" type="date" aria-label="Đến ngày" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+            <span className="muted">Từ ngày</span><input className="input" style={{ width: 132, padding: '6px 8px' }} type="date" aria-label="Từ ngày" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+            <span className="muted">Đến ngày</span><input className="input" style={{ width: 132, padding: '6px 8px' }} type="date" aria-label="Đến ngày" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
           </div>
         )}
       />

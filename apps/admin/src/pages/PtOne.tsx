@@ -123,7 +123,7 @@ export default function PtOne() {
     const fit = () => {
       const head = el.querySelector('.ptg-head') as HTMLElement | null
       const avail = el.clientHeight - (head?.offsetHeight ?? 52) - 2
-      setRow(Math.max(18, Math.floor(avail / Math.max(1, slots.length))))
+      setRow(Math.max(20, Math.floor(avail / Math.max(1, slots.length))))
     }
     fit()
     const ro = new ResizeObserver(fit)

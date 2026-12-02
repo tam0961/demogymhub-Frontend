@@ -60,11 +60,11 @@ export function memberColumns(showBranch: boolean, branchOf: (m: Member) => Bran
   const cols: Column<Member>[] = [
     { key: 'code', className: 'mb-code', header: 'Mã HV', sortValue: (m) => m.code, render: (m) => <><div className="cell-main">{m.code}</div>{m.face_id && <div className="cell-sub">{m.face_id}</div>}</> },
     {
-      key: 'name', className: 'mb-name', header: 'Thông tin hội viên', sortValue: (m) => m.name,
+      key: 'name', className: 'mb-name', header: 'Họ và tên', sortValue: (m) => m.name,
       render: (m) => (
         <div className="cell-person">
-          <MemberAvatar member={m} />
-          <div><div className="cell-main">{nameLines(m.name)}</div></div>
+          <MemberAvatar member={m} size={40} />
+          <div><div className="cell-main">{nameLines(m.name)}</div>{m.gender && <div className="cell-sub">{GENDER_LABEL[m.gender]}</div>}</div>
         </div>
       ),
     },
@@ -113,7 +113,7 @@ export function memberColumns(showBranch: boolean, branchOf: (m: Member) => Bran
       ),
     },
   )
-  const order = ['code', 'name', 'pkg', 'status', 'branch', 'created', 'end', 'hsd', 'debt']
+  const order = ['code', 'name', 'phone', 'pkg', 'status', 'branch', 'created', 'end', 'hsd', 'debt']
   return cols.sort((x, y) => order.indexOf(x.key) - order.indexOf(y.key))
 }
 
@@ -333,6 +333,7 @@ export default function Members() {
             {pts.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </Select>
           <Button onClick={() => setFilterOpen(true)}>Bộ lọc{activeFilters ? ` (${activeFilters})` : ''}</Button>
+          {selected.length > 0 && <span className="sel-chip"><button type="button" aria-label="Bỏ chọn tất cả" onClick={() => setSelected([])}>×</button>Đã chọn {selected.length} hội viên</span>}
         </div>
         <div className="page-action">
           <span className="hint-muted">{filtered.length} hội viên</span>
