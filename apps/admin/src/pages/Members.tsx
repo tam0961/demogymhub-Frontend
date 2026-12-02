@@ -59,6 +59,7 @@ export function HsdCell({ m }: { m: Member }) {
 export function memberColumns(showBranch: boolean, branchOf: (m: Member) => Branch | undefined): Column<Member>[] {
   const cols: Column<Member>[] = [
     { key: 'code', className: 'mb-code', header: 'Mã HV', sortValue: (m) => m.code, render: (m) => <><div className="cell-main">{m.code}</div>{m.face_id && <div className="cell-sub">{m.face_id}</div>}</> },
+    { key: 'phone', className: 'mb-phone', header: 'Số điện thoại', sortValue: (m) => m.phone, render: (m) => m.phone },
     {
       key: 'name', className: 'mb-name', header: 'Thông tin hội viên', sortValue: (m) => m.name,
       render: (m) => (
@@ -68,7 +69,6 @@ export function memberColumns(showBranch: boolean, branchOf: (m: Member) => Bran
         </div>
       ),
     },
-    { key: 'phone', className: 'mb-phone', header: 'Số điện thoại', sortValue: (m) => m.phone, render: (m) => m.phone },
     { key: 'status', className: 'mb-status', header: 'Trạng thái', sortValue: (m) => statusOf(m).label, render: (m) => { const s = statusOf(m); return <Chip tone={s.tone}>{s.label}</Chip> } },
   ]
   if (showBranch) cols.push({ key: 'branch', header: 'Chi nhánh', sortValue: (m) => branchOf(m)?.name, render: (m) => <BranchTag branch={branchOf(m)} /> })
