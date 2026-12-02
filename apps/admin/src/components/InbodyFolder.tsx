@@ -1,50 +1,23 @@
 import { useEffect, useState } from 'react'
-import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
-import { decodeCsv, parseInbodyCsv, type InbodyImportRow } from '../lib/inbodyImport'
+import { folderSupported, getSavedDir, pickDir, saveDir, scanInbodyDir, type DirHandle, type ScanResult } from '../lib/inbodyFolder'
 import { Button, Panel, useToast } from './ui'
-
-interface DirHandle {
-  name: string
-  values(): AsyncIterable<{ kind: string; name: string; getFile(): Promise<File> }>
-  queryPermission?(o: { mode: 'read' }): Promise<string>
-  requestPermission?(o: { mode: 'read' }): Promise<string>
-}
-const DB = 'gymhub-inbody'
-const openDb = () => new Promise<IDBDatabase>((res, rej) => {
-  const r = indexedDB.open(DB, 1)
-  r.onupgradeneeded = () => r.result.createObjectStore('kv')
-  r.onsuccess = () => res(r.result)
-  r.onerror = () => rej(r.error)
-})
-const kv = async <T,>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>) => {
-  const db = await openDb()
-  return new Promise<T>((res, rej) => {
-    const r = f(db.transaction('kv', mode).objectStore('kv'))
-    r.onsuccess = () => res(r.result)
-    r.onerror = () => rej(r.error)
-  })
-}
-const SEEN = 'gymhub.inbody.seen'
-const seenMap = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(SEEN) ?? '{}') } catch { return {} } }
-
-interface Result { files: number; imported: number; duplicate: number; skipped: number; unmatched: string[]; bad: string[] }
 
 export default function InbodyFolder() {
   const onToast = useToast()
   const [dir, setDir] = useState<DirHandle | null>(null)
   const [busy, setBusy] = useState(false)
-  const [res, setRes] = useState<Result | null>(null)
+  const [res, setRes] = useState<ScanResult | null>(null)
   const [err, setErr] = useState('')
-  const supported = typeof window !== 'undefined' && 'showDirectoryPicker' in window
+  const supported = folderSupported()
 
-  useEffect(() => { if (supported) kv<DirHandle | undefined>('readonly', (s) => s.get('dir')).then((h) => h && setDir(h)).catch(() => {}) }, [supported])
+  useEffect(() => { if (supported) getSavedDir().then((h) => h && setDir(h)) }, [supported])
 
   const choose = async () => {
     setErr('')
     try {
-      const h = await (window as unknown as { showDirectoryPicker(o: { mode: 'read' }): Promise<DirHandle> }).showDirectoryPicker({ mode: 'read' })
-      await kv('readwrite', (s) => s.put(h, 'dir'))
+      const h = await pickDir()
+      await saveDir(h)
       setDir(h)
       setRes(null)
     } catch (e) {
@@ -57,37 +30,11 @@ export default function InbodyFolder() {
     setBusy(true)
     setErr('')
     try {
-      if (dir.queryPermission && (await dir.queryPermission({ mode: 'read' })) !== 'granted') {
-        if (!dir.requestPermission || (await dir.requestPermission({ mode: 'read' })) !== 'granted') { setErr('Cần cấp quyền đọc thư mục'); return }
-      }
-      const seen = all ? {} : seenMap()
-      const rows: InbodyImportRow[] = []
-      const mark: Record<string, number> = {}
-      const out: Result = { files: 0, imported: 0, duplicate: 0, skipped: 0, unmatched: [], bad: [] }
-      for await (const e of dir.values()) {
-        if (e.kind !== 'file' || !/\.csv$/i.test(e.name)) continue
-        const f = await e.getFile()
-        if (seen[e.name] === f.lastModified) continue
-        const p = parseInbodyCsv(decodeCsv(await f.arrayBuffer()))
-        if (p.missing.length) { out.bad.push(`${e.name} (thiếu cột: ${p.missing.join(', ')})`); continue }
-        out.files++
-        out.skipped += p.skipped
-        rows.push(...p.rows)
-        mark[e.name] = f.lastModified
-      }
-      const unmatched = new Set<string>()
-      for (let i = 0; i < rows.length; i += 200) {
-        const { data } = await api.post<{ data: { imported: number; duplicate: number; unmatched: string[] } }>('/members/inbody/import', { rows: rows.slice(i, i + 200) })
-        out.imported += data.data.imported
-        out.duplicate += data.data.duplicate
-        data.data.unmatched.forEach((p) => unmatched.add(p))
-      }
-      out.unmatched = [...unmatched]
-      localStorage.setItem(SEEN, JSON.stringify({ ...seenMap(), ...mark }))
+      const out = await scanInbodyDir(dir, all)
       setRes(out)
       onToast(`Đã nhập ${out.imported} kết quả InBody`)
     } catch (e) {
-      setErr(apiError(e).message)
+      setErr(e instanceof Error && !('response' in e) ? e.message : apiError(e).message)
     } finally {
       setBusy(false)
     }

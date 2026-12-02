@@ -3,6 +3,9 @@ import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { fmtDate } from '../lib/format'
 import { changeText, trendLines, type TrendKey } from '../lib/inbody'
+import { folderSupported, getSavedDir, scanInbodyDir } from '../lib/inbodyFolder'
+import { usePermission } from '../context/usePermission'
+import { Button, useToast } from './ui'
 import type { InbodyRecord, ListResp } from '../types'
 
 const SERIES: { key: TrendKey; label: string; unit: string; color: string }[] = [
@@ -69,7 +72,13 @@ function InbodyChart({ records }: { records: InbodyRecord[] }) {
   )
 }
 
+const MONTHS_SHOWN = 6
+const sinceDate = () => { const d = new Date(); d.setMonth(d.getMonth() - MONTHS_SHOWN); return d.toISOString().slice(0, 10) }
+
 export function InbodyPanel({ memberId }: { memberId: string }) {
+  const { can } = usePermission()
+  const toast = useToast()
+  const [syncing, setSyncing] = useState(false)
   const [rows, setRows] = useState<InbodyRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -88,14 +97,36 @@ export function InbodyPanel({ memberId }: { memberId: string }) {
   }, [memberId])
   useEffect(() => { load() }, [load])
 
+  const update = async () => {
+    setSyncing(true)
+    try {
+      const dir = folderSupported() ? await getSavedDir() : undefined
+      if (!dir) { toast('Chưa chọn thư mục máy InBody. Vào Thiết lập, Thiết bị để chọn.', true); return }
+      const out = await scanInbodyDir(dir, false)
+      toast(out.imported ? `Đã nhập ${out.imported} lần đo mới` : 'Không có lần đo mới')
+      await load()
+    } catch (e) {
+      toast(e instanceof Error && !('response' in e) ? e.message : apiError(e).message, true)
+    } finally {
+      setSyncing(false)
+    }
+  }
+  const since = sinceDate()
+  const recent = rows.filter((r) => r.measured_on >= since)
+
   return (
     <section aria-label="InBody">
-      <h3 className="prof-sec" style={{ margin: '0 0 10px' }}>Chỉ số InBody</h3>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, margin: '0 0 10px' }}>
+        <h3 className="prof-sec" style={{ margin: 0 }}>Chỉ số InBody <span className="cell-sub">6 tháng gần nhất</span></h3>
+        {can('inbody.create') && <Button small variant="primary" disabled={syncing} onClick={update}>{syncing ? 'Đang cập nhật...' : 'Cập nhật'}</Button>}
+      </div>
       {error && <div className="form-error" role="alert">{error}</div>}
       {loading ? <div className="hint-muted">Đang tải...</div> : rows.length === 0 ? (
         <div className="hint-muted">Chưa có lần đo InBody. Kết quả được nhập từ file CSV của máy InBody.</div>
+      ) : recent.length === 0 ? (
+        <div className="hint-muted">Không có lần đo nào trong 6 tháng gần nhất.</div>
       ) : (
-        <InbodyChart records={rows} />
+        <InbodyChart records={recent} />
       )}
     </section>
   )
