@@ -79,13 +79,26 @@ function notify(it: ScanItem, label: string) {
   } catch { /* trình duyệt không cho tạo thông báo: bỏ qua */ }
 }
 
-declare global { interface Window { gymhubPopup?: { setVisible(v: boolean): void } } }
+declare global { interface Window { gymhubPopup?: { setVisible(v: boolean, h?: number): void; openPage?(path: string): void } } }
 
 export default function ScanPopup({ appMode = false }: { appMode?: boolean }) {
   const nav = useNavigate()
   const { can } = usePermission()
   const allowed = can('checkins.read')
   const since = useRef<string | null>(null)
+  const lastOk = useRef<Map<string, number>>(new Map())
+  const fresh = useCallback((items: ScanItem[]) => {
+    if (!appMode) return items
+    return items.filter((it) => {
+      if (it.result !== 'allowed') return true
+      const key = it.member?.id ?? it.employee_no
+      const now = Date.now()
+      const prev = lastOk.current.get(key)
+      if (prev && now - prev < 10000) return false
+      lastOk.current.set(key, now)
+      return true
+    })
+  }, [appMode])
   const [queue, setQueue] = useState<ScanItem[]>([])
   const [bridgeOk, setBridgeOk] = useState<boolean | null>(null)
   const [paused, setPaused] = useState<boolean | null>(null)
@@ -107,7 +120,8 @@ export default function ScanPopup({ appMode = false }: { appMode?: boolean }) {
           setPaused(data.data.paused ?? null)
           if (data.data.items.length) {
             if (!appMode) data.data.items.forEach((it) => notify(it, verdict(it).label))
-            setQueue((q) => [...q, ...data.data.items])
+            const items = fresh(data.data.items)
+            if (items.length) setQueue((q) => [...q, ...items])
           }
         } catch {
           await sleep(2000)
@@ -116,19 +130,22 @@ export default function ScanPopup({ appMode = false }: { appMode?: boolean }) {
     }
     loop()
     return () => { alive = false }
-  }, [allowed, appMode])
+  }, [allowed, appMode, fresh])
 
   useEffect(() => {
-    const on = (e: Event) => setQueue((q) => [...q, (e as CustomEvent<ScanItem>).detail])
+    const on = (e: Event) => {
+      const items = fresh([(e as CustomEvent<ScanItem>).detail])
+      if (items.length) setQueue((q) => [...q, ...items])
+    }
     window.addEventListener('gh-scan-popup', on)
     return () => window.removeEventListener('gh-scan-popup', on)
-  }, [])
+  }, [fresh])
 
   const next = useCallback(() => { setQueue((q) => q.slice(1)) }, [])
 
   useEffect(() => {
     if (!cur) return
-    beep(cur.result === 'allowed')
+    if (!appMode) beep(cur.result === 'allowed')
     const t = setTimeout(next, appMode || cur.result === 'allowed' ? 10000 : 25000)
     return () => clearTimeout(t)
   }, [cur, next, appMode])
@@ -141,12 +158,17 @@ export default function ScanPopup({ appMode = false }: { appMode?: boolean }) {
   if (!cur) return <>{warn}</>
   const m = cur.member
   const v = verdict(cur)
+  const daysLeft = m?.end_date ? Math.ceil((new Date(m.end_date).getTime() - Date.now()) / 86400000) : null
+  const needRenew = !!m && (cur.result !== 'allowed' || m.state === 'expired' || m.state === 'no_package' || (daysLeft !== null && daysLeft <= 7))
   const days = m?.end_date ? daysLeftText(m.end_date) : ''
   const at = new Date(cur.scanned_at)
   const hm = at.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false })
   const chip = m ? packageChip(m) : null
   const away = m?.last_checkin_at ? Math.max(1, Math.round((Date.now() - Date.parse(m.last_checkin_at)) / 86400000)) : null
-  const go = (to: string) => { next(); nav(to) }
+  const go = (to: string) => {
+    if (appMode) { window.gymhubPopup?.openPage?.(to); setQueue([]); return }
+    next(); nav(to)
+  }
   return (
     <>
     {warn}
@@ -209,10 +231,10 @@ export default function ScanPopup({ appMode = false }: { appMode?: boolean }) {
               </div>
               )}
             </dl>
-            {!appMode && <div className="scan-foot">
-              <Button onClick={() => go(`/members?q=${encodeURIComponent(m.code)}`)}>Mở hồ sơ</Button>
+            {(!appMode || m.debt_contract || needRenew) && <div className="scan-foot">
+              {!appMode && <Button onClick={() => go(`/members?q=${encodeURIComponent(m.code)}`)}>Mở hồ sơ</Button>}
               {m.debt_contract && <Button variant="primary" onClick={() => go(`/contracts/${m.debt_contract!.id}`)}>Thu tiền</Button>}
-              {cur.result !== 'allowed' && <Button variant={m.debt_contract ? 'secondary' : 'primary'} onClick={() => go(`/contracts/new?member_id=${m.id}`)}>Gia hạn</Button>}
+              {needRenew && <Button variant={m.debt_contract ? 'secondary' : 'primary'} onClick={() => go(`/contracts/new?member_id=${m.id}`)}>Gia hạn</Button>}
             </div>}
           </>
         ) : (
