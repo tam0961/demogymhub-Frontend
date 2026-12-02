@@ -11,6 +11,8 @@ const SERIES: { key: TrendKey; label: string; unit: string; color: string }[] = 
   { key: 'muscle', label: 'Khối lượng cơ', unit: 'kg', color: 'var(--c3)' },
 ]
 
+const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false })
+
 const W = 1000
 const H = 300
 const PAD = 40
@@ -52,7 +54,7 @@ function InbodyChart({ records }: { records: InbodyRecord[] }) {
               {l.points.length > 1 && <polyline fill="none" stroke={s.color} strokeWidth={2.5} strokeLinejoin="round" points={l.points.map((p) => `${p.x},${p.y}`).join(' ')} />}
               {l.points.map((p, i) => (
                 <g key={p.date + i}>
-                  <circle cx={p.x} cy={p.y} r={4} fill={s.color}><title>{`${s.label} ${p.value} ${s.unit}, ${fmtDate(p.date)}`}</title></circle>
+                  <circle cx={p.x} cy={p.y} r={4} fill={s.color}><title>{`${s.label} ${p.value} ${s.unit}, ${fmtDate(p.date)}${p.at ? ' ' + hhmm(p.at) : ''}`}</title></circle>
                   <text x={p.x} y={labelY[li][i]} textAnchor="middle" fontSize={12} fontWeight={600} fill={s.color === 'var(--c1)' ? 'var(--brand-deep)' : s.color}>{p.value}</text>
                 </g>
               ))}
@@ -60,7 +62,7 @@ function InbodyChart({ records }: { records: InbodyRecord[] }) {
           )
         })}
         {dates.map((p, i) => (i % step === 0 || i === dates.length - 1) && (
-          <text key={p.date + i} x={p.x} y={H - 8} textAnchor="middle" fontSize={12} fill="var(--muted)">{fmtDate(p.date).slice(0, 5)}</text>
+          <text key={p.date + i} x={p.x} y={H - 8} textAnchor="middle" fontSize={12} fill="var(--muted)">{fmtDate(p.date).slice(0, 5)}{p.at ? ` ${hhmm(p.at)}` : ''}</text>
         ))}
       </svg>
     </div>

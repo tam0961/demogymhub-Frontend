@@ -9,6 +9,7 @@ export const INBODY_LIMITS = {
   muscle: { min: 5, max: 150, label: 'Khối lượng cơ (kg)' },
 } as const
 
+export const stamp = (r: { measured_on: string; measured_at?: string | null }) => r.measured_at ?? r.measured_on
 type NumKey = keyof typeof INBODY_LIMITS
 const num = (s: string) => Number(s.replace(',', '.'))
 
@@ -34,11 +35,11 @@ export const inbodyBody = (f: InbodyForm) => ({
 
 export type TrendKey = 'weight' | 'body_fat' | 'muscle'
 
-export interface TrendLine { key: TrendKey; points: { x: number; y: number; value: number; date: string }[]; min: number; max: number }
+export interface TrendLine { key: TrendKey; points: { x: number; y: number; value: number; date: string; at: string | null }[]; min: number; max: number }
 
 /** Oldest first, each series scaled to its own range so kg and % share one chart. */
 export function trendLines(records: InbodyRecord[], width: number, height: number, pad = 12): TrendLine[] {
-  const rows = records.slice().sort((a, b) => a.measured_on.localeCompare(b.measured_on))
+  const rows = records.slice().sort((a, b) => stamp(a).localeCompare(stamp(b)))
   const w = Math.max(1, width - pad * 2)
   const h = Math.max(1, height - pad * 2)
   return (['weight', 'body_fat', 'muscle'] as TrendKey[]).map((key) => {
@@ -55,6 +56,7 @@ export function trendLines(records: InbodyRecord[], width: number, height: numbe
         y: pad + (span === 0 ? h / 2 : h - ((r[key] - min) / span) * h),
         value: r[key],
         date: r.measured_on,
+        at: r.measured_at ?? null,
       })),
     }
   })
@@ -62,7 +64,7 @@ export function trendLines(records: InbodyRecord[], width: number, height: numbe
 
 export const changeText = (records: InbodyRecord[], key: TrendKey) => {
   if (records.length < 2) return null
-  const rows = records.slice().sort((a, b) => a.measured_on.localeCompare(b.measured_on))
+  const rows = records.slice().sort((a, b) => stamp(a).localeCompare(stamp(b)))
   const d = Math.round((rows[rows.length - 1][key] - rows[0][key]) * 10) / 10
   return d === 0 ? '0' : `${d > 0 ? '+' : ''}${d}`
 }

@@ -1,4 +1,4 @@
-export interface InbodyImportRow { phone: string; measured_on: string; weight: number; height: number; body_fat: number; muscle: number }
+export interface InbodyImportRow { phone: string; measured_on: string; measured_at?: string; weight: number; height: number; body_fat: number; muscle: number }
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/^\d+ /, '')
 
@@ -41,7 +41,7 @@ const FIELDS: Record<'measured_on' | 'weight' | 'height' | 'body_fat' | 'muscle'
   body_fat: ['pbf', 'percent body fat', 'ty le mo'],
   muscle: ['smm', 'skeletal muscle mass', 'khoi luong co'],
 }
-const PHONE_FIELDS = ['mobile number', 'phone number', 'tel', 'phone', 'so dien thoai', 'sdt', 'id']
+const PHONE_FIELDS = ['mobile number', 'phone number', 'tel', 'phone', 'so dien thoai', 'sdt']
 
 function pickColumn(headers: string[], names: string[]): number {
   const h = headers.map(fold)
@@ -73,6 +73,14 @@ export function toIsoDate(raw: string): string | null {
   return null
 }
 
+export function toIsoDateTime(raw: string): string | undefined {
+  const s = raw.trim()
+  const m = s.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/) ?? s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/)
+  if (!m) return undefined
+  const p = (x: string | undefined) => (x ?? '00').padStart(2, '0')
+  return `${m[1]}-${p(m[2])}-${p(m[3])}T${p(m[4])}:${p(m[5])}:${p(m[6])}+07:00`
+}
+
 export function parseInbodyCsv(text: string): { rows: InbodyImportRow[]; skipped: number; missing: string[] } {
   const all = parseCsv(text)
   if (all.length < 2) return { rows: [], skipped: 0, missing: [] }
@@ -88,10 +96,11 @@ export function parseInbodyCsv(text: string): { rows: InbodyImportRow[]; skipped
   if (missing.length) return { rows: [], skipped: all.length - 1, missing }
   const rows: InbodyImportRow[] = []
   let skipped = 0
-  for (const r of all.slice(1)) {
+  for (const r of all.slice(1, 2)) {
     const date = toIsoDate(r[idx.measured_on] ?? '')
     const phone = phoneCols.map((i) => (r[i] ?? '').replace(/\D/g, '')).find((d) => d.length >= 9 && d.length <= 11) ?? ''
-    const o = { phone, measured_on: date ?? '', weight: num(r[idx.weight]), height: num(r[idx.height]), body_fat: num(r[idx.body_fat]), muscle: num(r[idx.muscle]) }
+    const at = toIsoDateTime(r[idx.measured_on] ?? '')
+    const o = { phone, measured_on: date ?? '', ...(at ? { measured_at: at } : {}), weight: num(r[idx.weight]), height: num(r[idx.height]), body_fat: num(r[idx.body_fat]), muscle: num(r[idx.muscle]) }
     if (!date || !phone || [o.weight, o.height, o.body_fat, o.muscle].some((v) => !Number.isFinite(v))) { skipped++; continue }
     rows.push(o)
   }

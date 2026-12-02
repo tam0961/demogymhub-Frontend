@@ -457,6 +457,7 @@ export interface InbodyRecord {
   id: string
   member_id: string
   measured_on: string
+  measured_at?: string | null
   weight: number
   height: number
   body_fat: number

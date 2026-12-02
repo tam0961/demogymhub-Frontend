@@ -948,15 +948,15 @@ export const mockAdapter: AxiosAdapter = async (config) => {
   }
   if (url === '/members/inbody/import' && method === 'post') {
     need('inbody.create')
-    const rows = (body?.rows ?? []) as { phone: string; measured_on: string; weight: number; height: number; body_fat: number; muscle: number }[]
+    const rows = (body?.rows ?? []) as { phone: string; measured_on: string; measured_at?: string; weight: number; height: number; body_fat: number; muscle: number }[]
     let imported = 0
     let duplicate = 0
     const unmatched = new Set<string>()
     for (const r of rows) {
       const m = members.find((x) => x.phone.replace(/\D/g, '') === r.phone.replace(/\D/g, ''))
       if (!m) { unmatched.add(r.phone); continue }
-      if (inbodyRows.some((x) => x.member_id === m.id && x.measured_on === r.measured_on && x.weight === r.weight && x.source === 'inbody')) { duplicate++; continue }
-      inbodyRows.push({ id: nid('ib'), member_id: m.id, measured_on: r.measured_on, weight: r.weight, height: r.height, body_fat: r.body_fat, muscle: r.muscle, source: 'inbody', note: null, created_by: me.id, created_by_name: me.name, created_at: iso() })
+      if (inbodyRows.some((x) => x.member_id === m.id && (r.measured_at ? x.measured_at === r.measured_at : x.measured_on === r.measured_on && x.weight === r.weight) && x.source === 'inbody')) { duplicate++; continue }
+      inbodyRows.push({ id: nid('ib'), member_id: m.id, measured_on: r.measured_on, measured_at: r.measured_at ?? null, weight: r.weight, height: r.height, body_fat: r.body_fat, muscle: r.muscle, source: 'inbody', note: null, created_by: me.id, created_by_name: me.name, created_at: iso() })
       imported++
     }
     return ok({ imported, duplicate, unmatched: [...unmatched] })
@@ -967,7 +967,7 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     if (!m || !myBranch((m as Member).branch_id)) fail(config, 404, 'NOT_FOUND', 'Không tìm thấy')
     if (method === 'get') {
       need('inbody.read')
-      return ok(inbodyRows.filter((r) => r.member_id === ibm[1]).sort((a, b) => b.measured_on.localeCompare(a.measured_on) || b.created_at.localeCompare(a.created_at)))
+      return ok(inbodyRows.filter((r) => r.member_id === ibm[1]).sort((a, b) => (b.measured_at ?? b.measured_on).localeCompare(a.measured_at ?? a.measured_on) || b.created_at.localeCompare(a.created_at)))
     }
     if (method === 'post') {
       need('inbody.create')

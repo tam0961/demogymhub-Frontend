@@ -96,7 +96,7 @@ export default function InbodyFolder() {
   return (
     <Panel title="Máy InBody">
       <p className="cell-sub">
-        Chọn thư mục máy InBody xuất file CSV. Hệ thống đọc từng file, dò hội viên theo số điện thoại (cột ID hoặc SĐT) và lưu cân nặng, chiều cao, mỡ, cơ vào hồ sơ. Kết quả trùng sẽ được bỏ qua. Cần dùng Chrome hoặc Edge trên máy tính nối với máy InBody.
+        Chọn thư mục máy InBody xuất file CSV. Mỗi file là một lần đo, lấy ngày đo trong file. Hệ thống dò hội viên chỉ theo số điện thoại (ô Mobile Number hoặc Phone Number trên máy InBody) và lưu cân nặng, chiều cao, mỡ, cơ vào hồ sơ để vẽ biểu đồ. File trùng lần đo sẽ được bỏ qua. Cần dùng Chrome hoặc Edge trên máy tính nối với máy InBody.
       </p>
       {!supported && <div className="form-error" role="alert">Trình duyệt này không hỗ trợ chọn thư mục. Hãy dùng Chrome hoặc Edge.</div>}
       {err && <div className="form-error" role="alert">{err}</div>}
