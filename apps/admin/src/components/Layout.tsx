@@ -5,7 +5,6 @@ import { BranchProvider, useBranch } from '../context/BranchContext'
 import { usePermission } from '../context/usePermission'
 import { useConnected } from '../lib/connection'
 import { activeBranches } from '../lib/branches'
-import ScanPopup from './ScanPopup'
 import { Avatar, Icon, Segmented, branchColor } from './ui'
 import type { Me } from '../types'
 import type { IconName } from './icons'
@@ -168,7 +167,6 @@ function Shell() {
         </div>
       </aside>
       <div className={`scrim ${open ? 'open' : ''}`} onClick={() => setOpen(false)} />
-      <ScanPopup />
       <div className="main">
         <Topbar onMenu={() => setOpen(true)} />
         <main className={`content${/^\/(settings|users|roles|audit)/.test(loc.pathname) ? ' compact' : ''}`} key={loc.pathname}>

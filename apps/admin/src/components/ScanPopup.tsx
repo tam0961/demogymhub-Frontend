@@ -155,6 +155,7 @@ export default function ScanPopup({ appMode = false }: { appMode?: boolean }) {
         <div className="scan-banner">
           <div className="scan-title">{v.label}</div>
           {m && <span className="scan-meta">{hm}{m.branch ? ` ${m.branch.name}` : ''}</span>}
+          {appMode && <button type="button" className="scan-x" aria-label="Thu nhỏ" title="Thu nhỏ" onClick={() => setQueue([])}>&minus;</button>}
           <button type="button" className="scan-x" aria-label="Đóng" onClick={next}>&times;</button>
         </div>
         {m ? (
