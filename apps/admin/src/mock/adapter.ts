@@ -1706,7 +1706,7 @@ export const mockAdapter: AxiosAdapter = async (config) => {
   if (url === '/roles/receptionist/permissions' && method === 'put') {
     need('roles.assign')
     const r = roleDefs.find((x) => x.key === 'receptionist')!
-    const toggles = ['contracts.freeze', 'contracts.approve', 'contracts.cancel', 'pt_sessions.complete', 'payments.refund_request', 'payments.confirm', 'packages.create', 'packages.update', 'reports.view']
+    const toggles = ['contracts.freeze', 'contracts.approve', 'contracts.cancel', 'pt_sessions.complete', 'payments.refund_request', 'payments.confirm', 'packages.create', 'packages.update', 'reports.view', 'reports.view_revenue', 'system.manage_settings', 'system.view_audit_log']
     r.permissions = [...r.permissions.map((p) => (typeof p === 'string' ? p : p.key)).filter((k) => !toggles.includes(k)), ...(body.permissions as string[])]
     return ok({ permissions: r.permissions })
   }

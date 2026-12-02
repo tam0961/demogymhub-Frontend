@@ -75,12 +75,12 @@ export default function App() {
         <Route path="access" element={<PermRoute permission="checkins.read"><Access /></PermRoute>} />
         <Route path="pt" element={<Navigate to="/pt/one" replace />} />
         <Route path="settings/bank" element={<PermRoute permission="roles.read"><BankSettings /></PermRoute>} />
-        <Route path="settings/terms" element={<PermRoute permission="roles.read"><TermsSettings /></PermRoute>} />
-        <Route path="settings/zns" element={<PermRoute permission="roles.read"><ZnsSettings /></PermRoute>} />
-        <Route path="settings/sheet-sync" element={<PermRoute permission="roles.read"><SheetSync /></PermRoute>} />
-        <Route path="settings/invoice" element={<PermRoute permission="roles.read"><InvoiceSettings /></PermRoute>} />
-        <Route path="settings/sheets" element={<PermRoute permission="roles.read"><SheetSettings /></PermRoute>} />
-        <Route path="settings/print" element={<PermRoute permission="roles.read"><PrintTemplates /></PermRoute>} />
+        <Route path="settings/terms" element={<PermRoute permission="system.manage_settings"><TermsSettings /></PermRoute>} />
+        <Route path="settings/zns" element={<PermRoute permission="system.manage_settings"><ZnsSettings /></PermRoute>} />
+        <Route path="settings/sheet-sync" element={<PermRoute permission="system.manage_settings"><SheetSync /></PermRoute>} />
+        <Route path="settings/invoice" element={<PermRoute permission="system.manage_settings"><InvoiceSettings /></PermRoute>} />
+        <Route path="settings/sheets" element={<PermRoute permission="system.manage_settings"><SheetSettings /></PermRoute>} />
+        <Route path="settings/print" element={<PermRoute permission="system.manage_settings"><PrintTemplates /></PermRoute>} />
         <Route path="marketing/stats" element={<PermRoute permission="reports.view"><MarketingStats /></PermRoute>} />
         <Route path="pt/one"element={<PermRoute permission="pt_sessions.read"><PtOne /></PermRoute>} />
         <Route path="pt/desk" element={<PermRoute permission="pt_sessions.read"><PtDesk /></PermRoute>} />
