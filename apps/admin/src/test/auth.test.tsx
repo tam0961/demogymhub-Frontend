@@ -66,11 +66,19 @@ describe('renew interceptor', () => {
     expect(t.onAuthFail).not.toHaveBeenCalled()
   })
 
-  it('calls onAuthFail when renew fails', async () => {
+  it('calls onAuthFail when renew is rejected by the server', async () => {
     const t = setup(async () => {
-      throw new Error('nope')
+      throw Object.assign(new Error('nope'), { response: { status: 401 } })
     })
     await expect(t.inst.get('/a')).rejects.toBeTruthy()
     expect(t.onAuthFail).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the session when renew fails without a server answer', async () => {
+    const t = setup(async () => {
+      throw new Error('network down')
+    })
+    await expect(t.inst.get('/a')).rejects.toBeTruthy()
+    expect(t.onAuthFail).not.toHaveBeenCalled()
   })
 })

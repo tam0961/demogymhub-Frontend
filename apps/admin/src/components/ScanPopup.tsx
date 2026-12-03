@@ -107,13 +107,19 @@ export default function ScanPopup({ appMode = false }: { appMode?: boolean }) {
   useEffect(() => {
     if (!allowed) return
     let alive = true
+    let ctl: AbortController | null = null
+    const kick = () => ctl?.abort()
+    window.addEventListener('online', kick)
+    window.addEventListener('gh-resume', kick)
+    document.addEventListener('visibilitychange', kick)
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
     const loop = async () => {
       while (alive) {
+        ctl = new AbortController()
         try {
           const params: Record<string, string | number> = { wait: 20 }
           if (since.current) params.since = since.current
-          const { data } = await api.get<{ data: { now: string; items: ScanItem[]; bridge_ok: boolean | null; paused?: boolean | null } }>('/attendance/scans', { params, timeout: 35000 })
+          const { data } = await api.get<{ data: { now: string; items: ScanItem[]; bridge_ok: boolean | null; paused?: boolean | null } }>('/attendance/scans', { params, timeout: 30000, signal: ctl.signal })
           if (!alive) return
           since.current = data.data.now
           setBridgeOk(data.data.bridge_ok)
@@ -123,13 +129,19 @@ export default function ScanPopup({ appMode = false }: { appMode?: boolean }) {
             const items = fresh(data.data.items)
             if (items.length) setQueue((q) => [...q, ...items])
           }
-        } catch {
-          await sleep(2000)
+        } catch (e) {
+          if (!(e as { code?: string })?.code?.includes('CANCEL')) await sleep(2000)
         }
       }
     }
     loop()
-    return () => { alive = false }
+    return () => {
+      alive = false
+      ctl?.abort()
+      window.removeEventListener('online', kick)
+      window.removeEventListener('gh-resume', kick)
+      document.removeEventListener('visibilitychange', kick)
+    }
   }, [allowed, appMode, fresh])
 
   useEffect(() => {

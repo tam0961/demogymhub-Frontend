@@ -27,15 +27,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true
     ;(async () => {
+      const denied = (e: unknown) => !!(e as { response?: unknown })?.response
       try {
         if (USE_MOCK || hasSessionHint()) {
-          await renewAccessToken()
-          const me = await fetchMe()
-          if (alive) setUser(me)
+          for (let i = 0; alive; i++) {
+            try {
+              await renewAccessToken()
+              const me = await fetchMe()
+              if (alive) setUser(me)
+              break
+            } catch (e) {
+              if (denied(e) || i >= 20) throw e
+              await new Promise((r) => setTimeout(r, 3000))
+            }
+          }
         }
-      } catch {
+      } catch (e) {
         setAccessToken(null)
-        clearSessionHint()
+        if (denied(e)) clearSessionHint()
       } finally {
         if (alive) setReady(true)
       }

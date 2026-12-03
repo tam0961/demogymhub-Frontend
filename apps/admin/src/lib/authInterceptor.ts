@@ -45,8 +45,8 @@ export function attachAuth(inst: AxiosInstance, opts: Opts) {
         cfg._retry = true
         try {
           await renew()
-        } catch {
-          opts.onAuthFail()
+        } catch (renewErr) {
+          if ((renewErr as { response?: unknown })?.response) opts.onAuthFail()
           return Promise.reject(err)
         }
         return inst.request(cfg)
