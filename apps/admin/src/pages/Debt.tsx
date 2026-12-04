@@ -5,6 +5,7 @@ import { sortByDebt, totalDebt } from '../lib/contracts'
 import { daysLeftText, fmtDate, fmtMoney, memberStatus } from '../lib/format'
 import { useBranch } from '../context/BranchContext'
 import { MemberProfilePopup } from './Members'
+import { ContractLink, MemberLink } from '../components/EntityLinks'
 import { Chip, DataTable, Kpi, KpiRow, PageHeader, type Column } from '../components/ui'
 import type { Contract } from '../types'
 
@@ -38,8 +39,8 @@ export default function Debt() {
   }, [rows, q])
 
   const columns: Column<Contract>[] = [
-    { key: 'member', header: 'Hội viên', sortValue: (c) => c.member.name, render: (c) => <><div className="cell-main">{c.member.name}</div><div className="cell-sub">{c.member.code} - {c.member.phone}</div></> },
-    { key: 'code', header: 'Hợp đồng', sortValue: (c) => c.code, render: (c) => <div className="cell-main">{c.code}</div> },
+    { key: 'member', header: 'Hội viên', sortValue: (c) => c.member.name, render: (c) => <><MemberLink id={c.member_id} onChanged={load}>{c.member.name}</MemberLink><div className="cell-sub">{c.member.code} - {c.member.phone}</div></> },
+    { key: 'code', header: 'Hợp đồng', sortValue: (c) => c.code, render: (c) => <ContractLink id={c.id} className="cell-link cell-main" onChanged={load}>{c.code}</ContractLink> },
     { key: 'pkg', header: 'Gói tập', sortValue: (c) => c.package.name, render: (c) => c.package.name },
     { key: 'total', header: 'Giá trị', numeric: true, sortValue: (c) => c.total_amount, render: (c) => fmtMoney(c.total_amount) },
     { key: 'paid', header: 'Đã thu', numeric: true, sortValue: (c) => c.paid_amount, render: (c) => fmtMoney(c.paid_amount) },
@@ -54,7 +55,7 @@ export default function Debt() {
 
   return (
     <>
-      <PageHeader title="Công nợ" sub="Hợp đồng còn thiếu tiền, xếp theo số nợ giảm dần. Bấm dòng để mở hồ sơ hội viên." />
+      <PageHeader title="Công nợ" sub="Hợp đồng còn thiếu tiền, xếp theo số nợ giảm dần. Bấm dòng để mở hồ sơ hội viên, bấm mã để mở hợp đồng." />
       <KpiRow>
         <Kpi value={<span className="text-bad">{fmtMoney(totalDebt(rows))}</span>} label="Tổng công nợ" />
         <Kpi value={rows.length} label="Hợp đồng còn nợ" />

@@ -12,6 +12,9 @@ import { RequirePermission } from '../context/usePermission'
 import { Modal } from '../components/Modal'
 import { Button, Chip, DataTable, Field, Icon, Input, Select, type Column } from '../components/ui'
 import ContractNew from './ContractNew'
+import { ContractPopup } from './ContractDetail'
+import { MemberLink } from '../components/EntityLinks'
+import { PackageNameOptions } from '../components/PackageOptions'
 import type { Contract } from '../types'
 
 interface ContractFilters {
@@ -43,6 +46,7 @@ function applyContractFilters(rows: Contract[], f: ContractFilters): Contract[] 
 }
 
 function ContractFilterModal({ value, packages, sales, onApply, onClose }: { value: ContractFilters; packages: string[]; sales: string[]; onApply: (f: ContractFilters) => void; onClose: () => void }) {
+  const { branchId } = useBranch()
   const [f, setF] = useState<ContractFilters>(value)
   const set = (k: keyof ContractFilters) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }))
   return (
@@ -56,7 +60,7 @@ function ContractFilterModal({ value, packages, sales, onApply, onClose }: { val
         <Field label="Gói" htmlFor="cf-pkg">
           <Select id="cf-pkg" value={f.pkg} onChange={set('pkg')}>
             <option value="">Tất cả gói</option>
-            {packages.map((p) => <option key={p} value={p}>{p}</option>)}
+            <PackageNameOptions names={packages} branchId={branchId} />
           </Select>
         </Field>
         <Field label="Loại gói" htmlFor="cf-kind">
@@ -115,6 +119,7 @@ export default function Contracts() {
   const [selected, setSelected] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [openId, setOpenId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -159,7 +164,7 @@ export default function Contracts() {
 
   const columns: Column<Contract>[] = [
     { key: 'code', header: 'Mã HĐ', sortValue: (c) => c.code, render: (c) => <><div className="cell-main">{c.code}</div></> },
-    { key: 'member', className: 'col-left', header: 'Họ và tên', sortValue: (c) => c.member.name, render: (c) => <><div className="cell-main">{nameLines(c.member.name)}</div><div className="cell-sub">{c.member.code}</div></> },
+    { key: 'member', className: 'col-left', header: 'Họ và tên', sortValue: (c) => c.member.name, render: (c) => <><MemberLink id={c.member_id} className="cell-link cell-main" onChanged={load}>{nameLines(c.member.name)}</MemberLink><div className="cell-sub">{c.member.code}</div></> },
     { key: 'pkg', className: 'col-left', header: 'Gói tập', sortValue: (c) => c.package.name, render: (c) => c.package.name },
     { key: 'signed', header: 'Ngày HĐ', sortValue: (c) => c.signed_at ?? c.created_at, render: (c) => fmtDate(c.signed_at ?? c.created_at) },
     { key: 'start', header: 'Bắt đầu', sortValue: (c) => c.start_date, render: (c) => fmtDate(c.start_date) },
@@ -203,7 +208,7 @@ export default function Contracts() {
           columns={columns}
           rows={filtered}
           rowKey={(c) => c.id}
-          onRowClick={(c) => nav(`/contracts/${c.id}`)}
+          onRowClick={(c) => setOpenId(c.id)}
           selectable
           selected={selected}
           onSelectionChange={setSelected}
@@ -214,13 +219,14 @@ export default function Contracts() {
           itemLabel="hợp đồng"
         />
       </div>
+      {openId && <ContractPopup id={openId} onClose={() => setOpenId(null)} onChanged={load} />}
       {filterOpen && <ContractFilterModal value={filters} packages={packageNames} sales={saleNames} onClose={() => setFilterOpen(false)} onApply={(f) => { setFilters(f); setFilterOpen(false) }} />}
       {creating && (
         <RequirePermission permission="contracts.create">
           <ContractNew
             memberId={params.get('member_id')}
             onClose={() => nav('/contracts')}
-            onCreated={(id) => { load(); nav(`/contracts/${id}`) }}
+            onCreated={(id) => { load(); nav('/contracts'); setOpenId(id) }}
           />
         </RequirePermission>
       )}

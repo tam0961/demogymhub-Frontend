@@ -11,6 +11,7 @@ import { Button, Input, Kpi, KpiRow, Segmented, useToast } from '../components/u
 import { isLateCancel } from '../lib/pt'
 import { MemberAvatar } from '../components/MemberAvatar'
 import type { Contract, Member, PtSession, PtStatus } from '../types'
+import { MemberLink } from '../components/EntityLinks'
 
 interface Trainer { id: string; name: string; branches?: { id: string; name: string }[] }
 type Mode = 'day' | 'week'
@@ -309,7 +310,7 @@ function PtMemberInfo({ session }: { session: PtSession }) {
       <dl className="kv">
         <dt>PT</dt><dd>{session.trainer.name}</dd>
         <dt>Giờ</dt><dd>{dayText(dayOf(session.start_at))} {fmtTime(session.start_at)} - {fmtTime(session.end_at)}</dd>
-        <dt>Khách</dt><dd>{session.member ? `${session.member.name} - ${session.member.phone}` : 'Chưa có khách'}</dd>
+        <dt>Khách</dt><dd>{session.member ? <><MemberLink id={session.member.id} className="cell-link">{session.member.name}</MemberLink> - {session.member.phone}</> : 'Chưa có khách'}</dd>
         <dt>Gói tập</dt><dd>{pkg ?? '-'}</dd>
         <dt>Số buổi còn lại</dt><dd>{session.contract_id ? `${session.sessions_left ?? 0} buổi` : '-'}</dd>
         <dt>Trạng thái</dt><dd>{STATE_LABEL[cardState(session)]}</dd>

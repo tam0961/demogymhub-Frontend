@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { downloadBlob, fmtDate, fmtMoney } from '../lib/format'
@@ -14,6 +13,7 @@ import { Modal } from '../components/Modal'
 import { useToast } from '../components/Toast'
 import { Button, Chip, DataTable, Field, Input, Kpi, KpiRow, PageHeader, Panel, Segmented, Select, Textarea, type Column } from '../components/ui'
 import type { StaffDetail, StaffForm, StaffList, StaffPosition, StaffRow, StaffTrendPoint } from '../types'
+import { ContractLink, MemberLink } from '../components/EntityLinks'
 
 const todayIso = () => {
   const d = new Date()
@@ -253,7 +253,7 @@ function DetailModal({ row, month, manage, onClose, onEdit }: { row: StaffRow; m
             <Panel title="Khách đang phụ trách" count={`${d.clients.length} khách`} flush>
               <DataTable
                 columns={[
-                  { key: 'm', header: 'Khách', sortValue: (c) => c.member_name, render: (c) => <><span className="cell-main">{c.member_name}</span><div className="cell-sub">{c.member_code}</div></> },
+                  { key: 'm', header: 'Khách', sortValue: (c) => c.member_name, render: (c) => <><MemberLink id={c.member_id}>{c.member_name}</MemberLink><div className="cell-sub">{c.member_code}</div></> },
                   { key: 'p', header: 'Gói', sortValue: (c) => c.package_name, render: (c) => c.package_name },
                   { key: 'c', header: 'Hợp đồng', render: (c) => c.contract_code },
                   { key: 'l', header: 'Còn lại', numeric: true, sortValue: (c) => c.sessions_left ?? -1, render: (c) => (c.sessions_left == null ? '-' : `${c.sessions_left} buổi`) },
@@ -271,8 +271,8 @@ function DetailModal({ row, month, manage, onClose, onEdit }: { row: StaffRow; m
           <Panel title={`Hợp đồng ${monthLabel(month).toLowerCase()}`} count={`${d.contracts.length} hợp đồng`} flush>
             <DataTable
               columns={[
-                { key: 'code', header: 'Mã HĐ', sortValue: (c) => c.code, render: (c) => <Link to={`/contracts/${c.id}`}>{c.code}</Link> },
-                { key: 'm', header: 'Hội viên', sortValue: (c) => c.member_name, render: (c) => c.member_name },
+                { key: 'code', header: 'Mã HĐ', sortValue: (c) => c.code, render: (c) => <ContractLink id={c.id}>{c.code}</ContractLink> },
+                { key: 'm', header: 'Hội viên', sortValue: (c) => c.member_name, render: (c) => <MemberLink contractId={c.id}>{c.member_name}</MemberLink> },
                 { key: 'p', header: 'Dịch vụ', render: (c) => c.package_name },
                 { key: 'r', header: 'Vai trò', render: (c) => <Chip>{c.role === 'sale' ? 'Sale' : 'PT'}</Chip> },
                 { key: 't', header: 'Giá trị', numeric: true, sortValue: (c) => c.total_amount, render: (c) => fmtMoney(c.total_amount) },

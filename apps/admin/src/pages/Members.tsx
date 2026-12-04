@@ -12,6 +12,8 @@ import { RequirePermission, usePermission } from '../context/usePermission'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/Dialogs'
 import { PayModal } from '../components/PayModal'
+import { ContractLink } from '../components/EntityLinks'
+import { PackageNameOptions } from '../components/PackageOptions'
 import { FaceModal, type FaceResult } from '../components/FaceModal'
 import type { ProcessedPhoto } from '../lib/photo'
 import { MemberAvatar } from '../components/MemberAvatar'
@@ -208,6 +210,7 @@ function applyMemberFilters(rows: Member[], f: MemberFilters): Member[] {
 }
 
 function MemberFilterModal({ value, packages, onApply, onClose }: { value: MemberFilters; packages: string[]; onApply: (f: MemberFilters) => void; onClose: () => void }) {
+  const { branchId } = useBranch()
   const [f, setF] = useState<MemberFilters>(value)
   const set = (k: keyof MemberFilters) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }))
   const yn = (id: string, k: keyof MemberFilters, yes: string, no: string) => (
@@ -228,7 +231,7 @@ function MemberFilterModal({ value, packages, onApply, onClose }: { value: Membe
         <Field label="Gói hiện tại" htmlFor="mf-pkg">
           <Select id="mf-pkg" value={f.pkg} onChange={set('pkg')}>
             <option value="">Tất cả gói</option>
-            {packages.map((p) => <option key={p} value={p}>{p}</option>)}
+            <PackageNameOptions names={packages} branchId={branchId} />
           </Select>
         </Field>
         <Field label="Loại gói" htmlFor="mf-kind">
@@ -378,15 +381,21 @@ export default function Members() {
 
 interface ProfileData { contracts: Contract[]; payments: Payment[]; checkins: CheckinItem[] }
 
-export function MemberProfilePopup({ id, onClose }: { id: string; onClose: () => void }) {
+export function MemberProfilePopup({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged?: () => void }) {
+  const { can } = usePermission()
+  const toast = useToast()
   const [m, setM] = useState<Member | null>(null)
   const [error, setError] = useState('')
+  const [editing, setEditing] = useState(false)
+  const [rev, setRev] = useState(0)
   useEffect(() => {
     api.get<{ data: Member }>(`/members/${id}`).then((r) => setM(r.data.data)).catch((e) => setError(apiError(e).message))
-  }, [id])
+  }, [id, rev])
+  const close = () => { onChanged?.(); onClose() }
   if (error) return <Modal title="Hội viên" onClose={onClose} footer={<Button onClick={onClose}>Đóng</Button>}><div className="form-error" role="alert">{error}</div></Modal>
   if (!m) return null
-  return <MemberProfile member={m} canEdit={false} onEdit={() => {}} onUpdated={(u) => setM((p) => (p ? { ...p, ...u } : p))} onClose={onClose} />
+  if (editing) return <MemberModal member={m} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); toast('Đã lưu hội viên'); setRev((k) => k + 1) }} />
+  return <MemberProfile member={m} canEdit={can('members.update')} onEdit={() => setEditing(true)} onUpdated={(u) => setM((p) => (p ? { ...p, ...u } : p))} onClose={close} onDeleted={() => { toast('Đã xóa hội viên'); close() }} />
 }
 
 export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onDeleted }: { member: Member; canEdit: boolean; onEdit: () => void; onUpdated: (m: Member) => void; onClose: () => void; onDeleted?: () => void }) {
@@ -497,7 +506,7 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
             return (
               <div key={c.id} className="prof-row">
                 <div>
-                  <div><button type="button" className="cell-link" onClick={() => nav(`/contracts/${c.id}`)}>{pkgOf(c)}</button></div>
+                  <div><ContractLink id={c.id} onChanged={() => setReloadKey((k) => k + 1)}>{pkgOf(c)}</ContractLink></div>
                   <div className="cell-sub">{fmtDate(c.start_date)} đến {fmtDate(c.end_date)}</div>
                 </div>
                 <Chip tone={st.tone}>{c.status === 'active' ? st.label : CONTRACT_STATUS[c.status].label}</Chip>

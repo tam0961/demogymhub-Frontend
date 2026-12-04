@@ -6,6 +6,7 @@ import { apiError } from '../lib/errors'
 import { fmtDate, fmtMoney, fmtTr } from '../lib/format'
 import { useBranch } from '../context/BranchContext'
 import { BranchTag, Chip, EmptyState, PageHeader, Panel, Segmented, Select, type ChipTone } from '../components/ui'
+import { ContractLink, MemberLink } from '../components/EntityLinks'
 
 type Kind = 'member' | 'pt' | 'group'
 interface Row { label: number; member: number; pt: number; group: number }
@@ -334,8 +335,8 @@ export default function Reports() {
                 <tbody>
                   {d.recent_contracts.map((c) => (
                     <tr key={c.id}>
-                      <td><Link to={`/contracts/${c.id}`}>{c.code}</Link></td>
-                      <td><span className="cell-main">{c.member.name}</span><div className="cell-sub">{c.member.code}</div></td>
+                      <td><ContractLink id={c.id}>{c.code}</ContractLink></td>
+                      <td><MemberLink contractId={c.id}>{c.member.name}</MemberLink><div className="cell-sub">{c.member.code}</div></td>
                       <td>{c.package}</td>
                       <td>{fmtDate(c.created_at)}</td>
                       <td><Chip tone={STATUS[c.status]?.tone ?? 'neutral'}>{STATUS[c.status]?.label ?? c.status}</Chip></td>
@@ -355,7 +356,7 @@ export default function Reports() {
           {d.expiring_list.map((c) => (
             <div key={c.id} className="recent" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 16px', borderBottom: '1px solid var(--line)' }}>
               <div>
-                <div className="cell-main">{c.member.name}</div>
+                <MemberLink id={c.member.id}>{c.member.name}</MemberLink>
                 <div className="cell-sub">Còn {c.days_left} ngày, {c.package}</div>
                 <BranchTag branch={c.branch} />
               </div>

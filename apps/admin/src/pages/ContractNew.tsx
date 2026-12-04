@@ -3,7 +3,7 @@ import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { CreateFlowError, STEP_LABEL, runCreateContract, type CreateOutcome } from '../lib/contracts'
 import { METHODS, METHOD_LABEL, isPtCategory, fmtDate, fmtMoney, parseMoney, todayISO } from '../lib/format'
-import { BOX_KEYS, BOX_TITLE, sellBox } from '../lib/packages'
+import { PackageOptions } from '../components/PackageOptions'
 import { BANKS, bankReady, loadBank, transferContent, vietQrUrl } from '../lib/bank'
 import { createIpadSession, getBranchIpad, getIpadSession, ipadUrl, setIpadStage } from '../lib/ipad'
 import { QRImage } from '../components/QRImage'
@@ -19,7 +19,6 @@ import { MemberAvatar } from '../components/MemberAvatar'
 import { Button, Field, Input, Modal, MoneyInput, Segmented, Select, Textarea, useToast } from '../components/ui'
 import type { Gender, ListResp, Member, PayMethod, Pkg } from '../types'
 
-const pkgLabel = (p: Pkg) => `${p.name} - ${fmtMoney(p.price)}`
 
 export function BundleInfo({ pkg, runningEnd }: { pkg: Pkg; runningEnd: string | null }) {
   const b = pkg.bundled_member_package
@@ -396,10 +395,7 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
               <Field label="Gói tập" htmlFor="cn-pkg" required hint={pkgs.length === 0 ? 'Chi nhánh này chưa có gói đang bán' : pkg && pkg.price === 0 ? 'Gói này có giá 0 ₫, hãy kiểm tra lại trước khi tiếp tục' : undefined}>
                 <Select id="cn-pkg" aria-invalid={showErr && !pkgOk ? true : undefined} value={pkgId} onChange={(e) => setPkgId(e.target.value)}>
                   <option value="">Chọn gói tập</option>
-                  {BOX_KEYS.filter((k) => k !== 'bundle').map((k) => {
-                    const list = pkgs.filter((p) => sellBox(p) === k)
-                    return list.length ? <optgroup key={k} label={BOX_TITLE[k]}>{list.map((p) => <option key={p.id} value={p.id}>{pkgLabel(p)}</option>)}</optgroup> : null
-                  })}
+                  <PackageOptions pkgs={pkgs} />
                 </Select>
               </Field>
               <Field label="Ngày bắt đầu" htmlFor="cn-start" required><Input id="cn-start" invalid={showErr && !startOk} type="date" value={start} onChange={(e) => { setStart(e.target.value); setStartTouched(true) }} /></Field>

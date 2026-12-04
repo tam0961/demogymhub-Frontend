@@ -6,6 +6,7 @@ import { reminderText } from '../lib/leads'
 import { useBranch } from '../context/BranchContext'
 import { Button, DataTable, PageHeader, Tabs, useToast, type Column } from '../components/ui'
 import type { ExpiringRow } from '../types'
+import { MemberLink } from '../components/EntityLinks'
 
 type Days = '7' | '14' | '30'
 const TABS: { value: Days; label: string }[] = [{ value: '7', label: '7 ngày' }, { value: '14', label: '14 ngày' }, { value: '30', label: '30 ngày' }]
@@ -46,7 +47,7 @@ export default function Expiring() {
 
   const columns = useMemo<Column<ExpiringRow>[]>(() => [
     { key: 'code', header: 'Mã', sortValue: (r) => r.member_code, render: (r) => r.member_code },
-    { key: 'name', header: 'Hội viên', sortValue: (r) => r.name, render: (r) => <><span className="cell-main">{r.name}</span><div className="cell-sub">{r.phone}</div></> },
+    { key: 'name', header: 'Hội viên', sortValue: (r) => r.name, render: (r) => <><MemberLink id={r.member_id}>{r.name}</MemberLink><div className="cell-sub">{r.phone}</div></> },
     { key: 'pkg', header: 'Gói', sortValue: (r) => r.package_name, render: (r) => r.package_name },
     { key: 'end', header: 'Hết hạn', numeric: true, sortValue: (r) => r.end_date, render: (r) => fmtDate(r.end_date) },
     { key: 'left', header: 'Còn lại', numeric: true, sortValue: (r) => r.days_left, render: (r) => (r.days_left === 0 ? 'Hôm nay' : `${r.days_left} ngày`) },

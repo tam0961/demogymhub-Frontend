@@ -4,6 +4,7 @@ import { apiError } from '../lib/errors'
 import { Modal } from './Modal'
 import { useToast } from './Toast'
 import { Button, Field, Input, MoneyInput, Select, Textarea } from './ui'
+import { PackageOptions } from './PackageOptions'
 import type { Contract, ListResp, Pkg } from '../types'
 
 const dayOf = (v: string | null) => (v ? v.slice(0, 10) : '')
@@ -76,7 +77,7 @@ export function EditContractModal({ contract, onClose, onDone }: { contract: Con
       {err && <div className="form-error" role="alert" style={{ marginBottom: 12 }}>{err}</div>}
       <Field label="Gói dịch vụ" htmlFor="ec-pkg">
         <Select id="ec-pkg" value={pkgId} onChange={(e) => setPkgId(e.target.value)}>
-          {pkgOptions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          <PackageOptions pkgs={pkgOptions} skip={[]} />
         </Select>
       </Field>
       <div className="form-grid">

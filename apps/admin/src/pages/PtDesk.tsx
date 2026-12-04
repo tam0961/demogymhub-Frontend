@@ -9,6 +9,7 @@ import { PtSignModal } from '../components/PtSignModal'
 import { PtAddModal, PtBookModal } from '../components/PtBookModal'
 import { Button, Chip, EmptyState, Input, PageHeader, Select, useToast, type ChipTone } from '../components/ui'
 import type { PtSession, PtStatus } from '../types'
+import { MemberLink } from '../components/EntityLinks'
 
 interface Trainer { id: string; name: string; branches?: { id: string; name: string }[] }
 
@@ -105,7 +106,7 @@ export default function PtDesk() {
                 </div>
                 {s.member && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12, gap: 12 }}>
-                    <span>{s.member.name} <span className="cell-sub">{s.member.code}</span></span>
+                    <span><MemberLink id={s.member.id} className="cell-link">{s.member.name}</MemberLink> <span className="cell-sub">{s.member.code}</span></span>
                     {open ? <span className="cell-sub">{s.sessions_left != null ? `còn ${s.sessions_left} buổi` : ''}</span> : <Chip tone={STATUS[s.status].tone}>{STATUS[s.status].label}</Chip>}
                   </div>
                 )}
@@ -125,7 +126,7 @@ export default function PtDesk() {
           <dl className="kv">
             <dt>PT</dt><dd>{detail.trainer.name}</dd>
             <dt>Giờ</dt><dd>{fmtTime(detail.start_at)} - {fmtTime(detail.end_at)}</dd>
-            <dt>Khách</dt><dd>{detail.member ? `${detail.member.name} - ${detail.member.phone}` : 'Chưa có khách'}</dd>
+            <dt>Khách</dt><dd>{detail.member ? <><MemberLink id={detail.member.id} className="cell-link">{detail.member.name}</MemberLink> - {detail.member.phone}</> : 'Chưa có khách'}</dd>
             <dt>Hợp đồng</dt><dd>{detail.contract_code ?? '-'}</dd>
             <dt>Số buổi còn lại</dt><dd>{detail.sessions_left != null ? `${detail.sessions_left} buổi` : '-'}</dd>
             <dt>Trạng thái</dt><dd>{STATUS[detail.status].label}</dd>

@@ -10,6 +10,7 @@ import { BranchTag, Button, Chip, DataTable, Icon, Kpi, KpiRow, PageHeader, Pane
 import { DayTicketSale } from '../components/DayTicketSale'
 import { CheckinHeatmap } from '../components/CheckinHeatmap'
 import type { CheckinItem, CheckinResult, CheckinStats, Member } from '../types'
+import { MemberLink } from '../components/EntityLinks'
 
 const REFRESH_MS = 30000
 
@@ -136,7 +137,7 @@ function AccessLog() {
   }))
   const columns: Column<CheckinItem>[] = [
     { key: 'at', header: 'Giờ vào', sortValue: (c) => c.checked_in_at ?? c.created_at, render: (c) => fmtDateTime(c.checked_in_at ?? c.created_at) },
-    { key: 'member', header: 'Hội viên', sortValue: (c) => c.member.name, render: (c) => <><div className="cell-main">{c.member.name}</div><div className="cell-sub">{c.member.code}</div></> },
+    { key: 'member', header: 'Hội viên', sortValue: (c) => c.member.name, render: (c) => <><MemberLink id={c.member.id}>{c.member.name}</MemberLink><div className="cell-sub">{c.member.code}</div></> },
     { key: 'result', header: 'Kết quả', sortValue: (c) => c.result, render: (c) => <Chip tone={c.result === 'allowed' ? 'ok' : 'bad'}>{c.result === 'allowed' ? 'Cho vào' : 'Từ chối'}</Chip> },
     { key: 'reason', header: 'Lý do', render: (c) => (c.result === 'denied' ? reasonText(c.reason) : <span className="hint-muted">-</span>) },
   ]

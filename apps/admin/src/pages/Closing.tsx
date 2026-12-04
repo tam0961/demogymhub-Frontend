@@ -5,6 +5,7 @@ import { METHODS, METHOD_LABEL, fmtDateTime, fmtMoney, todayISO } from '../lib/f
 import { useBranch } from '../context/BranchContext'
 import { Chip, DataTable, Input, Kpi, KpiRow, PageHeader, Panel, type Column } from '../components/ui'
 import type { Closing as ClosingT, Payment } from '../types'
+import { ContractLink, MemberLink } from '../components/EntityLinks'
 
 export default function Closing() {
   const { branchId } = useBranch()
@@ -26,7 +27,7 @@ export default function Closing() {
   const matches = d ? itemsSum === d.total : true
   const cols: Column<Payment>[] = [
     { key: 'at', header: 'Xác nhận lúc', sortValue: (p) => p.confirmed_at, render: (p) => fmtDateTime(p.confirmed_at) },
-    { key: 'c', header: 'Hợp đồng', render: (p) => <><div className="cell-main">{p.contract?.code ?? p.contract_id}</div><div className="cell-sub">{p.contract?.member?.name ?? ''}</div></> },
+    { key: 'c', header: 'Hợp đồng', render: (p) => <><ContractLink id={p.contract_id} className="cell-link cell-main">{p.contract?.code ?? p.contract_id}</ContractLink><div className="cell-sub">{p.contract?.member?.name ? <MemberLink id={p.contract.member.id} contractId={p.contract_id} className="cell-link">{p.contract.member.name}</MemberLink> : ''}</div></> },
     { key: 'm', header: 'Hình thức', render: (p) => METHOD_LABEL[p.method] },
     { key: 'a', header: 'Số tiền', numeric: true, sortValue: (p) => p.amount, render: (p) => fmtMoney(p.amount) },
   ]

@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from './Toast'
 import { Modal } from './Modal'
 import { Button, Chip, Field, Input, MoneyInput, Select, Textarea } from './ui'
+import { PackageOptions } from './PackageOptions'
 import type { Contract, ListResp, PayMethod, Pkg } from '../types'
 
 interface Props { contract: Contract; onClose: () => void; onDone: () => void }
@@ -109,7 +110,7 @@ export function TicketModal({ contract, onClose, onDone }: Props) {
           <Field label="Gói mới" htmlFor="tk-pkg" full>
             <Select id="tk-pkg" value={pkgId} onChange={(e) => setPkgId(e.target.value)}>
               <option value="">Chọn gói</option>
-              {pkgs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              <PackageOptions pkgs={pkgs} skip={[]} />
             </Select>
           </Field>
         )}

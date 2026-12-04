@@ -7,9 +7,9 @@ import { useAuth } from '../context/AuthContext'
 import { usePermission } from '../context/usePermission'
 import { Modal } from '../components/Modal'
 import { ConfirmDialog } from '../components/Dialogs'
-import { MemberProfile } from './Members'
+import { MemberProfilePopup } from './Members'
 import { Button, Chip, DataTable, Field, Input, Kpi, KpiRow, Panel, Select, useToast, type ChipTone, type Column } from '../components/ui'
-import type { GroupClass, Contract, GroupReg, GroupRegStatus, GroupStats, GroupTemplate, Member } from '../types'
+import type { GroupClass, Contract, GroupReg, GroupRegStatus, GroupStats, GroupTemplate } from '../types'
 
 interface Trainer { id: string; name: string }
 
@@ -323,17 +323,6 @@ function GridRow({ slot, days, today, items, regs, fillTone, onOpen }: { slot: s
       })}
     </>
   )
-}
-
-function MemberProfilePopup({ id, onClose }: { id: string; onClose: () => void }) {
-  const [m, setM] = useState<Member | null>(null)
-  const [error, setError] = useState('')
-  useEffect(() => {
-    api.get<{ data: Member }>(`/members/${id}`).then((r) => setM(r.data.data)).catch((e) => setError(apiError(e).message))
-  }, [id])
-  if (error) return <Modal title="Hội viên" onClose={onClose} footer={<Button onClick={onClose}>Đóng</Button>}><div className="form-error" role="alert">{error}</div></Modal>
-  if (!m) return null
-  return <MemberProfile member={m} canEdit={false} onEdit={() => {}} onUpdated={(u) => setM((p) => (p ? { ...p, ...u } : p))} onClose={onClose} />
 }
 
 function RegistrationsPanel({ regs, act }: { regs: GroupReg[]; act: (url: string, ok: string, body?: object) => void }) {

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { fmtDateTime, fmtMoney } from '../lib/format'
@@ -8,6 +7,7 @@ import { FormDialog } from '../components/Dialogs'
 import { useToast } from '../components/Toast'
 import { Button, Chip, DataTable, PageHeader, Panel, Segmented, type Column } from '../components/ui'
 import type { ListResp, Ticket } from '../types'
+import { ContractLink, MemberLink } from '../components/EntityLinks'
 
 const FILTERS: { value: TicketStatus | 'all'; label: string }[] = [
   { value: 'pending', label: 'Chờ duyệt' },
@@ -54,8 +54,8 @@ export default function Tickets() {
   }
 
   const cols: Column<Ticket>[] = [
-    { key: 'code', header: 'Hợp đồng', sortValue: (t) => t.contract_code, render: (t) => <Link to={`/contracts/${t.contract_id}`}>{t.contract_code}</Link> },
-    { key: 'member', header: 'Hội viên', sortValue: (t) => t.member_name, render: (t) => <><div className="cell-main">{t.member_name}</div><div className="cell-sub">{t.member_code}</div></> },
+    { key: 'code', header: 'Hợp đồng', sortValue: (t) => t.contract_code, render: (t) => <ContractLink id={t.contract_id} onChanged={load}>{t.contract_code}</ContractLink> },
+    { key: 'member', header: 'Hội viên', sortValue: (t) => t.member_name, render: (t) => <><MemberLink contractId={t.contract_id}>{t.member_name}</MemberLink><div className="cell-sub">{t.member_code}</div></> },
     { key: 'type', header: 'Loại phiếu', sortValue: (t) => t.type, render: (t) => TICKET_LABEL[t.type] },
     { key: 'fee', header: 'Số tiền', numeric: true, sortValue: (t) => t.fee, render: (t) => <span className={t.fee < 0 ? 'text-bad' : ''} title={feeText(t.fee)}>{t.fee === 0 ? '-' : fmtMoney(t.fee)}</span> },
     { key: 'by', header: 'Người lập', render: (t) => <>{t.requested_by_name ?? '-'}{t.reason ? <div className="cell-sub">{t.reason}</div> : null}</> },

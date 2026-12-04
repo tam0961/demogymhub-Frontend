@@ -15,17 +15,18 @@ import { SignaturePad } from '../components/SignaturePad'
 import { useToast } from '../components/Toast'
 import { BranchTag, Button, Chip, DataTable, Field, Input, Kpi, KpiRow, PageHeader, Panel, type Column } from '../components/ui'
 import { MemberAvatar } from '../components/MemberAvatar'
+import { MemberLink } from '../components/EntityLinks'
 import { StaffModal } from '../components/StaffModal'
 import { EditContractModal } from '../components/EditContractModal'
 import { PaymentReceiptModal } from '../components/PaymentReceiptModal'
 import type { Contract, Member, Payment } from '../types'
 
-export function BundleSection({ c }: { c: Pick<Contract, 'bundled_contracts' | 'bundle_of_id'> }) {
+export function BundleSection({ c, onOpen }: { c: Pick<Contract, 'bundled_contracts' | 'bundle_of_id'>; onOpen?: (id: string) => void }) {
   return (
     <>
       {c.bundle_of_id && (
         <div className="info-ok" role="status" style={{ marginBottom: 16 }}>
-          Hợp đồng này đi kèm gói PT. <Link to={`/contracts/${c.bundle_of_id}`}>Xem hợp đồng gói PT</Link>
+          Hợp đồng này đi kèm gói PT. {onOpen ? <button type="button" className="cell-link" onClick={() => onOpen(c.bundle_of_id!)}>Xem hợp đồng gói PT</button> : <Link to={`/contracts/${c.bundle_of_id}`}>Xem hợp đồng gói PT</Link>}
         </div>
       )}
     </>
@@ -39,6 +40,17 @@ type Dlg =null | 'delete' | { delPay: { payments: number; total: number } } | 's
 
 export default function ContractDetail() {
   const { id } = useParams()
+  return <ContractView key={id} id={id ?? ''} />
+}
+
+export function ContractPopup({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged?: () => void }) {
+  const [cur, setCur] = useState(id)
+  return <ContractView key={cur} id={cur} popup={{ onClose: () => { onChanged?.(); onClose() }, onOpen: setCur }} />
+}
+
+interface PopupCtl { onClose: () => void; onOpen: (id: string) => void }
+
+function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
   const { can } = usePermission()
   const toast = useToast()
   const navigate = useNavigate()
@@ -105,8 +117,8 @@ export default function ContractDetail() {
     }
   }
 
-  if (error) return <div className="empty" role="alert">{error} <Link to="/contracts">Về danh sách</Link></div>
-  if (!c) return <div className="loading">Đang tải...</div>
+  if (error) return popup ? <Modal title="Hợp đồng" onClose={popup.onClose} footer={<Button onClick={popup.onClose}>Đóng</Button>}><div className="form-error" role="alert">{error}</div></Modal> : <div className="empty" role="alert">{error} <Link to="/contracts">Về danh sách</Link></div>
+  if (!c) return popup ? null : <div className="loading">Đang tải...</div>
 
   const a = contractActions(c, can)
   const post = (path: string, body?: object) => api.post(`/contracts/${c.id}/${path}`, body ?? {})
@@ -115,7 +127,8 @@ export default function ContractDetail() {
     try {
       await api.delete(`/contracts/${c.id}`, { params: confirmPayments ? { confirm_payments: 1 } : {} })
       toast('Đã xóa hợp đồng')
-      navigate('/contracts')
+      if (popup) popup.onClose()
+      else navigate('/contracts')
     } catch (e) {
       const body = (e as { response?: { data?: { error?: { code?: string; payments?: number; total?: number } } } }).response?.data?.error
       if (body?.code === 'HAS_PAYMENTS') setDlg({ delPay: { payments: body.payments ?? 0, total: body.total ?? 0 } })
@@ -161,15 +174,19 @@ export default function ContractDetail() {
     },
   ]
 
-  return (
+  const openContract = (cid: string) => (popup ? popup.onOpen(cid) : navigate(`/contracts/${cid}`))
+  const main = (
     <>
-      <PageHeader
-        title={c.code}
-        sub={<><Chip tone={st.tone}>{st.label}</Chip> <BranchTag branch={c.branch} /></>}
-        action={<Link className="btn" to="/contracts">Danh sách hợp đồng</Link>}
-      />
+      {!popup && (
+        <PageHeader
+          title={c.code}
+          sub={<><Chip tone={st.tone}>{st.label}</Chip> <BranchTag branch={c.branch} /></>}
+          action={<Link className="btn" to="/contracts">Danh sách hợp đồng</Link>}
+        />
+      )}
+      {popup && <div style={{ marginBottom: 12 }}><Chip tone={st.tone}>{st.label}</Chip> <BranchTag branch={c.branch} /></div>}
 
-      <BundleSection c={c} />
+      <BundleSection c={c} onOpen={popup ? popup.onOpen : undefined} />
       <KpiRow>
         <Kpi value={c.bundle_of_id && c.total_amount === 0 ? 'Kèm gói PT' : fmtMoney(c.total_amount)} label="Giá trị" />
         <Kpi value={fmtMoney(c.paid_amount)} label="Đã thu" />
@@ -183,14 +200,14 @@ export default function ContractDetail() {
         <Panel title="Thông tin hợp đồng">
           <dl className="kv">
             <ContractDriveStatus contractId={c.id} signed={c.status !== 'draft'} />
-            <dt>Hội viên</dt><dd><span className="cell-person"><MemberAvatar member={{ id: c.member.id, name: c.member.name, has_photo: mem?.has_photo, photo_version: mem?.photo_version }} size={40} /><span>{c.member.name} ({c.member.code}), {c.member.phone}</span></span></dd>
+            <dt>Hội viên</dt><dd><span className="cell-person"><MemberAvatar member={{ id: c.member.id, name: c.member.name, has_photo: mem?.has_photo, photo_version: mem?.photo_version }} size={40} /><span><MemberLink id={c.member_id} className="cell-link">{c.member.name}</MemberLink> ({c.member.code}), {c.member.phone}</span></span></dd>
             <dt>Dịch vụ</dt><dd>{c.package.name} <Chip>{categoryLabel(c.package.category)}</Chip></dd>
             {(c.bundled_contracts ?? []).map((b) => {
               const s = memberStatus({ status: b.status, end_date: b.end_date, start_date: b.start_date })
               return (
                 <div key={b.id} style={{ display: 'contents' }}>
                   <dt>Gói member đi kèm</dt>
-                  <dd>{b.package.name} <Link to={`/contracts/${b.id}`}>{b.code}</Link> <Chip tone={s.tone}>{s.label}</Chip> <span className="cell-sub">{fmtDate(b.start_date)} - {fmtDate(b.end_date)}</span></dd>
+                  <dd>{b.package.name} <button type="button" className="cell-link" onClick={() => openContract(b.id)}>{b.code}</button> <Chip tone={s.tone}>{s.label}</Chip> <span className="cell-sub">{fmtDate(b.start_date)} - {fmtDate(b.end_date)}</span></dd>
                 </div>
               )
             })}
@@ -251,7 +268,11 @@ export default function ContractDetail() {
           <DataTable columns={payCols} rows={pays} rowKey={(p) => p.id} pageSize={25} pageSizes={[25, 50]} emptyText="Chưa có khoản thanh toán" itemLabel="khoản" />
         </Panel>
       </div>
+    </>
+  )
 
+  const dialogs = (
+    <>
       {dlg === 'invoice' && <InvoiceModal contract={c} onClose={close} />}
       {dlg === 'sign' && (
         <Modal
@@ -364,6 +385,14 @@ export default function ContractDetail() {
       )}
 
       {dlg && typeof dlg === 'object' && 'receipt' in dlg && <PaymentReceiptModal payment={dlg.receipt} contract={c} onClose={close} />}
+    </>
+  )
+
+  if (!popup) return <>{main}{dialogs}</>
+  return (
+    <>
+      <Modal title={`Hợp đồng ${c.code}`} size="xl" onClose={popup.onClose} footer={<Button onClick={popup.onClose}>Đóng</Button>}>{main}</Modal>
+      {dialogs}
     </>
   )
 }

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { fetchAll } from '../lib/fetchAll'
 import { apiError } from '../lib/errors'
 import { paymentCode } from '../lib/contracts'
@@ -11,6 +10,7 @@ import { usePermission } from '../context/usePermission'
 import { PendingPanel } from '../components/PayModal'
 import { PaymentReceiptModal } from '../components/PaymentReceiptModal'
 import { MemberProfilePopup } from './Members'
+import { ContractLink } from '../components/EntityLinks'
 import { api } from '../lib/api'
 import { Button, Chip, DataTable, Field, Icon, Kpi, KpiRow, Select, useToast, type Column } from '../components/ui'
 import type { Contract, PayMethod, Payment } from '../types'
@@ -77,7 +77,6 @@ function PayFilterModal({ value, staff, onApply, onClose }: { value: PayFilters;
 
 export default function Payments() {
   const { branchId } = useBranch()
-  const nav = useNavigate()
   const { can } = usePermission()
   const toast = useToast()
   const [selected, setSelected] = useState<string[]>([])
@@ -165,7 +164,7 @@ export default function Payments() {
     { key: 'code', header: 'Mã phiếu thu', sortValue: (p) => paymentCode(p), render: (p) => <button type="button" className="cell-link cell-main" onClick={() => openReceipt(p)}>{paymentCode(p)}</button> },
     { key: 'at', header: 'Ngày', sortValue: (p) => p.created_at, render: (p) => fmtDate(p.created_at) },
     { key: 'member', header: 'Hội viên', sortValue: (p) => p.contract?.member?.name, render: (p) => (p.contract?.member ? (p.contract.member.id ? <button type="button" className="cell-link cell-main" onClick={() => setMemberId(p.contract!.member!.id!)}>{p.contract.member.name}</button> : <div className="cell-main">{p.contract.member.name}</div>) : <span className="hint-muted">Khách lẻ</span>) },
-    { key: 'contract', header: 'Hợp đồng', sortValue: (p) => p.contract?.code, render: (p) => <button type="button" className="cell-link" onClick={() => nav(`/contracts/${p.contract_id}`)}>{p.contract?.code ?? p.contract_id}</button> },
+    { key: 'contract', header: 'Hợp đồng', sortValue: (p) => p.contract?.code, render: (p) => <ContractLink id={p.contract_id} onChanged={load}>{p.contract?.code ?? p.contract_id}</ContractLink> },
     { key: 'method', header: 'Hình thức', sortValue: (p) => METHOD_LABEL[p.method], render: (p) => METHOD_LABEL[p.method] },
     { key: 'staff', header: 'Nhân viên thu', sortValue: (p) => p.created_by_name ?? '', render: (p) => p.created_by_name ?? <span className="hint-muted">-</span> },
     { key: 'amount', header: 'Số tiền', numeric: true, sortValue: (p) => p.amount, render: (p) => <span className="cell-main">{fmtMoney(p.amount)}</span> },
