@@ -884,8 +884,11 @@ table.table thead th { font-size: 14.5px; font-weight: 700; letter-spacing: 0.1p
 .face-side .hint-muted { font-size: 15px; font-weight: 700; color: var(--ink); }
 .face-cam { max-height: 460px; min-height: 280px; font-size: 17px; }
 @media (max-width: 640px) { .face-grid { grid-template-columns: 1fr; } .face-photo { width: 140px; height: 140px; } .face-cam { min-height: 200px; } }
-.ipad-consent { font-size: 22px; font-weight: 700; line-height: 1.35; align-items: center; gap: 14px; }
-.ipad-consent input { width: 30px; height: 30px; flex: 0 0 30px; }
+.ipad-consent { font-size: 18px; font-weight: 500; line-height: 1.35; align-items: center; gap: 12px; margin-bottom: 16px; }
+.ipad-consent input { width: 26px; height: 26px; flex: 0 0 26px; }
+.ipad-terms-box { max-height: 38vh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; white-space: pre-wrap; font-size: 20px; line-height: 1.5; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); margin-bottom: 8px; }
+.ipad-terms-hint { color: var(--brand-deep); font-weight: 600; font-size: 18px; margin: 0 0 16px; }
+.ipad-consent.is-locked { opacity: .45; }
 .ipad-terms { color: var(--brand-deep); text-decoration: underline; text-underline-offset: 3px; }
 .cn-money-val { white-space: nowrap; }
 .pm-who { font-size: 17px; }
