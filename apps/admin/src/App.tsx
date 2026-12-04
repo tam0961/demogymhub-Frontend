@@ -20,13 +20,8 @@ import Payments from './pages/Payments'
 import PtClasses from './pages/PtClasses'
 import PublicBooking from './pages/PublicBooking'
 import PtOne from './pages/PtOne'
-import TermsSettings from './pages/TermsSettings'
+import { ConnectSettings, ContractSettings, PaymentSettings } from './pages/SettingsCombos'
 import ZnsSettings from './pages/ZnsSettings'
-import SheetSync from './pages/SheetSync'
-import InvoiceSettings from './pages/InvoiceSettings'
-import BankSettings from './pages/BankSettings'
-import SheetSettings from './pages/SheetSettings'
-import PrintTemplates from './pages/PrintTemplates'
 import PtDesk from './pages/PtDesk'
 import RevenueServices from './pages/RevenueServices'
 import OpsStats from './pages/OpsStats'
@@ -42,7 +37,6 @@ import { isTrainerOnly } from './lib/roles'
 import { useAuth } from './context/AuthContext'
 import Staff from './pages/Staff'
 import Attendance from './pages/Attendance'
-import Devices from './pages/Devices'
 import Users from './pages/Users'
 import Tickets from './pages/Tickets'
 import DayTickets from './pages/DayTickets'
@@ -76,13 +70,17 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="access" element={<PermRoute permission="checkins.read"><Access /></PermRoute>} />
         <Route path="pt" element={<Navigate to="/pt/one" replace />} />
-        <Route path="settings/bank" element={<PermRoute permission="roles.read"><BankSettings /></PermRoute>} />
-        <Route path="settings/terms" element={<PermRoute permission="system.manage_settings"><TermsSettings /></PermRoute>} />
+        <Route path="settings/contract" element={<ContractSettings />} />
+        <Route path="settings/payment" element={<PaymentSettings />} />
+        <Route path="settings/connect" element={<ConnectSettings />} />
+        <Route path="settings/terms" element={<Navigate to="/settings/contract" replace />} />
+        <Route path="settings/print" element={<Navigate to="/settings/contract" replace />} />
+        <Route path="settings/bank" element={<Navigate to="/settings/payment" replace />} />
+        <Route path="settings/invoice" element={<Navigate to="/settings/payment" replace />} />
+        <Route path="settings/devices" element={<Navigate to="/settings/connect" replace />} />
+        <Route path="settings/sheets" element={<Navigate to="/settings/connect" replace />} />
+        <Route path="settings/sheet-sync" element={<Navigate to="/settings/connect" replace />} />
         <Route path="settings/zns" element={<PermRoute permission="system.manage_settings"><ZnsSettings /></PermRoute>} />
-        <Route path="settings/sheet-sync" element={<PermRoute permission="system.manage_settings"><SheetSync /></PermRoute>} />
-        <Route path="settings/invoice" element={<PermRoute permission="system.manage_settings"><InvoiceSettings /></PermRoute>} />
-        <Route path="settings/sheets" element={<PermRoute permission="system.manage_settings"><SheetSettings /></PermRoute>} />
-        <Route path="settings/print" element={<PermRoute permission="system.manage_settings"><PrintTemplates /></PermRoute>} />
         <Route path="marketing/stats" element={<PermRoute permission="reports.view"><MarketingStats /></PermRoute>} />
         <Route path="pt/one"element={<PermRoute permission="pt_sessions.read"><PtOne /></PermRoute>} />
         <Route path="pt/desk" element={<PermRoute permission="pt_sessions.read"><PtDesk /></PermRoute>} />
@@ -105,7 +103,6 @@ export default function App() {
         <Route path="reports" element={<PermRoute permission="reports.view"><Reports /></PermRoute>} />
         <Route path="reports/closing" element={<PermRoute permission="reports.view"><Closing /></PermRoute>} />
         <Route path="staff" element={<PermRoute permission="staff.read"><Staff /></PermRoute>} />
-        <Route path="settings/devices" element={<PermRoute permission="devices.manage"><Devices /></PermRoute>} />
         <Route path="attendance" element={<PermRoute permission="attendance.read"><Attendance /></PermRoute>} />
         <Route path="users" element={<PermRoute permission="roles.read"><Users /></PermRoute>} />
         <Route path="roles" element={<PermRoute permission="roles.read"><Roles /></PermRoute>} />

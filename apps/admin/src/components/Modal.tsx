@@ -9,9 +9,11 @@ interface Props {
   children: ReactNode
   footer?: ReactNode
   size?: 'normal' | 'large' | 'xl' | 'receipt'
+  className?: string
+  titleExtra?: ReactNode
 }
 
-export function Modal({ title, onClose, children, footer, size = 'normal' }: Props) {
+export function Modal({ title, onClose, children, footer, size = 'normal', className = '', titleExtra }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const token = useRef({}).current
   useEffect(() => {
@@ -29,10 +31,10 @@ export function Modal({ title, onClose, children, footer, size = 'normal' }: Pro
   }, [])
 
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} tabIndex={-1} className={`modal ${size === 'large' ? 'modal-lg' : size === 'xl' ? 'modal-xl' : size === 'receipt' ? 'modal-receipt' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
+    <div className="overlay">
+      <div ref={ref} tabIndex={-1} className={`modal ${size === 'large' ? 'modal-lg' : size === 'xl' ? 'modal-xl' : size === 'receipt' ? 'modal-receipt' : ''} ${className}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
-          <h2>{title}</h2>
+          {titleExtra ? <div className="modal-title-row"><h2>{title}</h2>{titleExtra}</div> : <h2>{title}</h2>}
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Đóng">
             <Icon name="close" size={18} />
           </button>

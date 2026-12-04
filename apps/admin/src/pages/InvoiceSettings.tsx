@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
-import { Button, Field, Input, PageHeader, Panel, Select, useToast } from '../components/ui'
+import { Button, Field, Input, PageHeader, SectionTitle, Panel, Select, useToast } from '../components/ui'
 import type { InvoiceCfg, InvoiceCfgResp } from '../types'
 
 const TEXT: { key: keyof InvoiceCfg; label: string; hint?: string }[] = [
@@ -19,7 +19,7 @@ const TEXT: { key: keyof InvoiceCfg; label: string; hint?: string }[] = [
   { key: 'sellerAccount', label: 'Số tài khoản bên bán' },
 ]
 
-export default function InvoiceSettings() {
+export default function InvoiceSettings({ embedded = false }: { embedded?: boolean }) {
   const toast = useToast()
   const [resp, setResp] = useState<InvoiceCfgResp | null>(null)
   const [form, setForm] = useState<InvoiceCfg | null>(null)
@@ -60,7 +60,7 @@ export default function InvoiceSettings() {
 
   return (
     <>
-      <PageHeader title="Hóa đơn VAT" sub="Viettel S-Invoice, chỉ chủ xem và sửa" />
+      {embedded ? <SectionTitle title="Hóa đơn VAT" sub={"Viettel S-Invoice, chỉ chủ xem và sửa"} /> : <PageHeader title="Hóa đơn VAT" sub="Viettel S-Invoice, chỉ chủ xem và sửa" />}
       {err && <div className="form-error" role="alert">{err}</div>}
       <Panel title="Kết nối Viettel S-Invoice">
         <label className="check" style={{ display: 'block', margin: '4px 0 8px' }}>

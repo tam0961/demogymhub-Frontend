@@ -486,6 +486,7 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
           <dt>Giới tính</dt><dd>{member.gender ? GENDER_LABEL[member.gender] : '-'}</dd>
           <dt>Ngày tham gia</dt><dd>{fmtDate(member.created_at)}</dd>
           {member.email && <><dt>Email</dt><dd>{member.email}</dd></>}
+          <dt>Mã Face ID</dt><dd>{member.face_id || '-'}</dd>
         </dl>
       </div>
       <FaceJobsLine jobs={faceJobs.jobs} />
@@ -501,7 +502,8 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
           <section className="cn-box">
           <h3 className="cn-box-title">Hợp đồng</h3>
           {data.contracts.length === 0 && <div className="hint-muted">Chưa có hợp đồng</div>}
-          {data.contracts.map((c) => {
+          <div className="prof-contracts">
+          {[...data.contracts].sort((a, b) => (b.start_date ?? '').localeCompare(a.start_date ?? '')).map((c) => {
             const st = memberStatus({ status: c.status, end_date: c.end_date, start_date: c.start_date })
             return (
               <div key={c.id} className="prof-row">
@@ -513,7 +515,28 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
               </div>
             )
           })}
+          </div>
           </section>
+          {can('payments.read') && (
+            <section className="cn-box">
+              <h3 className="cn-box-title">Lịch sử thanh toán</h3>
+              {data.payments.length === 0 && <div className="hint-muted">Chưa có thanh toán</div>}
+              {data.payments.slice(0, 5).map((p) => (
+                <div key={p.id} className="prof-row">
+                  <div>
+                    <div>{fmtDate(p.created_at)}, {data.contracts.find((c) => c.id === p.contract_id)?.package.name ?? ''} ({p.contract?.code})</div>
+                    <div className="cell-sub">{METHOD_LABEL[p.method]}{p.ref ? `, phiếu ${p.ref}` : ''}{p.created_by_name ? `, thu bởi ${p.created_by_name}` : ''}</div>
+                  </div>
+                  <div className="num">{fmtMoney(p.amount)}</div>
+                </div>
+              ))}
+            </section>
+          )}
+        </>
+      )}
+      </div>
+      {data && tab === 'info' && (
+        <div className="prof-main prof-right">
           {data.contracts.some((c) => c.debt_amount > 0) && (
             <section className="cn-box">
               <h3 className="cn-box-title">Công nợ</h3>
@@ -532,26 +555,6 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
                   ? <button key={c.id} type="button" className="prof-row prof-row-click" onClick={() => setPayFor(c)}>{body}</button>
                   : <div key={c.id} className="prof-row">{body}</div>
               })}
-            </section>
-          )}
-        </>
-      )}
-      </div>
-      {data && tab === 'info' && (
-        <div className="prof-main prof-right">
-          {can('payments.read') && (
-            <section className="cn-box">
-              <h3 className="cn-box-title">Lịch sử thanh toán</h3>
-              {data.payments.length === 0 && <div className="hint-muted">Chưa có thanh toán</div>}
-              {data.payments.slice(0, 5).map((p) => (
-                <div key={p.id} className="prof-row">
-                  <div>
-                    <div>{fmtDate(p.created_at)}, {data.contracts.find((c) => c.id === p.contract_id)?.package.name ?? ''} ({p.contract?.code})</div>
-                    <div className="cell-sub">{METHOD_LABEL[p.method]}{p.ref ? `, phiếu ${p.ref}` : ''}{p.created_by_name ? `, thu bởi ${p.created_by_name}` : ''}</div>
-                  </div>
-                  <div className="num">{fmtMoney(p.amount)}</div>
-                </div>
-              ))}
             </section>
           )}
           {can('checkins.read') && (

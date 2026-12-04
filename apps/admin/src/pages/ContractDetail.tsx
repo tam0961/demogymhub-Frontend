@@ -1,10 +1,11 @@
+import { Icon } from '../components/icons'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
-import { EVENT_LABEL, METHOD_LABEL, PAY_STATUS, categoryLabel, contractActions, daysLeftText, fmtDate, fmtDateTime, fmtMoney, memberStatus } from '../lib/format'
+import { EVENT_LABEL, METHOD_LABEL, PAY_STATUS, contractActions, daysLeftText, fmtDate, fmtDateTime, fmtMoney, memberStatus } from '../lib/format'
 import { hasHsd, ptUsageMonths } from '../lib/pt'
-import { contractValues, renderDocHtml, templateKeyOf } from '../lib/printDoc'
+import { contractValues, renderDocHtml, templateKeyOf, trainingAppendixHtml } from '../lib/printDoc'
 import { usePermission } from '../context/usePermission'
 import { ConfirmDialog, FormDialog } from '../components/Dialogs'
 import { Modal } from '../components/Modal'
@@ -33,7 +34,7 @@ export function BundleSection({ c, onOpen }: { c: Pick<Contract, 'bundled_contra
   )
 }
 
-interface TrainingRow { id: string; kind: 'pt_1on1' | 'pt_1on2' | 'group'; start_at: string; end_at: string; completed_at: string | null; trainer: string | null; title: string; note: string | null }
+interface TrainingRow { id: string; kind: 'pt_1on1' | 'pt_1on2' | 'group'; start_at: string; end_at: string; completed_at: string | null; trainer: string | null; title: string; note: string | null; signed_at: string | null; signature?: string | null }
 interface TrainingHistory { rows: TrainingRow[]; summary: { sessions_total: number | null; sessions_left: number | null; done: number } }
 
 type Dlg =null | 'delete' | { delPay: { payments: number; total: number } } | 'sign' | 'pay' | 'activate' | 'freeze' | 'cancel' | 'staff' | 'edit' | 'invoice' | { pending: Payment } | { receipt: Payment }
@@ -41,6 +42,46 @@ type Dlg =null | 'delete' | { delPay: { payments: number; total: number } } | 's
 export default function ContractDetail() {
   const { id } = useParams()
   return <ContractView key={id} id={id ?? ''} />
+}
+
+function TrainingNote({ row, canEdit, onSaved }: { row: TrainingRow; canEdit: boolean; onSaved: (note: string | null) => void }) {
+  const toast = useToast()
+  const [editing, setEditing] = useState(false)
+  const [val, setVal] = useState('')
+  const [busy, setBusy] = useState(false)
+  const start = () => { setVal(row.note ?? ''); setEditing(true) }
+  const save = async () => {
+    setBusy(true)
+    try {
+      const note = val.trim() || null
+      await api.patch(`/pt/sessions/${row.id}/note`, { note })
+      onSaved(note)
+      setEditing(false)
+    } catch (e) {
+      toast(apiError(e).message, true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (editing) {
+    return (
+      <span className="note-edit">
+        <Input autoFocus maxLength={500} value={val} aria-label="Ghi chú buổi tập" onChange={(e) => setVal(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setEditing(false) }} />
+        <Button small variant="primary" disabled={busy} onClick={save}>{busy ? 'Đang lưu...' : 'Lưu'}</Button>
+        <Button small disabled={busy} onClick={() => setEditing(false)}>Hủy</Button>
+      </span>
+    )
+  }
+  return (
+    <span className="note-view">
+      <span>{row.note || '-'}</span>
+      {canEdit && <Button small className="btn-icon btn-icon-sm" title="Sửa ghi chú" aria-label="Sửa ghi chú" onClick={start}><Icon name="edit" size={16} /></Button>}
+    </span>
+  )
+}
+
+function IconAction({ icon, label, variant, onClick }: { icon: string; label: string; variant?: 'primary' | 'danger' | 'secondary'; onClick: () => void }) {
+  return <Button variant={variant} className="btn-icon" title={label} aria-label={label} onClick={onClick}><Icon name={icon} size={20} /></Button>
 }
 
 export function ContractPopup({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged?: () => void }) {
@@ -73,10 +114,11 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
   const trainCols: Column<TrainingRow>[] = [
     { key: 'no', header: 'Buổi', render: (r) => `${trainNo.get(r.id) ?? '-'}/${trainTotal ?? '-'}` },
     { key: 'at', header: 'Ngày giờ', sortValue: (r) => r.start_at, render: (r) => fmtDateTime(r.start_at) },
-    { key: 'kind', header: 'Hình thức', render: (r) => (r.kind === 'group' ? 'Lớp nhóm' : r.kind === 'pt_1on2' ? 'PT 1:2' : 'PT 1:1') },
-    { key: 'trainer', header: 'Huấn luyện viên', sortValue: (r) => r.trainer ?? '', render: (r) => r.trainer ?? '-' },
-    { key: 'what', header: 'Nội dung', render: (r) => (r.kind === 'group' ? r.title : r.note || '-') },
-    { key: 'done', header: 'PT hoàn thành lúc', sortValue: (r) => r.completed_at ?? '', render: (r) => (r.completed_at ? fmtDateTime(r.completed_at) : '-') },
+    { key: 'kind', header: 'Loại', render: (r) => (r.kind === 'group' ? 'Nhóm' : r.kind === 'pt_1on2' ? '1-2' : '1-1') },
+    { key: 'trainer', header: 'HLV', sortValue: (r) => r.trainer ?? '', render: (r) => r.trainer ?? '-' },
+    { key: 'done', header: 'Hoàn thành', sortValue: (r) => r.completed_at ?? '', render: (r) => (r.completed_at ? fmtDateTime(r.completed_at) : '-') },
+    { key: 'signed', header: 'KH xác nhận', render: (r) => (r.kind === 'group' ? '-' : r.signed_at ? <Chip tone="ok">Đã ký</Chip> : <Chip tone="warn">Chưa ký</Chip>) },
+    { key: 'note', header: 'Note', render: (r) => <TrainingNote row={r} canEdit={can('pt_sessions.create') && r.kind !== 'group'} onSaved={(note) => setTraining((t) => t && { ...t, rows: t.rows.map((x) => (x.id === r.id ? { ...x, note } : x)) })} /> },
   ]
   const memberId = c?.member_id
   useEffect(() => {
@@ -146,7 +188,13 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
       const { data } = await api.get<{ data: { key: string; title: string; body: string }[] }>('/settings/print-templates')
       const tpl = data.data.find((t) => t.key === templateKeyOf(c.package.category))
       if (!tpl) throw new Error('Chưa có mẫu in')
-      w.document.write(renderDocHtml(tpl.title, tpl.body, contractValues(c)))
+      const values = contractValues(c)
+      let appendix: string | undefined
+      if (c.package.category === 'pt_1on1' || c.package.category === 'pt_1on2') {
+        const th = await api.get<{ data: TrainingHistory }>(`/contracts/${c.id}/training-history`, { params: { signatures: 1 } })
+        appendix = trainingAppendixHtml(values, th.data.data.rows, th.data.data.summary.sessions_total)
+      }
+      w.document.write(renderDocHtml(tpl.title, tpl.body, values, true, undefined, appendix))
       w.document.close()
     } catch (e) {
       w.close()
@@ -168,7 +216,7 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
       render: (p) => (
         <>
           {p.status === 'pending' && <Button small onClick={() => setDlg({ pending: p })}>{p.method === 'vietqr' ? 'Xem QR / xác nhận' : 'Xác nhận'}</Button>}
-          <Button small onClick={() => setDlg({ receipt: p })}>Xem phiếu thu</Button>
+          <Button small className="btn-icon btn-icon-sm" title="Xem phiếu thu" aria-label="Xem phiếu thu" onClick={() => setDlg({ receipt: p })}><Icon name="eye" size={18} /></Button>
         </>
       ),
     },
@@ -184,7 +232,6 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
           action={<Link className="btn" to="/contracts">Danh sách hợp đồng</Link>}
         />
       )}
-      {popup && <div style={{ marginBottom: 12 }}><Chip tone={st.tone}>{st.label}</Chip> <BranchTag branch={c.branch} /></div>}
 
       <BundleSection c={c} onOpen={popup ? popup.onOpen : undefined} />
       <KpiRow>
@@ -198,10 +245,13 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
 
       <div className="detail-grid">
         <Panel title="Thông tin hợp đồng">
+          <div className="contract-info-row">
+          <div className="profile-photo"><MemberAvatar member={{ id: c.member.id, name: c.member.name, has_photo: mem?.has_photo, photo_version: mem?.photo_version }} size={280} /></div>
+          <div className="contract-info-main">
           <dl className="kv">
             <ContractDriveStatus contractId={c.id} signed={c.status !== 'draft'} />
-            <dt>Hội viên</dt><dd><span className="cell-person"><MemberAvatar member={{ id: c.member.id, name: c.member.name, has_photo: mem?.has_photo, photo_version: mem?.photo_version }} size={40} /><span><MemberLink id={c.member_id} className="cell-link">{c.member.name}</MemberLink> ({c.member.code}), {c.member.phone}</span></span></dd>
-            <dt>Dịch vụ</dt><dd>{c.package.name} <Chip>{categoryLabel(c.package.category)}</Chip></dd>
+            <dt>Hội viên</dt><dd><span className="cell-person"><span><MemberLink id={c.member_id} className="cell-link">{c.member.name}</MemberLink>, {c.member.phone}</span></span></dd>
+            <dt>Dịch vụ</dt><dd>{c.package.name}</dd>
             {(c.bundled_contracts ?? []).map((b) => {
               const s = memberStatus({ status: b.status, end_date: b.end_date, start_date: b.start_date })
               return (
@@ -222,17 +272,21 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
           </dl>
           {pendingSum > 0 && <div className="pending-box" role="status" style={{ marginTop: 12 }}><Chip tone="warn">Chờ xác nhận</Chip> {fmtMoney(pendingSum)} chưa tính vào đã thu.</div>}
           <div className="actions-area" role="group" aria-label="Thao tác hợp đồng">
-            {a.sign && <Button variant={variant('sign')} onClick={() => setDlg('sign')}>Ký hợp đồng</Button>}
-            {a.activate && <Button variant={variant('activate')} onClick={() => setDlg('activate')}>Kích hoạt</Button>}
-            {a.activateBlockedByDebt && <Button onClick={() => setDlg('activate')}>Kích hoạt (chưa đủ tiền)</Button>}
-            {a.pay && <Button variant={variant('pay')} onClick={() => setDlg('pay')}>Thu tiền</Button>}
-            {a.freeze && <Button onClick={() => setDlg('freeze')}>Bảo lưu</Button>}
-            {a.unfreeze && <Button onClick={() => run(() => post('unfreeze'), 'Đã kết thúc bảo lưu')}>Hủy bảo lưu</Button>}
-            {can('contracts.edit') && c.status !== 'cancelled' && <Button onClick={() => setDlg('edit')}>Sửa hợp đồng</Button>}
-            {a.pdf && <Button onClick={pdf}>Xem PDF</Button>}
-            {can('payments.create') && c.status !== 'cancelled' && c.paid_amount > 0 && <Button onClick={() => setDlg('invoice')}>Lập hóa đơn VAT</Button>}
-            {a.cancel && <Button variant="danger" onClick={() => setDlg('cancel')}>Hủy hợp đồng</Button>}
-            {can('contracts.edit') && <Button variant="danger" onClick={() => setDlg('delete')}>Xóa hợp đồng</Button>}
+            {a.sign && <IconAction icon="sign" label="Ký hợp đồng" variant={variant('sign')} onClick={() => setDlg('sign')} />}
+            {a.activate && <IconAction icon="play" label="Kích hoạt" variant={variant('activate')} onClick={() => setDlg('activate')} />}
+            {a.activateBlockedByDebt && <IconAction icon="play" label="Kích hoạt (chưa đủ tiền)" onClick={() => setDlg('activate')} />}
+            {a.pay && (c.debt_amount > 0
+              ? <Button variant={variant('pay')} onClick={() => setDlg('pay')}>Thu tiền</Button>
+              : <IconAction icon="payments" label="Thu tiền" variant={variant('pay')} onClick={() => setDlg('pay')} />)}
+            {a.freeze && <IconAction icon="pause" label="Bảo lưu" onClick={() => setDlg('freeze')} />}
+            {a.unfreeze && <IconAction icon="play" label="Hủy bảo lưu" onClick={() => run(() => post('unfreeze'), 'Đã kết thúc bảo lưu')} />}
+            {can('contracts.edit') && c.status !== 'cancelled' && <IconAction icon="edit" label="Sửa hợp đồng" onClick={() => setDlg('edit')} />}
+            {a.pdf && <IconAction icon="eye" label="Xem hợp đồng" onClick={pdf} />}
+            {can('payments.create') && c.status !== 'cancelled' && c.paid_amount > 0 && <IconAction icon="invoice" label="Lập hóa đơn VAT" onClick={() => setDlg('invoice')} />}
+            {a.cancel && <IconAction icon="ban" label="Hủy hợp đồng" variant="danger" onClick={() => setDlg('cancel')} />}
+            {can('contracts.edit') && <IconAction icon="trash" label="Xóa hợp đồng" variant="danger" onClick={() => setDlg('delete')} />}
+          </div>
+          </div>
           </div>
         </Panel>
 
@@ -258,14 +312,14 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
             note={training && training.summary.sessions_total != null ? `Còn lại ${training.summary.sessions_left ?? 0} / ${training.summary.sessions_total} buổi` : undefined}
             flush
           >
-            <DataTable columns={trainCols} rows={training?.rows ?? []} rowKey={(r) => r.id} pageSize={10} pageSizes={[10, 25, 50]} emptyText="Chưa có buổi tập nào được PT hoàn thành" itemLabel="buổi" />
+            <div className="train-table"><DataTable columns={trainCols} rows={training?.rows ?? []} rowKey={(r) => r.id} pageSize={10} pageSizes={[10, 25, 50]} emptyText="Chưa có buổi tập nào được PT hoàn thành" itemLabel="buổi" /></div>
           </Panel>
         </div>
       )}
 
       <div style={{ marginTop: 16 }}>
         <Panel title="Thanh toán" count={`${pays.length} khoản`} flush>
-          <DataTable columns={payCols} rows={pays} rowKey={(p) => p.id} pageSize={25} pageSizes={[25, 50]} emptyText="Chưa có khoản thanh toán" itemLabel="khoản" />
+          <div className="train-table"><DataTable columns={payCols} rows={pays} rowKey={(p) => p.id} pageSize={3} pageSizes={[3, 10, 25]} emptyText="Chưa có khoản thanh toán" itemLabel="khoản" /></div>
         </Panel>
       </div>
     </>
@@ -391,7 +445,7 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
   if (!popup) return <>{main}{dialogs}</>
   return (
     <>
-      <Modal title={`Hợp đồng ${c.code}`} size="xl" onClose={popup.onClose} footer={<Button onClick={popup.onClose}>Đóng</Button>}>{main}</Modal>
+      <Modal title={`Hợp đồng ${c.code}`} size="xl" className="modal-wide" titleExtra={<><Chip tone={st.tone}>{st.label}</Chip> <BranchTag branch={c.branch} /></>} onClose={popup.onClose} footer={<Button onClick={popup.onClose}>Đóng</Button>}>{main}</Modal>
       {dialogs}
     </>
   )

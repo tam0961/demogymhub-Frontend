@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { useAuth } from '../context/AuthContext'
-import { Button, Field, Input, Panel, Segmented, Tabs, useToast } from '../components/ui'
+import { Button, Field, Input, Panel, Tabs, useToast } from '../components/ui'
 import { ConfirmDialog } from '../components/Dialogs'
 import { Modal } from '../components/Modal'
 
@@ -194,7 +194,7 @@ export default function ZaloBotPanel() {
         <div className="bot-box">
           <div className="bot-head">
             <h3>Kết nối bot</h3>
-            <Segmented<'on' | 'off'> ariaLabel="Bật hoặc tắt bot" options={[{ value: 'on', label: 'Bật' }, { value: 'off', label: 'Tắt' }]} value={form.enabled ? 'on' : 'off'} onChange={(v) => flip('main', v === 'on')} />
+            <input type="checkbox" role="switch" className="ios-switch" aria-label="Bật hoặc tắt bot" checked={form.enabled} onChange={(e) => flip('main', e.target.checked)} />
           </div>
           <Field label="Token bot" htmlFor="zb-token">
             <Input id="zb-token" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} />
@@ -209,7 +209,7 @@ export default function ZaloBotPanel() {
         <div className="bot-box">
           <div className="bot-head">
             <h3>Nhóm PT & Sale</h3>
-            <Segmented<'on' | 'off'> ariaLabel="Bật hoặc tắt bot nhóm PT và Sale" options={[{ value: 'on', label: 'Bật' }, { value: 'off', label: 'Tắt' }]} value={form.pt_on ? 'on' : 'off'} onChange={(v) => flip('pt', v === 'on')} />
+            <input type="checkbox" role="switch" className="ios-switch" aria-label="Bật hoặc tắt bot nhóm PT và Sale" checked={form.pt_on} onChange={(e) => flip('pt', e.target.checked)} />
           </div>
           <Field label="Mã nhóm PT" htmlFor="zb-group">
             <div className="bot-row">
@@ -221,7 +221,7 @@ export default function ZaloBotPanel() {
         <div className="bot-box">
         <div className="bot-head">
           <h3>Bot vệ sinh</h3>
-          <Segmented<'on' | 'off'> ariaLabel="Bật hoặc tắt bot vệ sinh" options={[{ value: 'on', label: 'Bật' }, { value: 'off', label: 'Tắt' }]} value={form.clean_on ? 'on' : 'off'} onChange={(v) => flip('clean', v === 'on')} />
+          <input type="checkbox" role="switch" className="ios-switch" aria-label="Bật hoặc tắt bot vệ sinh" checked={form.clean_on} onChange={(e) => flip('clean', e.target.checked)} />
         </div>
         <div className="form-grid">
           <Field label="Mã nhóm vệ sinh" htmlFor="zb-cgroup">
@@ -235,7 +235,7 @@ export default function ZaloBotPanel() {
         <div className="bot-box">
         <div className="bot-head">
           <h3>Bot đăng ký buổi quay</h3>
-          <Segmented<'on' | 'off'> ariaLabel="Bật hoặc tắt bot buổi quay" options={[{ value: 'on', label: 'Bật' }, { value: 'off', label: 'Tắt' }]} value={form.shoot_on ? 'on' : 'off'} onChange={(v) => flip('shoot', v === 'on')} />
+          <input type="checkbox" role="switch" className="ios-switch" aria-label="Bật hoặc tắt bot buổi quay" checked={form.shoot_on} onChange={(e) => flip('shoot', e.target.checked)} />
         </div>
         <div className="form-grid">
           <Field label="Mã nhóm quay" htmlFor="zb-sgroup">

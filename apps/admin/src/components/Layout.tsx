@@ -65,14 +65,10 @@ export const NAV_GROUPS: NavGroup[] = [
   { title: 'Thiết lập', items: [
     { to: '/users', label: 'Tài khoản và phân quyền', icon: 'users', perm: ['roles.read'] },
     { to: '/roles', label: 'Vai trò', icon: 'roles', perm: ['roles.read'] },
-    { to: '/settings/bank', label: 'Tài khoản ngân hàng', icon: 'payments', perm: ['roles.read'] },
-    { to: '/settings/terms', label: 'Điều khoản hợp đồng', icon: 'contracts', perm: ['system.manage_settings'] },
-    { to: '/settings/devices', label: 'Thiết bị', icon: 'shift', perm: ['devices.manage'] },
+    { to: '/settings/contract', label: 'Hợp đồng và in ấn', icon: 'contracts', perm: ['system.manage_settings'] },
+    { to: '/settings/payment', label: 'Thanh toán', icon: 'payments', perm: ['roles.read', 'system.manage_settings'] },
     { to: '/settings/zns', label: 'Zalo', icon: 'roles', perm: ['system.manage_settings'] },
-    { to: '/settings/sheet-sync', label: 'Đồng bộ Sheet', icon: 'roles', perm: ['system.manage_settings'] },
-    { to: '/settings/invoice', label: 'Hóa đơn VAT', icon: 'payments', perm: ['system.manage_settings'] },
-    { to: '/settings/sheets', label: 'Google Sheet', icon: 'packages', perm: ['system.manage_settings'] },
-    { to: '/settings/print', label: 'Mẫu in', icon: 'contracts', perm: ['system.manage_settings'] },
+    { to: '/settings/connect', label: 'Kết nối', icon: 'shift', perm: ['devices.manage', 'system.manage_settings'] },
     { to: '/audit', label: 'Nhật ký thao tác', icon: 'audit', perm: ['system.view_audit_log'] },
   ] },
 ]

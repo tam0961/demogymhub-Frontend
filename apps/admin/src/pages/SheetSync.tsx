@@ -5,7 +5,7 @@ import { fmtDate, fmtDateTime } from '../lib/format'
 import { useAuth } from '../context/AuthContext'
 import { ConfirmDialog } from '../components/Dialogs'
 import { Modal } from '../components/Modal'
-import { Button, Chip, Field, Input, PageHeader, Panel, Segmented, Select, useToast } from '../components/ui'
+import { Button, Chip, Field, Input, PageHeader, SectionTitle, Panel, Segmented, Select, useToast } from '../components/ui'
 import type { PendingSheetMember, SheetSyncCfg } from '../types'
 
 interface ImportItem { name: string; phone: string; email: string; action: 'exists' | 'create' | 'skip'; reason: string; total: number; promo: number; remaining: number; packageName: string; end: string | null; status: 'active' | 'expired' | null }
@@ -15,7 +15,7 @@ type Kind = 'write' | 'pull'
 const ON_OFF = [{ value: 'on' as const, label: 'Bật' }, { value: 'off' as const, label: 'Tắt' }]
 const COUNT_LABEL: Record<string, string> = { classes: 'lớp', registrations: 'đăng ký', created: 'tạo mới', updated: 'cập nhật', unmatched: 'chưa khớp hội viên', skipped: 'bỏ qua' }
 
-export default function SheetSync() {
+export default function SheetSync({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth()
   const toast = useToast()
   const [cfg, setCfg] = useState<SheetSyncCfg | null>(null)
@@ -150,7 +150,7 @@ export default function SheetSync() {
 
   return (
     <>
-      <PageHeader title="Đồng bộ Sheet" sub="Chạy song song với Sheet cũ cho tới khi bạn tắt. Đăng ký ở app được ghi sang Sheet, thay đổi trong Sheet được kéo về app." />
+      {embedded ? <SectionTitle title="Đồng bộ Sheet" sub={"Chạy song song với Sheet cũ cho tới khi bạn tắt. Đăng ký ở app được ghi sang Sheet, thay đổi trong Sheet được kéo về app."} /> : <PageHeader title="Đồng bộ Sheet" sub="Chạy song song với Sheet cũ cho tới khi bạn tắt. Đăng ký ở app được ghi sang Sheet, thay đổi trong Sheet được kéo về app." />}
       {err && <div className="form-error" role="alert">{err}</div>}
       <div className="bot-boxes">
         <div className="bot-box">

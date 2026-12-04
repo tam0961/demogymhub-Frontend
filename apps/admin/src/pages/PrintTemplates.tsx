@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
-import { Button, Field, Input, PageHeader, Panel, Tabs, useToast } from '../components/ui'
+import { Button, Field, Input, PageHeader, SectionTitle, Panel, Tabs, useToast } from '../components/ui'
 import { fillTemplate } from '../lib/printDoc'
 
 export interface PrintTpl { key: string; title: string; body: string; is_default: boolean }
@@ -46,7 +46,7 @@ export const PLACEHOLDERS: { key: string; label: string; sample: string }[] = [
 const sampleValues = () => Object.fromEntries(PLACEHOLDERS.map((p) => [p.key, p.sample]))
 const escapeHtml = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] as string)
 
-export default function PrintTemplates() {
+export default function PrintTemplates({ embedded = false }: { embedded?: boolean }) {
   const toast = useToast()
   const area = useRef<HTMLTextAreaElement>(null)
   const [rows, setRows] = useState<PrintTpl[]>([])
@@ -125,7 +125,7 @@ export default function PrintTemplates() {
 
   return (
     <>
-      <PageHeader title="Mẫu in" sub="Nội dung hợp đồng và phiếu in cho hội viên. Chèn thông tin tự động bằng các thẻ dạng {{ten_hoi_vien}}." />
+      {embedded ? <SectionTitle title="Mẫu in" sub={"Nội dung hợp đồng và phiếu in cho hội viên. Chèn thông tin tự động bằng các thẻ dạng {{ten_hoi_vien}}."} /> : <PageHeader title="Mẫu in" sub="Nội dung hợp đồng và phiếu in cho hội viên. Chèn thông tin tự động bằng các thẻ dạng {{ten_hoi_vien}}." />}
       {error && <div className="form-error" role="alert">{error}</div>}
       <Tabs tabs={ORDER.map((k) => ({ value: k, label: TEMPLATE_LABEL[k] }))} value={tab} onChange={change} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16, alignItems: 'start', marginTop: 12 }}>

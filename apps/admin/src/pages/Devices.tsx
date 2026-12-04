@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { useAuth } from '../context/AuthContext'
-import { Button, Chip, Field, Input, PageHeader, Panel, Select, useToast } from '../components/ui'
+import { Button, Chip, Field, Input, PageHeader, SectionTitle, Panel, Select, useToast } from '../components/ui'
 import { ConfirmDialog } from '../components/Dialogs'
 import { copyText } from './Expiring'
 import InbodyFolder from '../components/InbodyFolder'
@@ -11,7 +11,7 @@ import PrinterSetup from '../components/PrinterSetup'
 interface Device { id: string; name: string; branch_id: string; branch_name?: string; device_key: string; last_seen_at: string | null; paused?: boolean }
 const pushUrl = (key: string) => `${window.location.origin}/api/public/attendance/hikvision/${key}`
 
-export default function Devices() {
+export default function Devices({ embedded = false }: { embedded?: boolean }) {
   const onToast = useToast()
   const { user } = useAuth()
   const [devices, setDevices] = useState<Device[]>([])
@@ -67,7 +67,7 @@ export default function Devices() {
 
   return (
     <>
-      <PageHeader title="Thiết bị" sub="Kết nối máy chấm công khuôn mặt." />
+      {embedded ? <SectionTitle title="Thiết bị" sub={"Kết nối máy chấm công khuôn mặt."} /> : <PageHeader title="Thiết bị" sub="Kết nối máy chấm công khuôn mặt." />}
       <Panel title="Máy chấm công Hikvision">
         <p className="cell-sub">
           Tạo một thiết bị cho mỗi máy, rồi vào trang cài đặt của máy: Cấu hình, Mạng, Cài đặt nâng cao, HTTP Listening (hoặc Event Receiver). Dán địa chỉ bên dưới vào mục URL, bật gửi sự kiện kiểm soát ra vào. Sau đó gán mã nhân viên trên máy cho tài khoản ở Nhân sự, Nhân viên.

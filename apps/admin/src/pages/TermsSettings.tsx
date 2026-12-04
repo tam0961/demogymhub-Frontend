@@ -3,9 +3,9 @@ import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { usePermission } from '../context/usePermission'
 import { ContractDriveSettings } from './ContractDrive'
-import { Button, Field, Input, PageHeader, Panel, useToast } from '../components/ui'
+import { Button, Field, Input, PageHeader, SectionTitle, Panel, useToast } from '../components/ui'
 
-export default function TermsSettings() {
+export default function TermsSettings({ embedded = false }: { embedded?: boolean }) {
   const toast = useToast()
   const { can } = usePermission()
   const [url, setUrl] = useState('')
@@ -36,7 +36,7 @@ export default function TermsSettings() {
 
   return (
     <>
-      <PageHeader title="Điều khoản hợp đồng" />
+      {embedded ? <SectionTitle title="Điều khoản hợp đồng" /> : <PageHeader title="Điều khoản hợp đồng" />}
       <Panel title="Nội dung điều khoản hợp đồng">
         <form className="form-grid" onSubmit={save}>
           {err && <div className="form-error full" role="alert">{err}</div>}

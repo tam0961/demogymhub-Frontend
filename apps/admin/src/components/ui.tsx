@@ -192,6 +192,15 @@ export function EmptyState({ title, hint, action }: { title: string; hint?: stri
   )
 }
 
+export function SectionTitle({ title, sub }: { title: string; sub?: ReactNode }) {
+  return (
+    <div className="settings-sec">
+      <h2>{title}</h2>
+      {sub && <p className="page-sub">{sub}</p>}
+    </div>
+  )
+}
+
 export function PageHeader({ title, sub, action }: { title: string; sub?: ReactNode; action?: ReactNode }) {
   return (
     <div className="page-head">

@@ -189,7 +189,7 @@ export function PayModal({ contract, onClose, onChanged }: { contract: Contract;
           </div>
           <div className="cn-money-item"><span className="cn-money-label">Còn lại sau khi thu</span><b className={`cn-money-val ${left > 0 ? 'bad' : 'ok'}`}>{left > 0 ? fmtMoney(left) : 'Đã thu đủ'}</b></div>
         </div>
-        <div className="pm-row2">
+        <div className="form-grid">
           <Field label="Nhân viên thu" htmlFor="pm-staff" required={staff.length > 0}>
             <Select id="pm-staff" required={staff.length > 0} value={collectorId} onChange={(e) => setCollectorId(e.target.value)}>
               <option value="">Chọn nhân viên thu</option>
@@ -200,6 +200,9 @@ export function PayModal({ contract, onClose, onChanged }: { contract: Contract;
             <Select id="pm-method" value={method} onChange={(e) => setMethod(e.target.value as PayMethod)}>
               {METHODS.map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}
             </Select>
+          </Field>
+          <Field label="Ghi chú" full htmlFor="pm-note">
+            <Input id="pm-note" value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
         </div>
         {showQr && (
@@ -221,9 +224,6 @@ export function PayModal({ contract, onClose, onChanged }: { contract: Contract;
             <Input id="pm-ref" value={ref} onChange={(e) => setRef(e.target.value)} />
           </Field>
         )}
-        <Field label="Ghi chú" htmlFor="pm-note">
-          <Input id="pm-note" value={note} onChange={(e) => setNote(e.target.value)} />
-        </Field>
       </form>
     </Modal>
   )

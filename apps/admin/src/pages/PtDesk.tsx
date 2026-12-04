@@ -55,9 +55,9 @@ export default function PtDesk() {
   }, [day, branchId, trainerId])
   useEffect(() => { if (trainerId) load() }, [load, trainerId])
 
-  const act = async (s: PtSession, kind: 'complete' | 'no-show') => {
+  const act = async (s: PtSession, kind: 'complete' | 'no-show', body?: object) => {
     try {
-      await api.post(`/pt/sessions/${s.id}/${kind}`)
+      await api.post(`/pt/sessions/${s.id}/${kind}`, body)
       toast(kind === 'complete' ? 'Đã xác nhận buổi tập' : 'Đã ghi nhận vắng mặt, đã trừ 1 buổi')
       load()
     } catch (e) {
@@ -120,7 +120,7 @@ export default function PtDesk() {
         Khách không đến thì bấm Vắng mặt: vẫn trừ 1 buổi. Khách hủy thì phải hủy trước giờ dạy ít nhất 90 phút. Chỉ hoàn thành được buổi trong ngày dạy.
       </p>
 
-      {signing && <PtSignModal session={signing} onClose={() => setSigning(null)} onConfirmed={(x) => act(x, 'complete')} />}
+      {signing && <PtSignModal session={signing} onClose={() => setSigning(null)} onConfirmed={(x, sig) => act(x, 'complete', sig ? { signature: sig } : undefined)} />}
       {detail && (
         <Modal title={detail.member?.name ?? 'Ca chưa có khách'} onClose={() => setDetail(null)} footer={<Button onClick={() => setDetail(null)}>Đóng</Button>}>
           <dl className="kv">

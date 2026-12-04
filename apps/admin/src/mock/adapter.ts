@@ -50,6 +50,7 @@ const roleDefs: RoleRow[] = [
   { id: 'r5', key: 'accountant', name: 'accountant', description: 'Kế toán', permissions: ['payments.read', 'payments.confirm', 'reports.view', 'reports.view_revenue', 'reports.export', 'contracts.read'] },
 ]
 let mockTermsUrl = ''
+let mockTermsText = ''
 let scanDemoShown = false
 const printDefaults: Record<string, { title: string; body: string }> = {
   contract_member: { title: 'HỢP ĐỒNG HỘI VIÊN', body: 'TH GYM & FITNESS - {{chi_nhanh}}\n\nSố hợp đồng: {{ma_hop_dong}}\nHội viên: {{ten_hoi_vien}} - SĐT: {{sdt}}\nGói tập: {{goi_tap}}\nHiệu lực: {{ngay_bat_dau}} đến {{ngay_het_han}}\nCòn thiếu: {{con_thieu}}' },
@@ -65,7 +66,7 @@ const sheetsCfg = { leads: { name: '', url: '' }, payroll: { name: '', url: '' }
 const mktAds = { facebook: { account_id: '', has_token: false }, google_ads: { account_id: '', has_token: false }, maps: { account_id: '', has_token: false } }
 const mktMetrics: { month: string; channel: string; spend: number; impressions: number; clicks: number; leads: number; note: string }[] = []
 const znsCfg = {
-  app_id: '', oa_id: '', test_phone: '', has_secret_key: false, has_access_token: false, has_refresh_token: false,
+  app_id: '', oa_id: '', test_phone: '', has_secret_key: false, has_access_token: false, has_refresh_token: false, linked: false, auth_error: '', redirect_uri: 'http://localhost:3002/api/zalo/oauth/callback',
   events: {
     new_contract: { enabled: false, template_id: '', days: [] as number[], params: {} as Record<string, string> },
     payment_due: { enabled: false, template_id: '', days: [3, 0] as number[], params: {} as Record<string, string> },
@@ -104,6 +105,7 @@ const botCfg = {
   clean_tpl: { morning: 'Checklist Ca Sáng', afternoon: 'Checklist Ca Chiều', leaf: 'Lau lá cây ngày {date}', hourly: 'Nhắc vệ sinh định kỳ', done: '{name} đã xác nhận xong {ca} lúc {time}', late: '{ca} quá hạn xác nhận ({deadline})' } as Record<string, string>,
   state: { lastPollAt: null as string | null, lastError: null as string | null, lastItemAt: null as string | null, chats: [{ id: 'zgr-demo1', type: 'GROUP', name: 'Nhóm PT TH Gym', at: new Date().toISOString() }] },
 }
+const MOCK_SIGN = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="150" height="48"><path d="M5 35 C20 5 30 5 35 30 S55 40 70 15 S100 5 145 30" fill="none" stroke="#1a2a6c" stroke-width="2"/></svg>')}`
 const invoiceCfg = { live: false, base: 'https://demo-sinvoice.viettel.vn:8443', supplierCode: '', invoiceType: '', templateCode: '', user: '', vat: 10, sellerName: 'TH Gym & Fitness', sellerTaxCode: '', sellerAddress: '', sellerPhone: '', sellerEmail: '', sellerBank: '', sellerAccount: '' }
 let invoiceHasPass = false
 const invoiceRows: { id: string; contract_id: string | null; status: 'test' | 'issued' | 'failed'; invoice_no: string | null; buyer_name: string; net: number; tax: number; total: number; error: string | null; created_at: string }[] = []
@@ -772,8 +774,8 @@ export const mockAdapter: AxiosAdapter = async (config) => {
   if (/^\/contracts\/[^/]+\/file$/.test(url)) return ok({ stored: true, drive_configured: !!contractDriveCfg.url, drive_url: contractDriveCfg.url ? 'https://drive.google.com/file/d/mock/view' : null, drive_error: null, at: new Date().toISOString() })
   if (/^\/contracts\/[^/]+\/file\/retry$/.test(url)) return ok({ drive_url: 'https://drive.google.com/file/d/mock/view', drive_error: null })
   if (url === '/contracts/terms-url') {
-    if (method === 'put') { mockTermsUrl = String((body as { url?: string })?.url ?? ''); return ok({ url: mockTermsUrl }) }
-    return ok({ url: mockTermsUrl })
+    if (method === 'put') { mockTermsUrl = String((body as { url?: string })?.url ?? ''); mockTermsText = String((body as { text?: string })?.text ?? ''); return ok({ url: mockTermsUrl, text: mockTermsText }) }
+    return ok({ url: mockTermsUrl, text: mockTermsText })
   }
 
   if (url === '/auth/login' && method === 'post') {
@@ -1084,6 +1086,7 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     else row.status = ptm[2] === 'complete' ? 'completed' : ptm[2] === 'no-show' ? 'no_show' : 'cancelled'
     return ok(row)
   }
+  if (/^\/pt\/sessions\/[^/]+\/note$/.test(url) && method === 'patch') { need('pt_sessions.create'); return ok({ id: url.split('/')[3] }) }
   const ptp = url.match(/^\/pt\/sessions\/(.+)$/)
   if (ptp && method === 'patch') {
     const row = ptSessions.find((x) => x.id === ptp[1])
@@ -1267,7 +1270,7 @@ export const mockAdapter: AxiosAdapter = async (config) => {
           const start = new Date(Date.now() - (i * 3 + 1) * DAY)
           start.setHours(i % 2 ? 18 : 7, 0, 0, 0)
           const end = new Date(start.getTime() + 3600000)
-          return { id: `th${i}`, kind: cat === 'pt_group' ? 'group' : cat, start_at: start.toISOString(), end_at: end.toISOString(), completed_at: new Date(end.getTime() + 600000).toISOString(), trainer: trainers[i % 3], title: cat === 'pt_group' ? ['Core + Cardio', 'Mông + Đùi', 'Lưng + Vai'][i % 3] : 'PT 1:1', note: null }
+          return { id: `th${i}`, kind: cat === 'pt_group' ? 'group' : cat, start_at: start.toISOString(), end_at: end.toISOString(), completed_at: new Date(end.getTime() + 600000).toISOString(), trainer: trainers[i % 3], title: cat === 'pt_group' ? ['Core + Cardio', 'Mông + Đùi', 'Lưng + Vai'][i % 3] : 'PT 1:1', note: null, signed_at: i < 4 ? new Date(end.getTime() + 600000).toISOString() : null, ...(params.signatures && i < 4 ? { signature: MOCK_SIGN } : {}) }
         })
       : []
     return ok({ rows, summary: { sessions_total: (c as Contract).sessions_total ?? null, sessions_left: (c as Contract).sessions_left ?? null, done: rows.length } })
@@ -1800,6 +1803,16 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     if (b.secret_key) znsCfg.has_secret_key = true
     if (b.access_token) znsCfg.has_access_token = true
     if (b.refresh_token) znsCfg.has_refresh_token = true
+    return ok(znsCfg)
+  }
+  if (url === '/zalo/templates' && method === 'get') return ok([{ id: '301001', name: 'Xác nhận đăng ký gói', status: 'ENABLE' }, { id: '301002', name: 'Nhắc hết hạn gói tập', status: 'ENABLE' }, { id: '301003', name: 'Nhắc thanh toán', status: 'ENABLE' }, { id: '301004', name: 'Mẫu đang chờ duyệt', status: 'PENDING_REVIEW' }])
+  if (url.startsWith('/zalo/templates/') && method === 'get') return ok([{ name: 'customer_name', required: true }, { name: 'package', required: true }, { name: 'end_date', required: true }])
+  if (url === '/zalo/oauth/start' && method === 'post') {
+    Object.assign(znsCfg, { linked: true, oa_id: znsCfg.oa_id || 'OA-DEMO', has_access_token: true, has_refresh_token: true })
+    return ok({ url: '/settings/zns?zalo=ok' })
+  }
+  if (url === '/zalo/oauth/unlink' && method === 'post') {
+    Object.assign(znsCfg, { linked: false, oa_id: '', has_access_token: false, has_refresh_token: false })
     return ok(znsCfg)
   }
   if (url === '/invoices/config' && method === 'get') return ok({ cfg: invoiceCfg, has_pass: invoiceHasPass, vat_rates: [0, 5, 8, 10] })

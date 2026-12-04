@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
-import { Button, Field, Input, PageHeader, Panel, useToast } from '../components/ui'
+import { Button, Field, Input, PageHeader, SectionTitle, Panel, useToast } from '../components/ui'
 
 type Kind = 'leads' | 'payroll' | 'pt_group'
 type Sheet = { name: string; url: string }
@@ -15,7 +15,7 @@ const KINDS: { key: Kind; label: string; hint: string }[] = [
 const EMPTY: Cfg = { leads: { name: '', url: '' }, payroll: { name: '', url: '' }, pt_group: { name: '', url: '' } }
 const isSheetUrl = (u: string) => u === '' || /^https:\/\/docs\.google\.com\/spreadsheets\//.test(u)
 
-export default function SheetSettings() {
+export default function SheetSettings({ embedded = false }: { embedded?: boolean }) {
   const toast = useToast()
   const [cfg, setCfg] = useState<Cfg>(EMPTY)
   const [loading, setLoading] = useState(true)
@@ -53,7 +53,7 @@ export default function SheetSettings() {
 
   return (
     <>
-      <PageHeader title="Google Sheet" sub="Lưu liên kết các bảng tính dùng chung. Mỗi sheet cần mở quyền xem cho tài khoản dịch vụ khi nối đồng bộ." />
+      {embedded ? <SectionTitle title="Google Sheet" sub={"Lưu liên kết các bảng tính dùng chung. Mỗi sheet cần mở quyền xem cho tài khoản dịch vụ khi nối đồng bộ."} /> : <PageHeader title="Google Sheet" sub="Lưu liên kết các bảng tính dùng chung. Mỗi sheet cần mở quyền xem cho tài khoản dịch vụ khi nối đồng bộ." />}
       <form onSubmit={save}>
         {KINDS.map((k) => {
           const s = cfg[k.key]

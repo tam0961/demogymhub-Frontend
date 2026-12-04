@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { Button, Field, Input, PageHeader, Panel, Select, useToast } from '../components/ui'
+import { Button, Field, Input, PageHeader, SectionTitle, Panel, Select, useToast } from '../components/ui'
 import { BANKS, BANK_KEY, loadBank, type BankCfg } from '../lib/bank'
 
-export default function BankSettings() {
+export default function BankSettings({ embedded = false }: { embedded?: boolean }) {
   const toast = useToast()
   const [cfg, setCfg] = useState<BankCfg>(loadBank)
   const set = (k: keyof BankCfg, v: string) => setCfg((c) => ({ ...c, [k]: v }))
@@ -15,7 +15,7 @@ export default function BankSettings() {
 
   return (
     <>
-      <PageHeader title="Tài khoản ngân hàng" />
+      {embedded ? <SectionTitle title="Tài khoản ngân hàng" /> : <PageHeader title="Tài khoản ngân hàng" />}
       <Panel title="Tài khoản nhận chuyển khoản của công ty">
         <form className="form-grid" onSubmit={save}>
           <Field label="Ngân hàng" htmlFor="bk-bank">

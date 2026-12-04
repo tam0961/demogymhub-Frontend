@@ -1,3 +1,4 @@
+import { Icon } from '../components/icons'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
@@ -189,7 +190,7 @@ export default function PtClasses() {
     { key: 'pt', header: 'PT', sortValue: (c) => c.trainer?.name ?? '', render: (c) => (c.trainer ? ptName(c.trainer) : '-') },
     { key: 'reg', header: 'Đã đăng ký', numeric: true, sortValue: (c) => c.registered, render: (c) => <Chip tone={fillTone(c)}>{c.registered} / {c.capacity}</Chip> },
     { key: 'status', header: 'Trạng thái', sortValue: (c) => c.status, render: (c) => (c.status === 'completed' ? <Chip tone="ok">Đã hoàn thành</Chip> : <Chip tone="warn">Đã đặt</Chip>) },
-    { key: 'open', header: '', render: (c) => <Button small onClick={() => setDetailId(c.id)}>Xem</Button> },
+    { key: 'open', header: '', render: (c) => <Button small className="btn-icon btn-icon-sm" title="Xem chi tiết" aria-label="Xem chi tiết" onClick={() => setDetailId(c.id)}><Icon name="eye" size={18} /></Button> },
   ]
   const repSrc = reportScope === 'week' ? { classes, regs } : monthData
   const reportRows = buildReport(repSrc.classes, repSrc.regs)

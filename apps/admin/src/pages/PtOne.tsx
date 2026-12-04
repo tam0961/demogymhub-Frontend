@@ -270,7 +270,7 @@ export default function PtOne() {
           </div>
         </Modal>
       )}
-      {signing && <PtSignModal session={signing} onClose={() => setSigning(null)} onConfirmed={(x) => act(x, 'complete')} />}
+      {signing && <PtSignModal session={signing} onClose={() => setSigning(null)} onConfirmed={(x, sig) => act(x, 'complete', sig ? { signature: sig } : undefined)} />}
       {cancelling && (
         <Modal
           title="Hủy buổi PT"

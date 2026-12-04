@@ -21,6 +21,14 @@ const ICONS = {
   close: 'M6 6l12 12M18 6L6 18',
   checkin: 'M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3',
   download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z',
+  sign: 'M3 17c3-6 5-6 6-3s3 2 5-2M3 21h18',
+  play: 'M7 4l13 8-13 8z',
+  pause: 'M8 5v14M16 5v14',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  invoice: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  ban: 'M12 21a9 9 0 100-18 9 9 0 000 18zM5.6 5.6l12.8 12.8',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
 } as const
 
 export type IconName = keyof typeof ICONS

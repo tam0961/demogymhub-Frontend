@@ -7,7 +7,7 @@ import { IpadPairBox, useBranchIpad } from './IpadPairBox'
 import { Button } from './ui'
 import type { PtSession } from '../types'
 
-export function PtSignModal({ session, onClose, onConfirmed, onCancel }: { session: PtSession; onClose: () => void; onConfirmed: (s: PtSession) => void; onCancel?: (s: PtSession) => void }) {
+export function PtSignModal({ session, onClose, onConfirmed, onCancel }: { session: PtSession; onClose: () => void; onConfirmed: (s: PtSession, signature?: string | null) => void; onCancel?: (s: PtSession) => void }) {
   const { branchId } = useBranch()
   const branch = session.branch_id ?? branchId ?? ''
   const { token, loaded, refresh } = useBranchIpad(branch)
@@ -37,7 +37,7 @@ export function PtSignModal({ session, onClose, onConfirmed, onCancel }: { sessi
           done.current = true
           setIpadStage(token, 'idle', null).catch(() => {})
           onClose()
-          confirmedRef.current(sessionRef.current)
+          confirmedRef.current(sessionRef.current, r.signature)
         }
       }).catch(() => {})
     }, 2000)
