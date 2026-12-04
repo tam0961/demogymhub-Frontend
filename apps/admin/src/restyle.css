@@ -975,3 +975,5 @@ html:has(.scan-app), html:has(.scan-app) body { background: transparent; overflo
 .lead-stats .kpi2-value { font-size: 20px; }
 .lead-need-pt td { font-weight: 700; }
 .lead-note { min-width: 160px; width: 100%; }
+.nav, .sidebar { scrollbar-width: none; -ms-overflow-style: none; }
+.nav::-webkit-scrollbar, .sidebar::-webkit-scrollbar { display: none; }
