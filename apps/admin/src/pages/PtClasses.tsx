@@ -29,7 +29,7 @@ const dayLabel = (iso: string) => new Date(iso).toLocaleDateString('vi-VN', { we
 
 const REG_STATUS: Record<GroupRegStatus, { label: string; tone: ChipTone }> = {
   booked: { label: 'Đã đăng ký', tone: 'warn' },
-  attended: { label: 'Có mặt', tone: 'ok' },
+  attended: { label: 'Đã hoàn thành', tone: 'ok' },
   absent: { label: 'Vắng (mất buổi)', tone: 'bad' },
   cancelled: { label: 'Đã hủy', tone: 'bad' },
   waitlist: { label: 'Danh sách chờ', tone: 'neutral' },
@@ -49,7 +49,7 @@ const mergeByMember = (list: Contract[]): Contract[] => {
   })
 }
 const regTone = (r: GroupReg): { label: string; tone: ChipTone } => {
-  if (r.status === 'attended') return { label: 'Đã học', tone: 'ok' }
+  if (r.status === 'attended') return { label: 'Đã hoàn thành', tone: 'ok' }
   if (r.status === 'absent') return { label: 'Vắng', tone: 'bad' }
   if (r.status === 'cancelled') return { label: 'Đã hủy', tone: 'bad' }
   if (r.status === 'waitlist') return { label: 'Danh sách chờ', tone: 'neutral' }
@@ -188,7 +188,7 @@ export default function PtClasses() {
     { key: 'when', header: 'Lớp', sortValue: (c) => c.start_at, render: (c) => <><div className="reg-when">{weekdayOf(c.start_at)}, {dmyLocal(c.start_at)} {fmtTime(c.start_at)} - {fmtTime(c.end_at)}</div><div className="cell-sub">{classTitle(c.title)}{c.muscle_group ? ` + ${c.muscle_group}` : ''}</div></> },
     { key: 'pt', header: 'PT', sortValue: (c) => c.trainer?.name ?? '', render: (c) => (c.trainer ? ptName(c.trainer) : '-') },
     { key: 'reg', header: 'Đã đăng ký', numeric: true, sortValue: (c) => c.registered, render: (c) => <Chip tone={fillTone(c)}>{c.registered} / {c.capacity}</Chip> },
-    { key: 'status', header: 'Trạng thái', sortValue: (c) => c.status, render: (c) => (c.status === 'completed' ? <Chip tone="ok">Có mặt</Chip> : <Chip tone="warn">Đã đặt</Chip>) },
+    { key: 'status', header: 'Trạng thái', sortValue: (c) => c.status, render: (c) => (c.status === 'completed' ? <Chip tone="ok">Đã hoàn thành</Chip> : <Chip tone="warn">Đã đặt</Chip>) },
     { key: 'open', header: '', render: (c) => <Button small onClick={() => setDetailId(c.id)}>Xem</Button> },
   ]
   const repSrc = reportScope === 'week' ? { classes, regs } : monthData
@@ -312,6 +312,7 @@ function GridRow({ slot, days, today, items, regs, fillTone, onOpen }: { slot: s
                   <button type="button" className="gcal-open" onClick={() => onOpen(c.id)}>
                   <span className="gcal-title">{classTitle(c.title)}{c.muscle_group ? ` + ${c.muscle_group}` : ''}</span>
                   <span className="gcal-pt">{ptName(c.trainer)}</span>
+                  {c.status === 'completed' && <span className="gcal-pt">Đã hoàn thành</span>}
                   <span className="gcal-bar">{Array.from({ length: Math.max(1, c.capacity) }, (_, k) => <span key={k} className={k < c.registered ? 'on' : ''} />)}</span>
                   <span className="gcal-chips">{mine.map((r) => <span key={r.id} className={`gcal-chip${r.status === 'absent' ? ' bad' : ''}`}>{r.name}</span>)}</span>
                   </button>
@@ -383,7 +384,7 @@ function ClassDetailModal({ cls, regs, trainers, act, onClose }: { cls: GroupCla
   const rows = regs.filter((r) => r.status !== 'cancelled')
   const cols: Column<GroupReg>[] = [
     { key: 'name', header: 'Khách hàng', sortValue: (r) => r.name, render: (r) => <><span className="cell-main">{r.name}</span><div className="cell-sub">{r.phone}</div></> },
-    { key: 'status', header: 'Trạng thái', sortValue: (r) => r.status, render: (r) => (r.status === 'booked' ? <Chip tone="ok">Có mặt</Chip> : <Chip tone={REG_STATUS[r.status].tone}>{REG_STATUS[r.status].label}</Chip>) },
+    { key: 'status', header: 'Trạng thái', sortValue: (r) => r.status, render: (r) => <Chip tone={REG_STATUS[r.status].tone}>{REG_STATUS[r.status].label}</Chip> },
     { key: 'left', header: 'Còn lại / hủy', numeric: true, sortValue: (r) => r.sessions_left ?? 0, render: (r) => `${r.sessions_left ?? '-'} / ${r.cancel_count ?? 0}` },
     {
       key: 'act',
@@ -423,6 +424,7 @@ function ClassDetailModal({ cls, regs, trainers, act, onClose }: { cls: GroupCla
         </>
       ) : undefined}
     >
+      <div style={{ marginBottom: 12 }}><Chip tone={cls.status === 'completed' ? 'ok' : cls.status === 'cancelled' ? 'bad' : 'warn'}>{cls.status === 'completed' ? 'Lớp đã hoàn thành' : cls.status === 'cancelled' ? 'Lớp đã hủy' : 'Lớp chưa hoàn thành'}</Chip></div>
       <div className="table-wrap">
         <table className="table">
           <thead><tr>{cols.map((c) => <th key={c.key} className={c.numeric ? 'num' : ''}>{c.header}</th>)}</tr></thead>

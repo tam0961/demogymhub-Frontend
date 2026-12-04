@@ -153,7 +153,7 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
   const saleOk = !!saleId || sales.length === 0
   const collectorOk = qt.paid <= 0 || !!collectorId || sales.length === 0
   const ptOk = !needsPt || !!ptId || pts.length === 0
-  const emailReqOk = !isGroup || emailOk
+  const emailReqOk = isGroup ? emailOk : !email.trim() || emailOk
   const missingCount = [nameOk, phoneOk, pkgOk, startOk, saleOk, collectorOk, ptOk, emailReqOk].filter((x) => !x).length
   const canNext = missingCount === 0 && !promoErr
   const goNext = () => {
@@ -202,7 +202,7 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
     setBusy(true)
     setErr('')
     try {
-      const groupEmail = isGroup ? email.trim().toLowerCase() : ''
+      const groupEmail = emailOk ? email.trim().toLowerCase() : ''
       if (existing && member && groupEmail && groupEmail !== (member.email ?? '').toLowerCase()) {
         try {
           await api.patch(`/members/${member.id}`, { email: groupEmail })
@@ -380,13 +380,12 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
                   {photoThumb}
                   <Button onClick={() => setFaceOpen(true)} disabled={existing && (!member || !can('members.update'))}>Chụp ảnh, đăng ký khuôn mặt</Button>
                   <span className="hint-muted">{faceNote}</span>
+                  <div className="face-email">
+                    <Input id="cn-email" type="email" aria-label="Email hội viên" placeholder={isGroup ? 'Email hội viên (bắt buộc với PT nhóm) *' : 'Email hội viên'} required={isGroup} invalid={(showErr && !emailReqOk) || (!!email.trim() && !emailOk)} value={email} onChange={(e) => { setEmailTouched(true); setEmail(e.target.value) }} />
+                    {email.trim() && !emailOk && <span className="hint-muted text-bad">Email chưa đúng định dạng</span>}
+                  </div>
                 </div>
               </div>
-              {isGroup && (
-                <Field label="Email hội viên (nhận xác nhận đặt lịch lớp nhóm)" htmlFor="cn-email" full required error={email.trim() && !emailOk ? 'Email chưa đúng định dạng' : undefined} hint={!email.trim() ? 'Bắt buộc với gói PT nhóm' : undefined}>
-                  <Input id="cn-email" type="email" required invalid={showErr && !emailReqOk} value={email} onChange={(e) => { setEmailTouched(true); setEmail(e.target.value) }} />
-                </Field>
-              )}
               </div>
               </section>
               <section className="cn-box">
