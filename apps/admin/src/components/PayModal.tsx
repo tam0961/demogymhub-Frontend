@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
-import { METHODS, METHOD_LABEL, fmtMoney, parseMoney } from '../lib/format'
+import { METHODS, METHOD_LABEL, daysLeft, fmtDate, fmtMoney, parseMoney } from '../lib/format'
 import { usePermission } from '../context/usePermission'
 import { Modal } from './Modal'
 import { useToast } from './Toast'
@@ -79,7 +79,7 @@ export function PendingPanel({ payment, onConfirmed, who, branchId }: { payment:
     <div className="stack">
       {person && (
         <div className="pm-who">
-          <b>{person.name}</b> {person.code && <span className="cell-sub">{person.code}</span>}
+          <b>{person.name}</b>
           {person.pkg && <div className="cell-sub">{person.pkg}</div>}
         </div>
       )}
@@ -131,6 +131,7 @@ export function PayModal({ contract, onClose, onChanged }: { contract: Contract;
   }, [contract.branch_id])
   const bank = loadBank()
   const left = Math.max(0, contract.debt_amount - parseMoney(amount))
+  const dueLeft = daysLeft(contract.due_date)
   const showQr = method === 'transfer' || method === 'vietqr'
   const content = transferContent(contract.member.name, contract.package.name)
 
@@ -174,8 +175,10 @@ export function PayModal({ contract, onClose, onChanged }: { contract: Contract;
     >
       <form id="pay-form" className="stack" onSubmit={submit}>
         <div className="pm-who">
-          <b>{contract.member.name}</b> <span className="cell-sub">{contract.member.code}</span>
-          <div className="cell-sub">{contract.package.name}</div>
+          <b>{contract.member.name}</b>
+          <span className="pm-sep">|</span><span>{contract.package.name}</span>
+          {contract.due_date && <><span className="pm-sep">|</span><span>Hạn {fmtDate(contract.due_date)}</span></>}
+          {dueLeft != null && <><span className="pm-sep">|</span><b className={dueLeft < 0 ? 'pm-late' : undefined}>{dueLeft < 0 ? `Trễ +${-dueLeft} ngày` : dueLeft === 0 ? 'Đến hạn hôm nay' : `Còn ${dueLeft} ngày`}</b></>}
         </div>
         {err && <div className="form-error" role="alert">{err}</div>}
         <div className="cn-money pm-money">
@@ -186,17 +189,19 @@ export function PayModal({ contract, onClose, onChanged }: { contract: Contract;
           </div>
           <div className="cn-money-item"><span className="cn-money-label">Còn lại sau khi thu</span><b className={`cn-money-val ${left > 0 ? 'bad' : 'ok'}`}>{left > 0 ? fmtMoney(left) : 'Đã thu đủ'}</b></div>
         </div>
-        <Field label="Nhân viên thu" htmlFor="pm-staff" required={staff.length > 0}>
-          <Select id="pm-staff" required={staff.length > 0} value={collectorId} onChange={(e) => setCollectorId(e.target.value)}>
-            <option value="">Chọn nhân viên thu</option>
-            {staff.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-          </Select>
-        </Field>
-        <Field label="Phương thức" htmlFor="pm-method">
-          <Select id="pm-method" value={method} onChange={(e) => setMethod(e.target.value as PayMethod)}>
-            {METHODS.map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}
-          </Select>
-        </Field>
+        <div className="pm-row2">
+          <Field label="Nhân viên thu" htmlFor="pm-staff" required={staff.length > 0}>
+            <Select id="pm-staff" required={staff.length > 0} value={collectorId} onChange={(e) => setCollectorId(e.target.value)}>
+              <option value="">Chọn nhân viên thu</option>
+              {staff.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+            </Select>
+          </Field>
+          <Field label="Phương thức" htmlFor="pm-method">
+            <Select id="pm-method" value={method} onChange={(e) => setMethod(e.target.value as PayMethod)}>
+              {METHODS.map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}
+            </Select>
+          </Field>
+        </div>
         {showQr && (
           bankReady(bank) ? (
             <div className="qr-box">
