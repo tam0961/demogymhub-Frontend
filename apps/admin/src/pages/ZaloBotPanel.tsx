@@ -6,7 +6,7 @@ import { Button, Field, Input, Panel, Segmented, Tabs, useToast } from '../compo
 import { ConfirmDialog } from '../components/Dialogs'
 import { Modal } from '../components/Modal'
 
-const TPL_KEYS = ['morning', 'afternoon', 'leaf', 'hourly', 'done', 'late'] as const
+const TPL_KEYS = ['morning', 'afternoon', 'leaf', 'hourly', 'done', 'late', 'closing'] as const
 type TplKey = (typeof TPL_KEYS)[number]
 const TPL_LABEL: Record<TplKey, string> = {
   morning: 'Checklist Ca Sáng (10:00)',
@@ -15,6 +15,7 @@ const TPL_LABEL: Record<TplKey, string> = {
   hourly: 'Nhắc định kỳ (8h, 12h, 14h, 18h, 20h)',
   done: 'Bot xác nhận khi có người nhắn "xong"',
   late: 'Nhắc khi quá hạn xác nhận',
+  closing: 'Nhắc cuối ngày (21:30 thứ 2 đến thứ 7, 19:30 chủ nhật)',
 }
 const TPL_VARS: Record<TplKey, string> = {
   morning: '{deadline} hạn xác nhận, {bot} tên bot, {ca} tên ca, {date} ngày',
@@ -23,6 +24,7 @@ const TPL_VARS: Record<TplKey, string> = {
   hourly: '{date} ngày',
   done: '{name} người xác nhận, {ca} tên ca, {time} giờ xác nhận',
   late: '{ca} tên ca, {deadline} hạn xác nhận, {bot} tên bot',
+  closing: '{date} ngày, {bot} tên bot',
 }
 
 type TplGroup = 'pt' | 'clean' | 'shoot'
