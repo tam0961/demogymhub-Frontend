@@ -4,7 +4,7 @@ import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { fmtDate, fmtDateTime, fmtMoney, fmtTime, initials } from '../lib/format'
 import { disablePush, enablePush, isSubscribed, pushSupported } from '../lib/push'
-import { PHAN_HOI, needPt } from '../lib/leads'
+import { PHAN_HOI, needPt, noteText, withNote } from '../lib/leads'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 import './ptApp.css'
@@ -573,6 +573,14 @@ function Leads({ d }: { d: Shared }) {
       toast(apiError(e).message, true)
     }
   }
+  const saveNote = async (l: LeadRow, note: string) => {
+    try {
+      await api.patch(`/pt-app/leads/${l.id}`, { note })
+      await d.leads.reload()
+    } catch (e) {
+      toast(apiError(e).message, true)
+    }
+  }
   return (
     <Page title="Giao lead MKT">
       {d.leads.err && <p className="pta-err">{d.leads.err}</p>}
@@ -590,6 +598,7 @@ function Leads({ d }: { d: Shared }) {
               </div>
             </div>
             <div className="pta-edit">
+              <input className="pta-select" aria-label={`Ghi chú ${l.name}`} placeholder="Ghi chú" maxLength={500} defaultValue={noteText(l.note)} key={`${l.id}-${l.note ?? ''}`} onBlur={(e) => { if (e.target.value.trim() !== noteText(l.note)) saveNote(l, withNote(l.note, e.target.value)) }} />
               <select className="pta-select" aria-label={`Phản hồi PT ${l.name}`} value={l.call_response ?? ''} onChange={(e) => respond(l, e.target.value)}>
                 <option value="">Phản hồi PT: chưa có</option>
                 {l.call_response && !PHAN_HOI.includes(l.call_response) && <option value={l.call_response}>{l.call_response}</option>}

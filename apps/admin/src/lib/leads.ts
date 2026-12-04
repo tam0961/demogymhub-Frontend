@@ -16,6 +16,14 @@ export const PHAN_HOI = ['Đã chốt', 'Đã hẹn đến tập', 'Hẹn gọi 
 export const needPt = (l: { note?: string | null; pt_name?: string | null }): string =>
   (l.note ?? '').includes('Cần PT tư vấn: Có') || l.pt_name ? 'Có' : (l.note ?? '').includes('Cần PT tư vấn: Không') ? 'Không' : ''
 
+const NEED_PT_TAG = /Cần PT tư vấn:\s*(Có|Không)/
+export const noteText = (n: string | null | undefined): string => (n ?? '').replace(/Cần PT tư vấn:\s*(Có|Không)\s*[;,.]?\s*/g, '').trim()
+export const withNote = (old: string | null | undefined, text: string): string => {
+  const tag = (old ?? '').match(NEED_PT_TAG)?.[0] ?? ''
+  const t = text.trim()
+  return tag ? (t ? `${tag}; ${t}` : tag) : t
+}
+
 export function leadErrorText(e: { status: number; code: string; message: string }): { phone?: string; form?: string } {
   if (e.code === 'DUPLICATE_PHONE') return { form: 'Số điện thoại đã là hội viên, không thể chuyển đổi' }
   if (e.code === 'ALREADY_CONVERTED') return { form: 'Khách này đã được chuyển thành hội viên' }

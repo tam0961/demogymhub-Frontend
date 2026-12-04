@@ -974,3 +974,4 @@ html:has(.scan-app), html:has(.scan-app) body { background: transparent; overflo
 .lead-stats .kpi2 { padding: 8px 12px; }
 .lead-stats .kpi2-value { font-size: 20px; }
 .lead-need-pt td { font-weight: 700; }
+.lead-note { min-width: 160px; width: 100%; }

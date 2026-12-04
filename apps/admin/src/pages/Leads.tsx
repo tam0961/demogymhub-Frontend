@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
-import { LEAD_STATUS, PHAN_HOI, leadErrorText, needPt } from '../lib/leads'
+import { LEAD_STATUS, PHAN_HOI, leadErrorText, needPt, noteText, withNote } from '../lib/leads'
+import { fmtDateTime } from '../lib/format'
 import { useAuth } from '../context/AuthContext'
 import { useBranch } from '../context/BranchContext'
 import { usePermission } from '../context/usePermission'
@@ -35,11 +36,21 @@ const dayOf = (iso: string) => new Date(iso).toLocaleDateString('sv-SE')
 const inRange = (iso: string, from: string, to: string) => (!from || dayOf(iso) >= from) && (!to || dayOf(iso) <= to)
 const EDITABLE: LeadStatus[] = ['new', 'contacted', 'trial_booked', 'lost']
 
-const noteText = (n: string | null | undefined) => (n ?? '').replace(/Cần PT tư vấn:\s*(Có|Không)\s*[;,.]?\s*/g, '').trim()
+function NoteCell({ lead, onSave }: { lead: Lead; onSave: (l: Lead, note: string) => void }) {
+  const [v, setV] = useState(noteText(lead.note))
+  useEffect(() => { setV(noteText(lead.note)) }, [lead.note])
+  const commit = () => { if (v.trim() !== noteText(lead.note)) onSave(lead, withNote(lead.note, v)) }
+  return (
+    <span onClick={(e) => e.stopPropagation()}>
+      <input className="input lead-note" aria-label={`Ghi chú ${lead.name}`} maxLength={500} value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+    </span>
+  )
+}
 
-export function leadColumns(actions: { canEdit: boolean; onResponse?: (l: Lead, v: string | null) => void; pts?: { id: string; name: string }[] }, _branchOf?: (l: Lead) => Branch | undefined): Column<Lead>[] {
+export function leadColumns(actions: { canEdit: boolean; onResponse?: (l: Lead, v: string | null) => void; onNote?: (l: Lead, note: string) => void; pts?: { id: string; name: string }[] }, _branchOf?: (l: Lead) => Branch | undefined): Column<Lead>[] {
   const ptName = (l: Lead) => actions.pts?.find((p) => p.id === l.assigned_to)?.name || l.pt_name || ''
   return [
+    { key: 'created', header: 'Giờ đăng ký', sortValue: (l) => l.created_at, render: (l) => fmtDateTime(l.created_at) },
     { key: 'name', header: 'Tên khách', sortValue: (l) => l.name, render: (l) => <span className="cell-main">{l.name}</span> },
     { key: 'phone', header: 'SĐT', sortValue: (l) => l.phone, render: (l) => l.phone },
     { key: 'interest', header: 'Gói quan tâm', sortValue: (l) => l.interest ?? '', render: (l) => l.interest || '-' },
@@ -57,7 +68,7 @@ export function leadColumns(actions: { canEdit: boolean; onResponse?: (l: Lead, 
         </span>
       ) : (l.call_response || '-')),
     },
-    { key: 'note', header: 'Ghi chú', sortValue: (l) => noteText(l.note), render: (l) => <span title={noteText(l.note)}>{noteText(l.note).slice(0, 80) || '-'}</span> },
+    { key: 'note', header: 'Ghi chú', sortValue: (l) => noteText(l.note), render: (l) => (actions.canEdit && actions.onNote ? <NoteCell lead={l} onSave={actions.onNote} /> : (noteText(l.note) || '-')) },
   ]
 }
 
@@ -130,9 +141,17 @@ export default function Leads() {
       toast(apiError(e).message, true)
     }
   }, [toast])
+  const saveNote = useCallback(async (l: Lead, note: string) => {
+    try {
+      await api.patch(`/leads/${l.id}`, { note })
+      setRows((x) => x.map((r) => (r.id === l.id ? { ...r, note } : r)))
+    } catch (e) {
+      toast(apiError(e).message, true)
+    }
+  }, [toast])
   const columns = useMemo(
-    () => leadColumns({ canEdit: can('leads.update'), onResponse: respond, pts }),
-    [can, pts, respond],
+    () => leadColumns({ canEdit: can('leads.update'), onResponse: respond, onNote: saveNote, pts }),
+    [can, pts, respond, saveNote],
   )
 
   return (
