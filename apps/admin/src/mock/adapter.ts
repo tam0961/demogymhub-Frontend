@@ -31,6 +31,7 @@ const ptRow = (id: string, t: number, h: number, name: string | null, status: Pt
 const ptSessions: PtSession[] = [ptRow('a', 0, 9, 'Nguyễn Minh Khoa', 'completed'), ptRow('b', 1, 10, null, 'scheduled'), ptRow('c', 1, 17, 'Tô Ngọc Diệp', 'scheduled'), ptRow('d', 0, 18, 'Trần Thị Thu Hà', 'cancelled'), ptRow('e', 2, 19, 'Lê Văn An', 'no_show')]
 
 const users: Record<string, { pw: string; me: Me }> = {
+  'pt@gymhub.vn': { pw: 'pt123', me: { id: 'u-pt', email: 'pt@gymhub.vn', name: 'PT Thịnh', roles: ['trainer'], permissions: ['pt_sessions.read', 'pt_sessions.complete', 'me.read'], branches, can_checkin: false, checkin_branch: null } },
   'admin@gymhub.vn': { pw: 'admin123', me: { id: 'u1', email: 'admin@gymhub.vn', name: 'Chủ phòng', roles: ['super_admin'], permissions: ALL, branches, can_checkin: false, checkin_branch: null } },
   'quanly@gymhub.vn': {
     pw: 'quanly123',
@@ -1057,6 +1058,25 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     return ok(rows)
   }
   if (url === '/pt/trainers' && method === 'get') return ok(ptTrainers)
+  if (url.startsWith('/pt-app/') && method === 'get') {
+    const d0 = new Date(); d0.setHours(0, 0, 0, 0)
+    const at = (off: number, h: number, m = 0) => { const x = new Date(d0.getTime() + off * DAY); x.setHours(h, m, 0, 0); return x.toISOString() }
+    const people = [{ id: 'pm1', code: 'HV0001', name: 'Trần Văn Cường', phone: '0910000000', face_id: '2612-0001' }, { id: 'pm2', code: 'HV0002', name: 'Huỳnh Thị Huy', phone: '0910913577', face_id: null }, { id: 'pm3', code: 'HV0007', name: 'Bùi Minh An', phone: '0915481462', face_id: '2611-0007' }]
+    if (url === '/pt-app/contracts') return ok(people.map((m, i) => ({ id: `pc${i}`, code: `HD0010${i}`, status: 'active', member: m, package_name: i === 2 ? 'PT 1:2 - 10b' : 'PT 1:1 - 10b', category: i === 2 ? 'pt_1on2' : 'pt_1on1', sessions_total: 10, sessions_left: 5 + i, start_date: at(-20, 0).slice(0, 10), end_date: at(40, 0).slice(0, 10), total_amount: 5000000, paid_amount: 5000000, last_active: at(-2, 8), off_track: false })))
+    if (url === '/pt-app/schedule') return ok([
+      { id: 'ps1', start_at: at(0, 7), end_at: at(0, 8), status: 'scheduled', note: null, kind: 'pt_1on1', member: people[0], contract_code: 'HD00100', sessions_left: 5 },
+      { id: 'ps2', start_at: at(0, 9, 30), end_at: at(0, 10, 30), status: 'scheduled', note: null, kind: 'pt_1on1', member: null, contract_code: null, sessions_left: null },
+      { id: 'ps3', start_at: at(0, 18), end_at: at(0, 19), status: 'scheduled', note: null, kind: 'pt_1on1', member: people[1], contract_code: 'HD00101', sessions_left: 6 },
+    ])
+    if (url === '/pt-app/off') return ok([])
+    if (url === '/pt-app/classes') return ok([])
+    if (url === '/pt-app/leads') return ok([
+      { id: 'pl1', name: 'Nguyễn Thị Lan', phone: '0987000111', source: 'Facebook', interest: 'PT 1:1 - 20b', status: 'new', note: null, pt_name: 'PT Thịnh', call_response: null, created_at: at(-1, 10) },
+      { id: 'pl2', name: 'Lê Hoàng Nam', phone: '0987000222', source: 'Zalo', interest: 'MEMBER 3 THÁNG', status: 'new', note: null, pt_name: 'PT Thịnh', call_response: null, created_at: at(-2, 15) },
+    ])
+    return ok([])
+  }
+  if (/^\/pt\/sessions\/[^/]+\/assign$/.test(url) && method === 'post') return ok({ id: url.split('/')[3] })
   if (url === '/pt/sessions' && method === 'get') {
     const f = String(params.from ?? ''), t = String(params.to ?? '')
     return ok(ptSessions.filter((x) => (!f || x.start_at.slice(0, 10) >= f) && (!t || x.start_at.slice(0, 10) <= t)))
