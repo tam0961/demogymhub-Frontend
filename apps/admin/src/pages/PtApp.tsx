@@ -225,7 +225,7 @@ function SessionCard({ g, today, busy, onDone, onSaved, onAssign }: { g: Sess[];
               {s.member && s.package_name && <div className="pta-sub">{s.package_name}</div>}
             </div>
             {s.status === 'scheduled' && !s.member && (
-              <button type="button" className="pta-btn" onClick={() => onAssign(s)}>Gán khách</button>
+              <button type="button" className="pta-btn" onClick={() => onAssign(s)}>Chọn khách</button>
             )}
             {s.status === 'scheduled' && s.member && canDone && (
               <button type="button" className="pta-btn" disabled={busy === s.id} onClick={() => onDone(s.id)}>Đã dạy</button>
@@ -388,13 +388,13 @@ function AssignPopup({ s, clients, onDone, onClose }: { s: Sess; clients: Ctr[];
   return (
     <div className="pta-modal" role="dialog" aria-modal="true" onClick={onClose}>
       <section className="pta-sheet" onClick={(e) => e.stopPropagation()}>
-        <header className="pta-cardhead"><b>Gán khách {fmtTime(s.start_at)}</b></header>
+        <header className="pta-cardhead"><b>Chọn khách {fmtTime(s.start_at)}</b></header>
         <Chips items={[{ key: 'pt_1on1', label: '1-1' }, { key: 'pt_1on2', label: '1-2' }]} value={kind} onChange={pickKind} />
         {row('Khách 1', a, setA, b)}
         {kind === 'pt_1on2' && row('Khách 2', b, setB, a)}
         <div className="pta-actions">
           <button type="button" className="pta-cta dark" onClick={onClose}>Hủy</button>
-          <button type="button" className="pta-cta" disabled={busy || !ready} onClick={save}>Gán khách</button>
+          <button type="button" className="pta-cta" disabled={busy || !ready} onClick={save}>Chọn khách</button>
         </div>
       </section>
     </div>
