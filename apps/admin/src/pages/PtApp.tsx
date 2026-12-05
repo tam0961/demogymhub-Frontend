@@ -277,28 +277,6 @@ function Home({ d, go, name }: { d: Shared; go: (t: Tab, s?: Sub) => void; name:
       <div className="pta-body pta-up">
         {err && <p className="pta-err">{err}</p>}
         <section className="pta-card">
-          <header className="pta-cardhead"><b><Ico n="cal" size={18} /> Lịch làm việc hôm nay</b><span className="pta-sub">{dayLabel(today)}</span></header>
-          {items.length === 0 && <Empty text="Hôm nay không có ca dạy." />}
-          {items.map((i) => {
-            const st = SESSION_STATUS[i.status] ?? SESSION_STATUS.scheduled
-            return (
-              <div key={i.t + i.label + i.sub} className="pta-row">
-                <span className="pta-chiptime">{fmtTime(i.t)}</span>
-                <div className="pta-grow"><b>{i.label}</b><div className="pta-sub">{i.sub}</div></div>
-                <Pill tone={st.tone}>{st.label}</Pill>
-              </div>
-            )
-          })}
-        </section>
-
-        <div className="pta-menu">
-          <button type="button" onClick={() => go('schedule')}><Ico n="schedule" /><span>Lịch tập</span></button>
-          <button type="button" onClick={() => go('home', 'stats')}><Ico n="stats" /><span>Thống kê</span></button>
-          <button type="button" onClick={() => go('leads')}><Ico n="leads" /><span>KH tiềm năng</span>{newLeads.length > 0 && <i className="pta-dot">{newLeads.length}</i>}</button>
-          <button type="button" onClick={() => go('clients')}><Ico n="clients" /><span>Khách hàng</span></button>
-        </div>
-
-        <section className="pta-card">
           <header className="pta-cardhead"><b>Việc phải làm</b></header>
           {pending.length + newLeads.length + soon.length + debts.length + offTrack.length === 0 && <Empty text="Không có việc tồn đọng." />}
           {pending.map((s) => (
@@ -320,6 +298,21 @@ function Home({ d, go, name }: { d: Shared; go: (t: Tab, s?: Sub) => void; name:
             <span><b>{active.length}</b>Khách hàng</span>
             <span><b>{todays.length}</b>Ca hôm nay</span>
           </div>
+        </section>
+
+        <section className="pta-card">
+          <header className="pta-cardhead"><b><Ico n="cal" size={18} /> Lịch làm việc hôm nay</b><span className="pta-sub">{dayLabel(today)}</span></header>
+          {items.length === 0 && <Empty text="Hôm nay không có ca dạy." />}
+          {items.map((i) => {
+            const st = SESSION_STATUS[i.status] ?? SESSION_STATUS.scheduled
+            return (
+              <div key={i.t + i.label + i.sub} className="pta-row">
+                <span className="pta-chiptime">{fmtTime(i.t)}</span>
+                <div className="pta-grow"><b>{i.label}</b><div className="pta-sub">{i.sub}</div></div>
+                <Pill tone={st.tone}>{st.label}</Pill>
+              </div>
+            )
+          })}
         </section>
       </div>
     </>
