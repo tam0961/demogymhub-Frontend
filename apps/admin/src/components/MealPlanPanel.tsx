@@ -54,7 +54,7 @@ export function MealSheet({ name, inputs: i, result: r, strat }: { name: string;
 
       <h4 className="mp-h">1. TÍNH TOÁN NĂNG LƯỢNG KHOA HỌC (RMR &amp; TDEE)</h4>
       <div className="mp-scroll">
-        <table className="mp-table">
+        <table className="mp-table mp-t1">
           <thead><tr><th>Chỉ số Năng lượng</th><th>Công thức &amp; Số liệu</th><th>Ý nghĩa Chuyên môn</th></tr></thead>
           <tbody>
             <tr><td><b>RMR (Chuyển hóa cơ bản)</b></td><td>{formula} = <b>{kcal(r.rmr)} kcal/ngày</b></td><td>Năng lượng tối thiểu sống sót. Tuyệt đối không ăn dưới ngưỡng này.</td></tr>
@@ -68,7 +68,7 @@ export function MealSheet({ name, inputs: i, result: r, strat }: { name: string;
 
       <h4 className="mp-h">2. PHÂN BỔ MACRO &amp; QUY ĐỔI THỰC PHẨM CHUẨN</h4>
       <div className="mp-scroll">
-        <table className="mp-table">
+        <table className="mp-table mp-t2">
           <thead><tr><th>Dưỡng chất (Macro)</th><th>Tỷ lệ &amp; Khối lượng</th><th>Calo tương ứng</th><th>Quy đổi thực phẩm thực tế / ngày</th></tr></thead>
           <tbody>
             <tr>
