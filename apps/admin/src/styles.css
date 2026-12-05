@@ -555,13 +555,13 @@ table.table thead th[aria-sort] { background: var(--brand); }
 .page-head.gcal-title-row { align-items: baseline; }
 
 .grp-members table.table { table-layout: fixed; min-width: 1000px; }
-.grp-members .table th:nth-child(1) { width: 20%; }
+.grp-members .table th:nth-child(1) { width: 19%; }
 .grp-members .table th:nth-child(2) { width: 12%; }
-.grp-members .table th:nth-child(3) { width: 20%; }
-.grp-members .table th:nth-child(4) { width: 14%; }
+.grp-members .table th:nth-child(3) { width: 21%; }
+.grp-members .table th:nth-child(4) { width: 13%; }
 .grp-members .table th:nth-child(5) { width: 11%; }
 .grp-members .table th:nth-child(6) { width: 10%; }
-.grp-members .table th:nth-child(7) { width: 6%; }
+.grp-members .table th:nth-child(7) { width: 14%; }
 .grp-members .table th:nth-child(8) { width: 7%; }
 .grp-members .table th:not(:first-child), .grp-members .table td:not(:first-child) { text-align: center; }
 .grp-members .table .th-sort { justify-content: center; flex-direction: row; }
@@ -630,3 +630,5 @@ table.table thead th[aria-sort] { background: var(--brand); }
   .drp-side { border-right: 0; border-bottom: 1px solid var(--line); flex-direction: row; flex-wrap: wrap; max-height: none; }
   .drp-months { flex-direction: column; gap: 8px; }
 }
+
+.rep-table .dt .table-wrap { min-height: 0; }

@@ -112,7 +112,8 @@ export default function PtClasses() {
   const [error, setError] = useState('')
   const [trainerFilter, setTrainerFilter] = useState('')
   const [templating, setTemplating] = useState(false)
-  const [reportScope, setReportScope] = useState<'week' | 'month'>('week')
+  const [reportMonth, setReportMonth] = useState('')
+  const month = reportMonth || addDays(week, 3).slice(0, 7)
   const [monthData, setMonthData] = useState<{ classes: GroupClass[]; regs: GroupReg[] }>({ classes: [], regs: [] })
   const [detailId, setDetailId] = useState<string | null>(null)
   const [showEmpty, setShowEmpty] = useState(false)
@@ -141,15 +142,14 @@ export default function PtClasses() {
 
   useEffect(() => { load() }, [load])
   useEffect(() => {
-    if (reportScope !== 'month') return
-    const first = `${week.slice(0, 7)}-01`
-    const last = localISO(new Date(+week.slice(0, 4), +week.slice(5, 7), 0))
+    const first = `${month}-01`
+    const last = localISO(new Date(+month.slice(0, 4), +month.slice(5, 7), 0))
     const params = { from: first, to: last, branch_id: branchId ?? undefined, trainer_id: trainerFilter || undefined }
     Promise.all([
       api.get<{ data: GroupClass[] }>('/pt/classes', { params }),
       api.get<{ data: GroupReg[] }>('/pt/classes/registrations', { params }),
     ]).then(([c, r]) => setMonthData({ classes: c.data.data, regs: r.data.data })).catch(() => setMonthData({ classes: [], regs: [] }))
-  }, [reportScope, week, branchId, trainerFilter])
+  }, [month, branchId, trainerFilter])
   useEffect(() => {
     api.get<{ data: Trainer[] }>('/pt/trainers', { params: { branch_id: branchId ?? undefined } }).then((r) => setTrainers(r.data.data)).catch(() => setTrainers([]))
   }, [branchId])
@@ -186,14 +186,14 @@ export default function PtClasses() {
   ]
   const classRows = classes.filter((c) => c.status !== 'cancelled' && c.registered > 0).sort((a, b) => b.start_at.localeCompare(a.start_at))
   const classCols: Column<GroupClass>[] = [
-    { key: 'when', header: 'Lớp', sortValue: (c) => c.start_at, render: (c) => <><div className="reg-when">{weekdayOf(c.start_at)}, {dmyLocal(c.start_at)} {fmtTime(c.start_at)} - {fmtTime(c.end_at)}</div><div className="cell-sub">{classTitle(c.title)}{c.muscle_group ? ` + ${c.muscle_group}` : ''}</div></> },
+    { key: 'when', header: 'Lớp', sortValue: (c) => c.start_at, render: (c) => <div className="reg-when">{`${weekdayOf(c.start_at)} ${fmtTime(c.start_at)} ${dmyLocal(c.start_at).slice(0, 5)}`}{(() => { const g = c.muscle_group || (classTitle(c.title) === 'Lớp' ? '' : classTitle(c.title)); return g ? ` ${g}` : '' })()}</div> },
     { key: 'pt', header: 'PT', sortValue: (c) => c.trainer?.name ?? '', render: (c) => (c.trainer ? ptName(c.trainer) : '-') },
     { key: 'reg', header: 'Đã đăng ký', numeric: true, sortValue: (c) => c.registered, render: (c) => <Chip tone={fillTone(c)}>{c.registered} / {c.capacity}</Chip> },
     { key: 'status', header: 'Trạng thái', sortValue: (c) => c.status, render: (c) => (c.status === 'completed' ? <Chip tone="ok">Đã hoàn thành</Chip> : <Chip tone="warn">Đã đặt</Chip>) },
     { key: 'open', header: '', render: (c) => <Button small className="btn-icon btn-icon-sm" title="Xem chi tiết" aria-label="Xem chi tiết" onClick={() => setDetailId(c.id)}><Icon name="eye" size={18} /></Button> },
   ]
-  const repSrc = reportScope === 'week' ? { classes, regs } : monthData
-  const reportRows = buildReport(repSrc.classes, repSrc.regs)
+  const repSrc = monthData
+  const reportRows = (['Thịnh', 'Khánh'] as const).map((n) => buildReport(repSrc.classes, repSrc.regs).find((r) => r.pt.includes(n)) ?? { pt: `PT ${n}`, taught: 0, booked: 0, attended: 0, people: 0, upcoming: 0 })
   const reportCols: Column<PtReportRow>[] = [
     { key: 'pt', header: 'PT', sortValue: (r) => r.pt, render: (r) => <span className="cell-main">{r.pt}</span> },
     { key: 'taught', header: 'Lớp đã dạy', numeric: true, sortValue: (r) => r.taught, render: (r) => r.taught },
@@ -269,12 +269,13 @@ export default function PtClasses() {
       <div style={{ height: 16 }} />
 
       <div style={{ height: 16 }} />
-      <section className="panel">
+      <section className="panel rep-table">
         <div className="panel-head">
-          <h2>Báo cáo ca dạy theo PT, {reportScope === 'week' ? `Tuần ${dayLabel(week).split(' ').pop()} - ${dayLabel(addDays(week, 6)).split(' ').pop()}` : `Tháng ${week.slice(5, 7)}/${week.slice(0, 4)}`}</h2>
-          <div className="tabs" role="tablist">
-            <button type="button" role="tab" className="tab" aria-selected={reportScope === 'week'} onClick={() => setReportScope('week')}>Tuần đang xem</button>
-            <button type="button" role="tab" className="tab" aria-selected={reportScope === 'month'} onClick={() => setReportScope('month')}>Cả tháng</button>
+          <h2>Báo cáo ca dạy</h2>
+          <div style={{ width: 150, flex: 'none' }}>
+            <Select aria-label="Chọn tháng" value={month} onChange={(e) => setReportMonth(e.target.value)}>
+              {Array.from({ length: 12 }, (_, i) => { const d = new Date(+addDays(week, 3).slice(0, 4), +addDays(week, 3).slice(5, 7) - 1 - i, 1); const v = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; return <option key={v} value={v}>{`Tháng ${d.getMonth() + 1}/${String(d.getFullYear()).slice(2)}`}</option> })}
+            </Select>
           </div>
         </div>
         <DataTable columns={reportCols} rows={reportRows} rowKey={(r) => r.pt} emptyText="Chưa có ca dạy" itemLabel="PT" hidePager />
