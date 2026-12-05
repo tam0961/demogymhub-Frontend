@@ -211,14 +211,15 @@ function payrollRows(month: string) {
     const ptImmediate = Math.round((d.pt * ptRate * s.ptImmediateShare) / 100)
     const ptSession = p.position === 'marketing' ? 0 : Math.round(d.taught * 41_000)
     const groupPay = p.position === 'marketing' ? 0 : d.classes * s.classRate
-    const gross = p.base_salary + memberCommission + marketing + ptImmediate + ptSession + groupPay
+    const makeup = u.user_id === 'pr-trang' ? 2_150_000 : 0
+    const gross = p.base_salary + memberCommission + marketing + ptImmediate + ptSession + makeup + groupPay
     const insurance = p.has_insurance ? Math.round(((s.insuranceBase ?? p.base_salary) * s.insuranceRate) / 100) : 0
     const taxPending = false
     const tax = p.tax_mode === 'flat10' ? Math.round((gross * s.partTimeTaxRate) / 100) : p.tax_mode === 'progressive' && s.taxBrackets.length === 0 ? s.fixedTax : 0
     return {
       user_id: u.user_id, name: u.name, position: p.position, base_salary: p.base_salary,
       member_sales: d.member, member_commission: memberCommission, marketing_commission: marketing,
-      pt_sales: d.pt, pt_rate: ptRate, pt_immediate: ptImmediate, pt_session_pay: ptSession, pt_sessions_taught: d.taught,
+      pt_sales: d.pt, pt_rate: ptRate, pt_immediate: ptImmediate, pt_session_pay: ptSession, pt_session_makeup: makeup, pt_sessions_taught: d.taught,
       group_classes: d.classes, group_pay: groupPay, gross, insurance, tax, tax_pending: taxPending,
       penalty: adj.penalty, adjustment: adj.adjustment, net: gross - insurance - tax - adj.penalty + adj.adjustment, note: adj.note,
     }

@@ -950,7 +950,7 @@ table.table thead th { font-size: 14.5px; font-weight: 700; letter-spacing: 0.1p
 .card, .panel, .kpi2, .cn-box, .cn-money-item, .ptg-scroll, .ptg-rules > div, .flow-card, .bot-box, .zns-card, .match-list, .set-formula, .contract-sheet { border-color: #a3a39a; }
 .cn-box, .cn-money-item { box-shadow: 0 1px 3px rgba(20, 23, 26, 0.12), 0 1px 2px rgba(20, 23, 26, 0.08); }
 .modal-xl:has(.prof-grid), .modal.modal-wide { max-width: 1400px; }
-.prof-contracts { max-height: 172px; overflow-y: auto; }
+.prof-contracts { max-height: 290px; overflow-y: auto; }
 .prof-grid.prof-grid-3 { grid-template-columns: 340px minmax(0, 1fr) minmax(0, 1fr); }
 @media (max-width: 1100px) { .prof-grid.prof-grid-3 { grid-template-columns: 340px minmax(0, 1fr); } .prof-right { grid-column: 1 / -1; } }
 @media (max-width: 760px) { .prof-grid.prof-grid-3 { grid-template-columns: 1fr; } }

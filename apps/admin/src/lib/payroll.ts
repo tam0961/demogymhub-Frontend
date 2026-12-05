@@ -51,8 +51,8 @@ export const NUMERIC_KEYS = [
 export const currentMonth = (now = new Date()) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 
 /** Thu nhập tính từ các thành phần, dùng để kiểm tra dòng lương hiển thị. */
-export function grossOf(r: Pick<PayrollRow, 'base_salary' | 'member_commission' | 'marketing_commission' | 'pt_immediate' | 'pt_session_pay' | 'group_pay'>): number {
-  return r.base_salary + r.member_commission + r.marketing_commission + r.pt_immediate + r.pt_session_pay + r.group_pay
+export function grossOf(r: Pick<PayrollRow, 'base_salary' | 'member_commission' | 'marketing_commission' | 'pt_immediate' | 'pt_session_pay' | 'group_pay'> & { pt_session_makeup?: number }): number {
+  return r.base_salary + r.member_commission + r.marketing_commission + r.pt_immediate + r.pt_session_pay + (r.pt_session_makeup ?? 0) + r.group_pay
 }
 
 export function netOf(r: Pick<PayrollRow, 'gross' | 'insurance' | 'tax' | 'penalty' | 'adjustment'>): number {

@@ -227,6 +227,7 @@ export interface GroupClass {
   end_at: string
   capacity: number
   registered: number
+  locked?: boolean
   status: 'scheduled' | 'completed' | 'cancelled'
   completed_at: string | null
 }
@@ -353,6 +354,7 @@ export interface PayrollRow {
   pt_rate: number
   pt_immediate: number
   pt_session_pay: number
+  pt_session_makeup?: number
   pt_sessions_taught: number
   group_classes: number
   group_pay: number

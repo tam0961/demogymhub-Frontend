@@ -422,11 +422,12 @@ function ClassDetailModal({ cls, regs, trainers, act, onClose }: { cls: GroupCla
               {trainers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </Select>
           )}
+          {can('pt_sessions.create') && <Button variant={cls.locked ? 'primary' : 'secondary'} onClick={() => act(`/pt/classes/${cls.id}/lock`, cls.locked ? 'Đã mở lớp, khách đăng ký lại được' : 'Đã khóa lớp, khách không đăng ký được', { locked: !cls.locked })}>{cls.locked ? 'Mở lớp' : 'Khóa lớp'}</Button>}
           {can('pt_sessions.complete') && <Button variant="primary" disabled={notToday || !cls.trainer} title={!cls.trainer ? 'Gán PT cho lớp trước khi hoàn thành' : notToday ? 'Chỉ hoàn thành được buổi dạy trong ngày hôm đó' : undefined} onClick={() => act(`/pt/classes/${cls.id}/complete`, 'Đã xác nhận dạy xong lớp')}>Hoàn thành buổi</Button>}
         </>
       ) : undefined}
     >
-      <div style={{ marginBottom: 12 }}><Chip tone={cls.status === 'completed' ? 'ok' : cls.status === 'cancelled' ? 'bad' : 'warn'}>{cls.status === 'completed' ? 'Lớp đã hoàn thành' : cls.status === 'cancelled' ? 'Lớp đã hủy' : 'Lớp chưa hoàn thành'}</Chip></div>
+      <div style={{ marginBottom: 12 }}><Chip tone={cls.status === 'completed' ? 'ok' : cls.status === 'cancelled' ? 'bad' : 'warn'}>{cls.status === 'completed' ? 'Lớp đã hoàn thành' : cls.status === 'cancelled' ? 'Lớp đã hủy' : 'Lớp chưa hoàn thành'}</Chip>{cls.locked && cls.status === 'scheduled' && <> <Chip tone="bad">Đã khóa đăng ký</Chip></>}</div>
       <div className="table-wrap">
         <table className="table">
           <thead><tr>{cols.map((c) => <th key={c.key} className={c.numeric ? 'num' : ''}>{c.header}</th>)}</tr></thead>

@@ -8,7 +8,7 @@ import { useBranch } from '../context/BranchContext'
 import { ConfirmDialog } from '../components/Dialogs'
 import { Modal } from '../components/Modal'
 import { useToast } from '../components/Toast'
-import { Button, Chip, DataTable, Field, Input, Kpi, KpiRow, MoneyInput, PageHeader, Panel, Segmented, Select, Textarea, type Column } from '../components/ui'
+import { Button, Chip, DataTable, Field, Input, Kpi, KpiRow, MoneyInput, PageHeader, Panel, Segmented, Select, type Column } from '../components/ui'
 import { PayrollSheetSettings, PayrollSheetsSection } from './PayrollSheets'
 import { PtStatsSection } from './PtStats'
 import type { PayrollPosition, PayrollPreview, PayrollProfile, PayrollRow, PayrollSettings, PayrollStaff, PayrollTier } from '../types'
@@ -92,15 +92,13 @@ function SheetTab({ canManage }: { canManage: boolean }) {
     { key: 'name', header: 'Nhân viên', sortValue: (r) => r.name, render: (r) => <><span className="cell-main">{r.name}</span><div className="cell-sub">{POSITION_LABEL[r.position]}</div></> },
     { key: 'base', header: 'Lương cơ bản', numeric: true, sortValue: (r) => r.base_salary, render: money('base_salary') },
     { key: 'mem', header: 'HH member', numeric: true, sortValue: (r) => r.member_commission, render: money('member_commission') },
-    { key: 'mkt', header: 'HH doanh số member', numeric: true, sortValue: (r) => r.marketing_commission, render: money('marketing_commission') },
-    { key: 'pti', header: 'HH gói PT (nhận liền)', numeric: true, sortValue: (r) => r.pt_immediate, render: money('pt_immediate') },
-    { key: 'pts', header: 'HH dạy PT 1-1', numeric: true, sortValue: (r) => r.pt_session_pay, render: (r) => (r.pt_session_pay ? <>{fmtMoney(r.pt_session_pay)}<div className="cell-sub">{r.pt_sessions_taught} buổi</div></> : '-') },
+    { key: 'mkt', header: 'HH mkt', numeric: true, sortValue: (r) => r.marketing_commission, render: money('marketing_commission') },
+    { key: 'pti', header: 'HH gói PT', numeric: true, sortValue: (r) => r.pt_immediate, render: money('pt_immediate') },
+    { key: 'pts', header: 'HH dạy PT 1-1', numeric: true, sortValue: (r) => r.pt_session_pay, render: (r) => (r.pt_session_pay ? <>{fmtMoney(r.pt_session_pay)}<div className="cell-sub">{r.pt_sessions_taught} buổi{r.pt_session_makeup ? ` + bù ${fmtMoney(r.pt_session_makeup)}` : ''}</div></> : '-') },
     { key: 'grp', header: 'HH lớp nhóm', numeric: true, sortValue: (r) => r.group_pay, render: (r) => (r.group_pay ? <>{fmtMoney(r.group_pay)}<div className="cell-sub">{r.group_classes} lớp</div></> : '-') },
     { key: 'gross', header: 'Tổng thu nhập', numeric: true, sortValue: (r) => r.gross, render: (r) => <b>{fmtMoney(r.gross)}</b> },
     { key: 'ins', header: 'Bảo hiểm', numeric: true, sortValue: (r) => r.insurance, render: money('insurance') },
     { key: 'tax', header: 'Thuế TNCN', numeric: true, sortValue: (r) => r.tax, render: (r) => (r.tax ? fmtMoney(r.tax) : r.tax_pending ? <span className="text-warn">chờ</span> : '-') },
-    { key: 'pen', header: 'Phạt', numeric: true, sortValue: (r) => r.penalty, render: (r) => (r.penalty ? <span className="text-bad">{fmtMoney(r.penalty)}</span> : '-') },
-    { key: 'adj', header: 'Điều chỉnh', numeric: true, sortValue: (r) => r.adjustment, render: money('adjustment') },
     { key: 'net', header: 'Thực nhận', numeric: true, sortValue: (r) => r.net, render: (r) => <b>{fmtMoney(r.net)}</b> },
   ]
 
@@ -168,11 +166,11 @@ function SheetTab({ canManage }: { canManage: boolean }) {
 
       <PtStatsSection month={month} branchId={branchId} />
 
-      {detail && <DetailModal row={detail} month={month} locked={closed} canManage={canManage} onClose={() => setDetail(null)} onSaved={async () => { setDetail(null); await load() }} />}
+      {detail && <DetailModal row={detail} month={month} onClose={() => setDetail(null)} />}
       {closing && (
         <ConfirmDialog
           title={closing === 'close' ? 'Chốt lương' : 'Mở lại bảng lương'}
-          message={closing === 'close' ? `Chốt lương tháng ${month}? Sau khi chốt, số liệu được giữ nguyên dù bảng tỷ lệ đổi và không sửa được phạt hay điều chỉnh.` : `Mở lại lương tháng ${month}? Số liệu sẽ tính lại theo cài đặt hiện tại.`}
+          message={closing === 'close' ? `Chốt lương tháng ${month}? Sau khi chốt, số liệu được giữ nguyên dù bảng tỷ lệ đổi.` : `Mở lại lương tháng ${month}? Số liệu sẽ tính lại theo cài đặt hiện tại.`}
           confirmLabel={closing === 'close' ? 'Chốt lương' : 'Mở lại'}
           busy={busy}
           onConfirm={changeStatus}
@@ -183,29 +181,7 @@ function SheetTab({ canManage }: { canManage: boolean }) {
   )
 }
 
-function DetailModal({ row, month, locked, canManage, onClose, onSaved }: { row: PayrollRow; month: string; locked: boolean; canManage: boolean; onClose: () => void; onSaved: () => void }) {
-  const toast = useToast()
-  const [penalty, setPenalty] = useState(String(row.penalty || ''))
-  const [adjustment, setAdjustment] = useState(String(row.adjustment || ''))
-  const [note, setNote] = useState(row.note ?? '')
-  const [err, setErr] = useState('')
-  const [busy, setBusy] = useState(false)
-  const editable = canManage && !locked
-
-  const save = async () => {
-    setBusy(true)
-    setErr('')
-    try {
-      await api.put('/payroll/adjustments', { user_id: row.user_id, month, penalty: Number(penalty.replace(/\D/g, '')) || 0, adjustment: Math.round(parseNum(adjustment)), note: note.trim() })
-      toast('Đã lưu phạt và điều chỉnh')
-      onSaved()
-    } catch (e) {
-      setErr(apiError(e).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
+function DetailModal({ row, month, onClose }: { row: PayrollRow; month: string; onClose: () => void }) {
   const line = (label: string, value: string, sub?: string) => (
     <>
       <dt>{label}</dt>
@@ -217,38 +193,24 @@ function DetailModal({ row, month, locked, canManage, onClose, onSaved }: { row:
     <Modal
       title={`${row.name} - lương tháng ${month}`}
       onClose={onClose}
-      footer={editable ? <><Button onClick={onClose}>Đóng</Button><Button variant="primary" onClick={save} disabled={busy}>{busy ? 'Đang lưu...' : 'Lưu'}</Button></> : <Button onClick={onClose}>Đóng</Button>}
+      footer={<Button onClick={onClose}>Đóng</Button>}
     >
       <p className="cell-sub">{POSITION_LABEL[row.position]}</p>
       <dl className="kv">
         {line('Lương cơ bản', fmtMoney(row.base_salary))}
         {line('Doanh số member (thực thu)', fmtMoney(row.member_sales))}
         {line('HH bán gói member', fmtMoney(row.member_commission))}
-        {row.marketing_commission ? line('HH doanh số member (Marketing)', fmtMoney(row.marketing_commission)) : null}
+        {row.marketing_commission ? line('HH mkt', fmtMoney(row.marketing_commission)) : null}
         {line('Doanh số gói PT (thực thu)', fmtMoney(row.pt_sales), row.pt_rate ? `Bậc áp dụng ${pct(row.pt_rate)}` : undefined)}
-        {line('HH gói PT nhận liền', fmtMoney(row.pt_immediate))}
+        {line('HH gói PT', fmtMoney(row.pt_immediate))}
         {line('HH dạy PT 1-1', fmtMoney(row.pt_session_pay), `${row.pt_sessions_taught} buổi đã dạy`)}
+        {row.pt_session_makeup ? line('Phần bù HH dạy', fmtMoney(row.pt_session_makeup), 'Khách đóng thêm, bù chênh lệch các buổi đã dạy') : null}
         {line('HH lớp nhóm', fmtMoney(row.group_pay), `${row.group_classes} lớp`)}
         {line('Tổng thu nhập', fmtMoney(row.gross))}
         {line('Bảo hiểm', fmtMoney(row.insurance))}
         {line('Thuế TNCN', row.tax_pending && !row.tax ? 'Chờ biểu thuế' : fmtMoney(row.tax))}
-        {line('Phạt', fmtMoney(row.penalty))}
-        {line('Điều chỉnh', fmtMoney(row.adjustment))}
         {line('Thực nhận', fmtMoney(row.net))}
       </dl>
-      {err && <div className="form-error" role="alert">{err}</div>}
-      <div className="form-grid" style={{ marginTop: 12 }}>
-        <Field label="Phạt đi trễ, vi phạm" htmlFor="pd-pen">
-          <MoneyInput id="pd-pen" disabled={!editable} value={penalty} onValueChange={setPenalty} placeholder="0 ₫" />
-        </Field>
-        <Field label="Điều chỉnh (cộng hoặc trừ)" htmlFor="pd-adj" hint="Số âm để trừ">
-          <Input id="pd-adj" disabled={!editable} inputMode="numeric" value={adjustment} onChange={(e) => setAdjustment(e.target.value)} placeholder="0" />
-        </Field>
-        <Field label="Ghi chú" htmlFor="pd-note" full>
-          <Textarea id="pd-note" rows={2} disabled={!editable} value={note} onChange={(e) => setNote(e.target.value)} />
-        </Field>
-      </div>
-      {locked && <p className="hint-muted">Tháng đã chốt, mở lại bảng lương để sửa.</p>}
     </Modal>
   )
 }
@@ -422,8 +384,8 @@ function SettingsTab({ canManage }: { canManage: boolean }) {
               <div className="pd-title">Hoa hồng gồm</div>
               <ul>
                 <li><b>Sale Member</b> <span>mọi nhân viên</span></li>
-                <li><b>Sale PT</b> <span>nhận liền {Math.round(settings.ptImmediateShare * 100)}%, dạy 1-1 {Math.round(settings.ptSessionShare * 100)}%</span></li>
-                <li><b>Doanh số Member</b> <span>Marketing</span></li>
+                <li><b>Sale PT</b> <span>gói PT {Math.round(settings.ptImmediateShare * 100)}%, dạy 1-1 {Math.round(settings.ptSessionShare * 100)}%</span></li>
+                <li><b>HH mkt</b> <span>Marketing</span></li>
                 <li><b>Lớp nhóm</b> <span>PT</span></li>
               </ul>
             </div>
@@ -432,7 +394,6 @@ function SettingsTab({ canManage }: { canManage: boolean }) {
               <ul>
                 <li><b>Bảo hiểm {String(settings.insuranceRate).replace('.', ',')}%</b> <span>PT Fulltime, Marketing</span></li>
                 <li><b>Thuế TNCN {String(settings.partTimeTaxRate).replace('.', ',')}%</b> <span>PT Parttime</span></li>
-                <li><b>Phạt</b> <span>đi trễ, vi phạm</span></li>
               </ul>
             </div>
           </div>
