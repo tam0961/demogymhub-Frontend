@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { fmtDate } from '../lib/format'
@@ -17,27 +17,40 @@ const SERIES: { key: TrendKey; label: string; unit: string; color: string }[] = 
 
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false })
 
-const W = 1000
-const H = 300
-const PAD = 40
-
 function InbodyChart({ records }: { records: InbodyRecord[] }) {
-  const lines = trendLines(records, W, H - 30, PAD)
+  const box = useRef<HTMLDivElement>(null)
+  const [cw, setCw] = useState(0)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setCw(el.clientWidth))
+    ro.observe(el)
+    setCw(el.clientWidth)
+    return () => ro.disconnect()
+  }, [])
+  const narrow = cw > 0 && cw < 600
+  const W = narrow ? Math.max(cw, 240) : 1000
+  const H = narrow ? 270 : 300
+  const PAD = narrow ? 26 : 40
+  const VAL = narrow ? 15 : 12
+  const BOT = narrow ? 58 : 30
+  const DATE = narrow ? 12 : 12
+  const lines = trendLines(records, W, H - BOT, PAD)
   const dates = lines[0].points
-  const step = Math.max(1, Math.ceil(dates.length / 8))
+  const step = Math.max(1, Math.ceil(dates.length / (narrow ? 4 : 8)))
   const labelY = lines.map(() => [] as number[])
   dates.forEach((_, i) => {
     const order = lines.map((l, li) => ({ li, y: l.points[i].y })).sort((p, q) => p.y - q.y || p.li - q.li)
     let prev = 0
     order.forEach((o, k) => {
-      const y = k === 0 ? o.y - 9 : Math.max(o.y + 17, prev + 15)
+      const y = k === 0 ? o.y - VAL * 0.75 : Math.max(o.y + VAL * 1.4, prev + VAL * 1.25)
       labelY[o.li][i] = y
       prev = y
     })
   })
   return (
-    <div className="inbody-chart">
-      <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', marginBottom: 6 }}>
+    <div className="inbody-chart" ref={box}>
+      <div style={{ display: 'flex', gap: narrow ? 12 : 20, flexWrap: 'wrap', marginBottom: 6, fontSize: narrow ? 12 : undefined }}>
         {SERIES.map((s) => {
           const c = changeText(records, s.key)
           return (
@@ -50,7 +63,7 @@ function InbodyChart({ records }: { records: InbodyRecord[] }) {
         })}
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Biểu đồ cân nặng, mỡ cơ thể và khối lượng cơ" style={{ width: '100%', height: 'auto' }}>
-        <line x1={PAD} x2={W - PAD} y1={H - 30} y2={H - 30} stroke="var(--line)" />
+        <line x1={PAD} x2={W - PAD} y1={H - BOT} y2={H - BOT} stroke="var(--line)" />
         {lines.map((l, li) => {
           const s = SERIES.find((x) => x.key === l.key)!
           return (
@@ -59,14 +72,14 @@ function InbodyChart({ records }: { records: InbodyRecord[] }) {
               {l.points.map((p, i) => (
                 <g key={p.date + i}>
                   <circle cx={p.x} cy={p.y} r={4} fill={s.color}><title>{`${s.label} ${p.value} ${s.unit}, ${fmtDate(p.date)}${p.at ? ' ' + hhmm(p.at) : ''}`}</title></circle>
-                  <text x={p.x} y={labelY[li][i]} textAnchor="middle" fontSize={12} fontWeight={600} fill={s.color === 'var(--c1)' ? 'var(--brand-deep)' : s.color}>{p.value}</text>
+                  <text x={p.x} y={labelY[li][i]} textAnchor="middle" fontSize={VAL} fontWeight={700} fill={s.color === 'var(--c1)' ? 'var(--brand-deep)' : s.color}>{p.value}</text>
                 </g>
               ))}
             </g>
           )
         })}
         {dates.map((p, i) => (i % step === 0 || i === dates.length - 1) && (
-          <text key={p.date + i} x={p.x} y={H - 8} textAnchor="middle" fontSize={12} fill="var(--muted)">{fmtDate(p.date).slice(0, 5)}{p.at ? ` ${hhmm(p.at)}` : ''}</text>
+          <text key={p.date + i} x={p.x} y={H - 8} textAnchor="middle" fontSize={DATE} fill="var(--muted)">{fmtDate(p.date).slice(0, 5)}{p.at ? ` ${hhmm(p.at)}` : ''}</text>
         ))}
       </svg>
     </div>
