@@ -1090,6 +1090,36 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     return ok(rows)
   }
   if (url === '/pt/trainers' && method === 'get') return ok(ptTrainers)
+  const ptc = url.match(/^\/pt-app\/clients\/([^/]+)\/(inbody|meal-plans)(?:\/([^/]+))?$/)
+  if (ptc) {
+    const [, cid, kind, sub] = ptc
+    if (!['pm1', 'pm2', 'pm3'].includes(cid)) fail(config, 404, 'NOT_FOUND', 'Không tìm thấy')
+    if (!inbodyRows.some((r) => r.member_id === cid)) {
+      const mk = (d: string, w: number, bf: number, mu: number): InbodyRecord => ({ id: nid('ib'), member_id: cid, measured_on: d, weight: w, height: 172, body_fat: bf, muscle: mu, source: 'manual', note: null, created_by: me.id, created_by_name: me.name, created_at: d + 'T08:00:00.000Z' })
+      inbodyRows.push(mk('2026-11-05', 78.5, 24.2, 32.1), mk('2026-11-26', 76.8, 22.9, 32.8))
+    }
+    if (kind === 'inbody' && method === 'get') {
+      const rows = inbodyRows.filter((r) => r.member_id === cid).sort((x, y) => y.measured_on.localeCompare(x.measured_on))
+      return ok(rows)
+    }
+    if (kind === 'meal-plans' && method === 'get') {
+      return ok(mealPlans.filter((x) => x.member_id === cid).sort((x, y) => y.created_at.localeCompare(x.created_at)), { meta: { prefill: { gender: 'male', age: 30 } } })
+    }
+    if (kind === 'meal-plans' && method === 'post') {
+      if (!body?.inputs || !body?.result || !body?.inbody_id) fail(config, 400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ')
+      if (mealPlans.some((x) => x.inbody_id === body.inbody_id)) fail(config, 409, 'PLAN_EXISTS', 'Lần đo này đã có meal plan')
+      const r = { id: nid('mp'), member_id: cid, inbody_id: body.inbody_id, inputs: body.inputs, result: body.result, created_by_name: me.name, created_at: iso() }
+      mealPlans.push(r)
+      return ok({ id: r.id })
+    }
+    if (kind === 'meal-plans' && sub && method === 'put') {
+      const x = mealPlans.find((y) => y.id === sub && y.member_id === cid)
+      if (!x) fail(config, 404, 'NOT_FOUND', 'Không tìm thấy')
+      x!.inputs = body.inputs
+      x!.result = body.result
+      return ok({ id: x!.id })
+    }
+  }
   if (url.startsWith('/pt-app/') && method === 'get') {
     const d0 = new Date(); d0.setHours(0, 0, 0, 0)
     const at = (off: number, h: number, m = 0) => { const x = new Date(d0.getTime() + off * DAY); x.setHours(h, m, 0, 0); return x.toISOString() }
