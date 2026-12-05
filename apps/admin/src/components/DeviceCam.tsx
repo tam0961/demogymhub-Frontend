@@ -62,7 +62,7 @@ export function DeviceCam({ onPhoto }: Props) {
             if (cv.width !== fr.displayWidth || cv.height !== fr.displayHeight) { cv.width = fr.displayWidth; cv.height = fr.displayHeight }
             cv.getContext('2d')?.drawImage(fr, 0, 0)
             setLive((was) => {
-              if (!was) { setConnecting(false); setTone('ok'); setMsg('Đang xem trực tiếp. Mời khách nhìn thẳng vào máy rồi bấm Chụp từ camera.') }
+              if (!was) { setConnecting(false); setTone('ok'); setMsg('Đang xem trực tiếp. Mời khách nhìn thẳng vào máy rồi bấm Chụp ảnh.') }
               return true
             })
           }
@@ -153,8 +153,8 @@ export function DeviceCam({ onPhoto }: Props) {
       </div>
       <div className={`hint-muted${tone === 'bad' ? ' text-bad' : ''}`} role="status">{msg}</div>
       <div className="face-actions">
-        <Button onClick={connect}>{opened ? 'Ngắt camera' : 'Kết nối camera máy chấm công'}</Button>
-        <Button variant="primary" onClick={snap} disabled={!live}>Chụp từ camera</Button>
+        <Button onClick={connect}>{opened ? 'Ngắt camera' : 'Kết nối camera'}</Button>
+        <Button variant="primary" onClick={snap} disabled={!live}>Chụp ảnh</Button>
       </div>
     </div>
   )

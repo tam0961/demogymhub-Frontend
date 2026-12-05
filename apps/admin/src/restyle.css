@@ -302,6 +302,11 @@
 .face-row { display: flex; flex-direction: column; gap: 6px; }
 .face-label { font-size: 13px; font-weight: 600; color: var(--muted); }
 .face-line { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cn-box .face-line { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 14px; align-items: end; }
+.face-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.face-btn { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.face-btn .btn, .face-btn button { flex: 1; min-width: 0; }
+@media (max-width: 640px) { .cn-box .face-line { grid-template-columns: 1fr; } }
 .face-email { flex: 1 1 240px; min-width: 220px; display: flex; flex-direction: column; gap: 4px; }
 .face-check { min-height: 28px; }
 .face-grid { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; }

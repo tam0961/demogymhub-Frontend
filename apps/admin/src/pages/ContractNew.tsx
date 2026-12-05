@@ -158,7 +158,8 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
   const saleOk = !!saleId || sales.length === 0
   const collectorOk = qt.paid <= 0 || !!collectorId || sales.length === 0
   const ptOk = !needsPt || !!ptId || pts.length === 0
-  const emailReqOk = isGroup ? emailOk : !email.trim() || emailOk
+  const emailReq = isGroup || needsPt
+  const emailReqOk = emailReq ? emailOk : !email.trim() || emailOk
   const missingCount = [nameOk, phoneOk, pkgOk, startOk, saleOk, collectorOk, ptOk, emailReqOk, genderOk, dobOk].filter((x) => !x).length
   const canNext = missingCount === 0 && !promoErr
   const goNext = () => {
@@ -391,21 +392,21 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
               <Field label="Giới tính" htmlFor="cn-gender" required={needsPt} error={showErr && !genderOk ? 'Gói PT cần giới tính khách' : undefined}>
                 <Segmented<string> fill ariaLabel="Giới tính" disabled={existing && !!member?.gender} value={memberGender} options={[{ value: 'male', label: 'Nam' }, { value: 'female', label: 'Nữ' }]} onChange={(v) => setGender((v === gender ? '' : v) as Gender | '')} />
               </Field>
-              {needsPt && (
-                <Field label="Ngày sinh" htmlFor="cn-dob" required hint="Cần cho bảng thực đơn dinh dưỡng của PT" error={showErr && !dobOk ? 'Gói PT cần ngày sinh khách' : undefined}>
-                  <Input id="cn-dob" type="date" max={todayISO()} invalid={showErr && !dobOk} readOnly={existing && !!member?.dob} value={memberDob} onChange={(e) => setDob(e.target.value)} />
-                </Field>
-              )}
               <div className="full face-row">
-                <div className="face-label">Ảnh và khuôn mặt</div>
                 <div className="face-line">
-                  {photoThumb}
-                  <Button onClick={() => setFaceOpen(true)} disabled={existing && (!member || !can('members.update'))}>Chụp ảnh, đăng ký khuôn mặt</Button>
-                  <span className="hint-muted">{faceNote}</span>
-                  <div className="face-email">
-                    <Input id="cn-email" type="email" aria-label="Email hội viên" placeholder={isGroup ? 'Email hội viên (bắt buộc với PT nhóm) *' : 'Email hội viên'} required={isGroup} invalid={(showErr && !emailReqOk) || (!!email.trim() && !emailOk)} value={email} onChange={(e) => { setEmailTouched(true); setEmail(e.target.value) }} />
-                    {email.trim() && !emailOk && <span className="hint-muted text-bad">Email chưa đúng định dạng</span>}
+                  <div className="face-col">
+                    <div className="face-label">Ảnh và khuôn mặt <span className="hint-muted">{faceNote}</span></div>
+                    <div className="face-btn">
+                      {photoThumb}
+                      <Button onClick={() => setFaceOpen(true)} disabled={existing && (!member || !can('members.update'))}>{curFaceId ? 'Cập nhật khuôn mặt' : 'Tạo khuôn mặt'}</Button>
+                    </div>
                   </div>
+                  <Field label="Ngày sinh" htmlFor="cn-dob" required={needsPt} error={showErr && !dobOk ? 'Gói PT cần ngày sinh khách' : undefined}>
+                    <Input id="cn-dob" type="date" max={todayISO()} invalid={showErr && !dobOk} readOnly={existing && !!member?.dob} value={memberDob} onChange={(e) => setDob(e.target.value)} />
+                  </Field>
+                  <Field label="Email" htmlFor="cn-email" required={emailReq} error={email.trim() && !emailOk ? 'Email chưa đúng định dạng' : undefined}>
+                    <Input id="cn-email" type="email" placeholder="Email hội viên" required={emailReq} invalid={(showErr && !emailReqOk) || (!!email.trim() && !emailOk)} value={email} onChange={(e) => { setEmailTouched(true); setEmail(e.target.value) }} />
+                  </Field>
                 </div>
               </div>
               </div>
@@ -424,6 +425,12 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
                 <Input id="cn-end" readOnly value={pkg ? (qt.endDate ? fmtDate(qt.endDate) : 'Tính khi kích hoạt') : ''} />
               </Field>
               <div className="full cn-slot">{pkg && isPtCategory(pkg.category) && <BundleInfo pkg={pkg} runningEnd={runningEnd} />}</div>
+              <Field label="Nhân viên sale" htmlFor="cn-sale" required={sales.length > 0}>
+                <Select id="cn-sale" aria-invalid={showErr && !saleOk ? true : undefined} value={saleId} onChange={(e) => { setSaleId(e.target.value); setCollectorId(e.target.value) }}>
+                  <option value="">Chọn nhân viên sale</option>
+                  {sales.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                </Select>
+              </Field>
               <Field label="Khuyến mãi" htmlFor="cn-promo">
                 <Select id="cn-promo" value={promoType} onChange={(e) => { setPromoType(e.target.value as '' | PromoType); setPromoValue('') }}>
                   {PROMO_OPTIONS.map((o) => <option key={o.value} value={o.value} disabled={!promoAllowed(o.value, pkg?.type)}>{o.label}</option>)}
@@ -436,12 +443,6 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
                     : <Input id="cn-promo-val" inputMode="numeric" invalid={!!promoErr} placeholder="0" value={promoValue} onChange={(e) => setPromoValue(e.target.value)} />}
                 </Field>
               )}
-              <Field label="Nhân viên sale" htmlFor="cn-sale" required={sales.length > 0}>
-                <Select id="cn-sale" aria-invalid={showErr && !saleOk ? true : undefined} value={saleId} onChange={(e) => setSaleId(e.target.value)}>
-                  <option value="">Chọn nhân viên sale</option>
-                  {sales.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-                </Select>
-              </Field>
               {needsPt && (
                 <Field label="Nhân viên PT phụ trách" htmlFor="cn-pt" required={pts.length > 0}>
                   <Select id="cn-pt" aria-invalid={showErr && !ptOk ? true : undefined} value={ptId} onChange={(e) => setPtId(e.target.value)}>
