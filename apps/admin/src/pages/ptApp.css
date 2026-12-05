@@ -182,3 +182,8 @@ i.done { background: var(--brand); }
 
 .pta table.table { min-width: 0; }
 .pta .table th, .pta .table td { padding: 8px 8px; }
+
+.pta-clrow { display: flex; align-items: center; gap: 10px; }
+.pta-clrow .pta-cta { min-height: 44px; }
+.pta-clrow-r { margin-left: auto; }
+.pta-clrow .pta-grow + .pta-clrow-r { margin-left: 0; }

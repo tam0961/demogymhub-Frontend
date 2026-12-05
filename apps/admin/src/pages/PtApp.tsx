@@ -476,10 +476,10 @@ function ClientDetail({ c, d, onBack }: { c: Ctr; d: Shared; onBack: () => void 
       )}
       {tab === 'inbody' && <InbodyPanel memberId={c.member.id} name={c.member.name} inbodyPath={`/pt-app/clients/${c.member.id}/inbody`} mealBase={`/pt-app/clients/${c.member.id}/meal-plans`} canCreatePlan canEditPlan showUpdate={false} />}
       {booking && <BookForm c={c} others={d.contracts.rows} onClose={() => setBooking(false)} onDone={() => { setBooking(false); void d.month.reload() }} />}
-      {c.status === 'active' && (c.sessions_left ?? 0) > 0 && !booking && c.category !== 'pt_group' && <button type="button" className="pta-cta wide" onClick={() => setBooking(true)}>Đặt lịch buổi tập</button>}
-      <div className="pta-actions">
-        <a className="pta-cta dark" href={`https://zalo.me/${phone}`} target="_blank" rel="noreferrer"><Ico n="chat" size={18} /> Nhắn Zalo</a>
-        <a className="pta-cta" href={`tel:${c.member.phone}`}><Ico n="phone" size={18} /> Gọi điện</a>
+      <div className="pta-clrow">
+        {c.status === 'active' && (c.sessions_left ?? 0) > 0 && !booking && c.category !== 'pt_group' && <button type="button" className="pta-cta pta-grow" onClick={() => setBooking(true)}>Đặt lịch buổi tập</button>}
+        <a className="pta-app pta-clrow-r" href={`https://zalo.me/${phone}`} target="_blank" rel="noreferrer" aria-label={`Nhắn Zalo ${c.member.name}`}><ZaloLogo /></a>
+        <a className="pta-app" href={`tel:${c.member.phone}`} aria-label={`Gọi ${c.member.name}`}><img src={callLogo} alt="" width="44" height="44" /></a>
       </div>
     </Page>
   )
