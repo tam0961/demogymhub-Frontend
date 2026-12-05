@@ -1093,7 +1093,13 @@ export const mockAdapter: AxiosAdapter = async (config) => {
   if (url.startsWith('/pt-app/') && method === 'get') {
     const d0 = new Date(); d0.setHours(0, 0, 0, 0)
     const at = (off: number, h: number, m = 0) => { const x = new Date(d0.getTime() + off * DAY); x.setHours(h, m, 0, 0); return x.toISOString() }
-    const people = [{ id: 'pm1', code: 'HV0001', name: 'Trần Văn Cường', phone: '0910000000', face_id: '2612-0001' }, { id: 'pm2', code: 'HV0002', name: 'Huỳnh Thị Huy', phone: '0910913577', face_id: null }, { id: 'pm3', code: 'HV0007', name: 'Bùi Minh An', phone: '0915481462', face_id: '2611-0007' }]
+    const people = [{ id: 'pm1', code: 'HV0001', name: 'Trần Văn Cường', phone: '0910000000', face_id: '2612-0001', has_photo: true, photo_version: 1 }, { id: 'pm2', code: 'HV0002', name: 'Huỳnh Thị Huy', phone: '0910913577', face_id: null, has_photo: false, photo_version: null }, { id: 'pm3', code: 'HV0007', name: 'Bùi Minh An', phone: '0915481462', face_id: '2611-0007', has_photo: true, photo_version: 1 }]
+    const ptPhoto = url.match(/^\/pt-app\/members\/([^/]+)\/photo$/)
+    if (ptPhoto) {
+      const c = ptPhoto[1] === 'pm1' ? '#3b82f6' : '#10b981'
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="${c}"/><circle cx="100" cy="78" r="38" fill="#fff"/><ellipse cx="100" cy="175" rx="62" ry="48" fill="#fff"/></svg>`
+      return { data: new Blob([svg], { type: 'image/svg+xml' }), status: 200, statusText: 'OK', headers: { 'content-type': 'image/svg+xml' }, config }
+    }
     if (url === '/pt-app/contracts') return ok(people.map((m, i) => ({ id: `pc${i}`, code: `HD0010${i}`, status: 'active', member: m, package_name: i === 2 ? 'PT 1:2 - 10b' : 'PT 1:1 - 10b', category: i === 2 ? 'pt_1on2' : 'pt_1on1', sessions_total: 10, sessions_left: 5 + i, start_date: at(-20, 0).slice(0, 10), end_date: at(40, 0).slice(0, 10), total_amount: 5000000, paid_amount: 5000000, last_active: at(-2, 8), off_track: false })))
     if (url === '/pt-app/schedule') return ok([
       { id: 'ps1', start_at: at(0, 7), end_at: at(0, 8), status: 'scheduled', note: null, kind: 'pt_1on1', member: people[0], contract_code: 'HD00100', sessions_left: 5 },
