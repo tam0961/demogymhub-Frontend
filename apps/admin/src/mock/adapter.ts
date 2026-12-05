@@ -1102,9 +1102,9 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     }
     if (url === '/pt-app/contracts') return ok(people.map((m, i) => ({ id: `pc${i}`, code: `HD0010${i}`, status: 'active', member: m, package_name: i === 2 ? 'PT 1:2 - 10b' : 'PT 1:1 - 10b', category: i === 2 ? 'pt_1on2' : 'pt_1on1', sessions_total: 10, sessions_left: 5 + i, start_date: at(-20, 0).slice(0, 10), end_date: at(40, 0).slice(0, 10), total_amount: 5000000, paid_amount: 5000000, last_active: at(-2, 8), off_track: false })))
     if (url === '/pt-app/schedule') return ok([
-      { id: 'ps1', start_at: at(0, 7), end_at: at(0, 8), status: 'scheduled', note: null, kind: 'pt_1on1', member: people[0], contract_code: 'HD00100', sessions_left: 5 },
+      { id: 'ps1', start_at: at(0, 7), end_at: at(0, 8), status: 'scheduled', note: null, kind: 'pt_1on1', member: people[0], contract_code: 'HD00100', sessions_left: 5, package_name: 'PT 1:1 - 10b' },
       { id: 'ps2', start_at: at(0, 9, 30), end_at: at(0, 10, 30), status: 'scheduled', note: null, kind: 'pt_1on1', member: null, contract_code: null, sessions_left: null },
-      { id: 'ps3', start_at: at(0, 18), end_at: at(0, 19), status: 'scheduled', note: null, kind: 'pt_1on1', member: people[1], contract_code: 'HD00101', sessions_left: 6 },
+      { id: 'ps3', start_at: at(0, 18), end_at: at(0, 19), status: 'scheduled', note: null, kind: 'pt_1on1', member: people[1], contract_code: 'HD00101', sessions_left: 6, package_name: 'PT 1:1 - 10b' },
     ])
     if (url === '/pt-app/off') return ok([])
     if (url === '/pt-app/classes') return ok([])

@@ -16,7 +16,7 @@ type Tab = 'home' | 'schedule' | 'clients' | 'leads' | 'settings'
 type Sub = null | 'stats' | 'off'
 
 interface Person { id: string; code: string; name: string; phone: string; face_id?: string | null; has_photo?: boolean; photo_version?: number | null }
-interface Sess { id: string; start_at: string; end_at: string; status: string; note: string | null; kind: 'pt_1on1' | 'pt_1on2'; member: Person | null; contract_code: string | null; sessions_left: number | null }
+interface Sess { id: string; start_at: string; end_at: string; status: string; note: string | null; kind: 'pt_1on1' | 'pt_1on2'; member: Person | null; contract_code: string | null; sessions_left: number | null; package_name?: string | null }
 interface Cls { id: string; title: string | null; muscle_group: string | null; trainer: { id: string; name: string } | null; mine: boolean; start_at: string; end_at: string; capacity: number; status: string; registered: number; registrations: { id: string; name: string; phone: string; status: string }[] }
 interface Ctr { id: string; code: string; status: string; member: Person; package_name: string; category: string; sessions_total: number | null; sessions_left: number | null; start_date: string | null; end_date: string | null; total_amount: number; paid_amount: number; last_active: string | null; off_track: boolean }
 interface LeadRow { id: string; name: string; phone: string; source: string | null; interest: string | null; status: string; note: string | null; pt_name: string | null; call_response: string | null; created_at: string }
@@ -222,6 +222,7 @@ function SessionCard({ g, today, busy, onDone, onSaved, onAssign }: { g: Sess[];
             <div className="pta-grow">
               <div className="pta-name">{s.member?.name ?? 'Chưa gán khách'}</div>
               {s.member && <div className="pta-sub">{tel(s.member.phone)} · còn {s.sessions_left ?? '-'} buổi</div>}
+              {s.member && s.package_name && <div className="pta-sub">{s.package_name}</div>}
             </div>
             {s.status === 'scheduled' && !s.member && (
               <button type="button" className="pta-btn" onClick={() => onAssign(s)}>Gán khách</button>
