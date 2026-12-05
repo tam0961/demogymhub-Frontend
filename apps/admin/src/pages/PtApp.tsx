@@ -188,13 +188,13 @@ function NoteBox({ s, onSaved }: { s: Sess; onSaved: () => void }) {
     return (
       <div>
         {s.note && <div className="pta-sub">Ghi chú: {s.note}</div>}
-        <button type="button" className="pta-link pta-link0" onClick={() => setOpen(true)}>{s.note ? 'Sửa ghi chú' : 'Ghi chú buổi tập'}</button>
+        <button type="button" className="pta-link pta-link0" onClick={() => setOpen(true)}>{s.note ? 'Sửa ghi chú' : 'Ghi chú'}</button>
       </div>
     )
   }
   return (
     <div className="pta-edit pta-edit0">
-      <textarea className="pta-select" aria-label="Ghi chú buổi tập" rows={3} placeholder="Kết quả, mục tiêu, lưu ý cho buổi sau..." value={text} onChange={(e) => setText(e.target.value)} />
+      <textarea className="pta-select" aria-label="Ghi chú" rows={3} placeholder="Kết quả, mục tiêu, lưu ý cho buổi sau..." value={text} onChange={(e) => setText(e.target.value)} />
       <div className="pta-actions">
         <button type="button" className="pta-cta dark" onClick={() => setOpen(false)}>Đóng</button>
         <button type="button" className="pta-cta" onClick={save}>Lưu</button>
