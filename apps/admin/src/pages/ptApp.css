@@ -153,7 +153,7 @@ i.done { background: var(--brand); }
 .pta-act { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-deep); }
 .pta-act.zalo { background: #e6f0ff; color: #0068ff; }
 .pta-modal { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgba(15, 16, 18, .5); }
-.pta-sheet { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 10px; padding: 14px 14px calc(18px + env(safe-area-inset-bottom)); background: #fff; border-radius: 18px 18px 0 0; }
+.pta-sheet { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 10px; padding: 14px 14px calc(40px + env(safe-area-inset-bottom)); background: #fff; border-radius: 18px 18px 0 0; }
 .pta-sheet label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 .pta-sub .pta-name { color: var(--ink); }
 .pta-edit.pta-leadrow { display: flex; flex-direction: row; align-items: center; gap: 10px; }
