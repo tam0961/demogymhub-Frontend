@@ -15,7 +15,7 @@ import './ptApp.css'
 type Tab = 'home' | 'schedule' | 'clients' | 'leads' | 'settings'
 type Sub = null | 'stats' | 'off'
 
-interface Person { id: string; code: string; name: string; phone: string; face_id?: string | null }
+interface Person { id: string; code: string; name: string; phone: string; face_id?: string | null; has_photo?: boolean; photo_version?: number | null }
 interface Sess { id: string; start_at: string; end_at: string; status: string; note: string | null; kind: 'pt_1on1' | 'pt_1on2'; member: Person | null; contract_code: string | null; sessions_left: number | null }
 interface Cls { id: string; title: string | null; muscle_group: string | null; trainer: { id: string; name: string } | null; mine: boolean; start_at: string; end_at: string; capacity: number; status: string; registered: number; registrations: { id: string; name: string; phone: string; status: string }[] }
 interface Ctr { id: string; code: string; status: string; member: Person; package_name: string; category: string; sessions_total: number | null; sessions_left: number | null; start_date: string | null; end_date: string | null; total_amount: number; paid_amount: number; last_active: string | null; off_track: boolean }
@@ -59,6 +59,24 @@ const CONTRACT_STATUS: Record<string, { tone: Tone; label: string }> = {
 const CAT: Record<string, string> = { pt_1on1: 'PT 1:1', pt_1on2: 'PT 1:2', pt_group: 'PT nhóm' }
 
 const Pill = ({ tone, children }: { tone: Tone; children: ReactNode }) => <span className={`pta-pill pta-${tone}`}>{children}</span>
+const photoCache = new Map<string, string>()
+function MemberPhoto({ m }: { m: Person }) {
+  const key = m.has_photo ? `${m.id}:${m.photo_version ?? 0}` : ''
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (!key) return
+    const hit = photoCache.get(key)
+    if (hit) { setUrl(hit); return }
+    let alive = true
+    api.get(`/pt-app/members/${m.id}/photo`, { responseType: 'blob', params: m.photo_version ? { v: m.photo_version } : undefined })
+      .then((r) => { const u = URL.createObjectURL(r.data as Blob); photoCache.set(key, u); if (alive) setUrl(u) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [key, m.id, m.photo_version])
+  if (!url) return <Avatar name={m.name} />
+  return <img className="pta-av pta-avimg" src={url} alt="" />
+}
+
 const Avatar = ({ name }: { name: string }) => <span className={`pta-av pta-av${(name.charCodeAt(0) || 0) % 5}`} aria-hidden="true">{initials(name)}</span>
 const Empty = ({ text }: { text: string }) => <p className="pta-empty">{text}</p>
 
@@ -451,7 +469,7 @@ function ClientDetail({ c, d, onBack }: { c: Ctr; d: Shared; onBack: () => void 
   return (
     <Page title="Chi tiết khách hàng" onBack={onBack}>
       <section className="pta-profile">
-        <Avatar name={c.member.name} />
+        <MemberPhoto m={c.member} />
         <div>
           <h2>{c.member.name}</h2>
           <Pill tone={st.tone}>{st.label}</Pill>
@@ -518,7 +536,7 @@ function Clients({ d, preset }: { d: Shared; preset: Sub }) {
           const st = CONTRACT_STATUS[c.status] ?? CONTRACT_STATUS.draft
           return (
             <button key={c.id} type="button" className="pta-item" onClick={() => setOpen(c)}>
-              <Avatar name={c.member.name} />
+              <MemberPhoto m={c.member} />
               <div className="pta-grow">
                 <div className="pta-name">{c.member.name}</div>
                 <div className="pta-sub">{c.sessions_total == null ? c.package_name : `Còn ${c.sessions_left ?? 0}/${c.sessions_total} buổi`} · {CAT[c.category] ?? ''}</div>

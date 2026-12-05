@@ -75,6 +75,7 @@
 .pta-av { flex: none; width: 42px; height: 42px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
 .pta-av0 { background: #ffe9b0; color: #6b4b00; } .pta-av1 { background: #d3f2ee; color: #0b6e65; } .pta-av2 { background: #dce8fa; color: #1c4686; } .pta-av3 { background: #e6dff7; color: #4f3590; } .pta-av4 { background: #fde0e0; color: #9b1c1c; }
 .pta-profile { display: flex; align-items: center; gap: 14px; padding: 8px 4px; }
+.pta-avimg { object-fit: cover; }
 .pta-profile .pta-av { width: 64px; height: 64px; font-size: 22px; }
 .pta-profile h2 { margin: 0 0 4px; font-size: 18px; }
 
