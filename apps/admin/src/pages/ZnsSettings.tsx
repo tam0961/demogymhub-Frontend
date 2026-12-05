@@ -10,10 +10,10 @@ type EventKey = 'new_contract' | 'payment_due' | 'expiring' | 'pt_signed'
 
 interface EventDef { key: EventKey; label: string; hint: string; vars: string[]; hasDays?: boolean }
 const EVENTS: EventDef[] = [
-  { key: 'new_contract', label: 'Đăng ký gói mới', hint: 'Gửi ngay khi hợp đồng mới được kích hoạt.', vars: ['customer_name', 'contract_code', 'package_name', 'end_date', 'gym_name'] },
-  { key: 'payment_due', label: 'Nhắc thanh toán', hint: 'Gửi từ 9h cho hợp đồng còn nợ có ngày hẹn thanh toán. Số ngày là số ngày trước hạn, 0 là đúng ngày hẹn, mỗi mốc gửi một lần. Bỏ qua khách đã thanh toán đủ.', vars: ['customer_name', 'contract_code', 'package_name', 'amount_due', 'due_date', 'days_left', 'gym_name'], hasDays: true },
-  { key: 'expiring', label: 'Nhắc hết hạn', hint: 'Gửi mỗi ngày từ 9h cho hợp đồng sắp hết hạn, mỗi mốc gửi một lần. Bỏ qua khách đã gia hạn.', vars: ['customer_name', 'contract_code', 'package_name', 'end_date', 'days_left', 'gym_name'], hasDays: true },
-  { key: 'pt_signed', label: 'Khách ký xác nhận buổi PT', hint: 'Gửi ngay sau khi khách ký xác nhận buổi tập 1:1, kèm số buổi còn lại.', vars: ['customer_name', 'pt_name', 'session_time', 'sessions_left', 'gym_name'] },
+  { key: 'new_contract', label: 'Đăng ký gói mới', hint: 'Gửi ngay khi hợp đồng mới được kích hoạt.', vars: ['customer_name', 'customer_tel', 'member_code', 'contract_code', 'package_name', 'start_date', 'end_date', 'total_amount', 'paid_amount', 'gym_name'] },
+  { key: 'payment_due', label: 'Nhắc thanh toán', hint: 'Gửi từ 9h cho hợp đồng còn nợ có ngày hẹn thanh toán. Số ngày là số ngày trước hạn, 0 là đúng ngày hẹn, mỗi mốc gửi một lần. Bỏ qua khách đã thanh toán đủ.', vars: ['customer_name', 'customer_tel', 'member_code', 'contract_code', 'package_name', 'amount_due', 'due_date', 'days_left', 'gym_name'], hasDays: true },
+  { key: 'expiring', label: 'Nhắc hết hạn', hint: 'Gửi mỗi ngày từ 10h cho hợp đồng sắp hết hạn, mỗi mốc gửi một lần. Bỏ qua khách đã gia hạn.', vars: ['customer_name', 'customer_tel', 'member_code', 'contract_code', 'package_name', 'end_date', 'days_left', 'gym_name'], hasDays: true },
+  { key: 'pt_signed', label: 'Khách ký xác nhận buổi PT', hint: 'Gửi ngay sau khi khách ký xác nhận buổi tập 1:1, kèm số buổi còn lại.', vars: ['customer_name', 'customer_tel', 'member_code', 'package_name', 'pt_name', 'session_no', 'session_time', 'sessions_left', 'gym_name'] },
 ]
 const EVENT_LABEL: Record<string, string> = Object.fromEntries(EVENTS.map((e) => [e.key, e.label]))
 
@@ -28,11 +28,11 @@ interface ServerCfg {
 interface LogRow { id: string; event: string; phone: string; status: string; error: string | null; created_at: string }
 
 const VAR_LABEL: Record<string, string> = {
-  customer_name: 'Tên khách', contract_code: 'Mã hợp đồng', package_name: 'Tên gói', end_date: 'Ngày hết hạn', days_left: 'Số ngày còn lại',
+  customer_name: 'Tên khách', customer_tel: 'Số điện thoại khách', member_code: 'Mã hội viên', session_no: 'Buổi thứ', start_date: 'Ngày bắt đầu', total_amount: 'Tổng tiền hợp đồng', paid_amount: 'Đã thanh toán', contract_code: 'Mã hợp đồng', package_name: 'Tên gói', end_date: 'Ngày hết hạn', days_left: 'Số ngày còn lại',
   amount_due: 'Số tiền còn nợ', due_date: 'Hạn thanh toán', pt_name: 'Tên PT', session_time: 'Giờ buổi tập', sessions_left: 'Số buổi còn lại', gym_name: 'Tên phòng gym',
 }
 const GUESS: [RegExp, string][] = [
-  [/due|han_?thanh|deadline/i, 'due_date'], [/amount|money|price|debt|tien|cost/i, 'amount_due'], [/end|expire|het_?han/i, 'end_date'],
+  [/tel|phone|sdt|dien_?thoai/i, 'customer_tel'], [/member|customer_?code|ma_?(kh|hv)\b/i, 'member_code'], [/session_?no|buoi_?thu|nth/i, 'session_no'], [/paid|payment|da_?thanh_?toan/i, 'paid_amount'], [/total|tong_?tien|order/i, 'total_amount'], [/start|begin|bat_?dau/i, 'start_date'], [/due|han_?thanh|deadline/i, 'due_date'], [/amount|money|price|debt|tien|cost/i, 'amount_due'], [/end|expire|het_?han/i, 'end_date'],
   [/days?_?left|so_?ngay/i, 'days_left'], [/sessions?|buoi/i, 'sessions_left'], [/time|gio/i, 'session_time'], [/pt|trainer|coach/i, 'pt_name'],
   [/package|goi|service/i, 'package_name'], [/contract|code|ma_?hd/i, 'contract_code'], [/gym|brand|shop/i, 'gym_name'], [/name|ten|customer|khach/i, 'customer_name'],
 ]
