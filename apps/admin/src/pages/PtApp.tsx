@@ -222,7 +222,6 @@ function SessionCard({ g, today, busy, onDone, onSaved, onAssign }: { g: Sess[];
             <div className="pta-grow">
               <div className="pta-name">{s.member?.name ?? 'Chưa gán khách'}</div>
               {s.member && <div className="pta-sub">{tel(s.member.phone)} · còn {s.sessions_left ?? '-'} buổi</div>}
-              {s.member?.face_id && <div className="pta-sub">Face ID: {s.member.face_id}</div>}
             </div>
             {s.status === 'scheduled' && !s.member && (
               <button type="button" className="pta-btn" onClick={() => onAssign(s)}>Gán khách</button>
