@@ -4,10 +4,10 @@
 .pta input, .pta select, .pta textarea { font-size: 16px; font-family: inherit; }
 .pta button { font-family: inherit; }
 
-.pta-head { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 10px 8px; background: #f6f6f3; }
-.pta-head h1 { margin: 0; text-align: center; font-size: 18px; font-weight: 700; }
-.pta-ib { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--ink); border-radius: 12px; }
-.pta-body { padding: 4px 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.pta-head { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; padding: 2px 8px; background: #f6f6f3; }
+.pta-head h1 { margin: 0; text-align: center; font-size: 17px; font-weight: 700; }
+.pta-ib { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--ink); border-radius: 12px; }
+.pta-body { padding: 0 14px 16px; display: flex; flex-direction: column; gap: 12px; }
 
 .pta-hero { padding: 22px 18px 56px; background: linear-gradient(135deg, #0f1012 0%, #25282d 70%, #3a2f05 100%); color: #fff; }
 .pta-logo { font-size: 12px; letter-spacing: .08em; color: #d7d7d0; }
