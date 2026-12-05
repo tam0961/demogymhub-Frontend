@@ -437,7 +437,6 @@ function ClientDetail({ c, d, onBack }: { c: Ctr; d: Shared; onBack: () => void 
   const mine = d.month.rows.filter((s) => s.member?.id === c.member.id)
   const upcoming = mine.filter((s) => s.status === 'scheduled' && new Date(s.end_at).getTime() >= Date.now())
   const history = mine.filter((s) => s.status === 'completed').reverse()
-  const phone = c.member.phone.replace(/\D/g, '')
   return (
     <Page title="Chi tiết khách hàng" onBack={onBack}>
       <section className="pta-profile">
@@ -476,11 +475,6 @@ function ClientDetail({ c, d, onBack }: { c: Ctr; d: Shared; onBack: () => void 
       )}
       {tab === 'inbody' && <InbodyPanel memberId={c.member.id} name={c.member.name} inbodyPath={`/pt-app/clients/${c.member.id}/inbody`} mealBase={`/pt-app/clients/${c.member.id}/meal-plans`} canCreatePlan canEditPlan showUpdate={false} />}
       {booking && <BookForm c={c} others={d.contracts.rows} onClose={() => setBooking(false)} onDone={() => { setBooking(false); void d.month.reload() }} />}
-      <div className="pta-clrow">
-        {c.status === 'active' && (c.sessions_left ?? 0) > 0 && !booking && c.category !== 'pt_group' && <button type="button" className="pta-cta pta-grow" onClick={() => setBooking(true)}>Đặt lịch buổi tập</button>}
-        <a className="pta-app pta-clrow-r" href={`https://zalo.me/${phone}`} target="_blank" rel="noreferrer" aria-label={`Nhắn Zalo ${c.member.name}`}><ZaloLogo /></a>
-        <a className="pta-app" href={`tel:${c.member.phone}`} aria-label={`Gọi ${c.member.name}`}><img src={callLogo} alt="" width="44" height="44" /></a>
-      </div>
     </Page>
   )
 }
