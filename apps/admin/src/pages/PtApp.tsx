@@ -209,10 +209,10 @@ function SessionCard({ g, today, busy, onDone, onSaved, onAssign }: { g: Sess[];
   const canDone = dayOf(f.start_at) <= today
   return (
     <article className="pta-sess">
-      <div className="pta-time">{fmtTime(f.start_at)}</div>
       <div className="pta-box">
         <div className="pta-boxhead">
-          <b>{f.kind === 'pt_1on2' ? 'PT 1:2' : 'PT 1:1'}</b>
+          <span className="pta-time">{fmtTime(f.start_at)}</span>
+          <b className="pta-grow">{f.kind === 'pt_1on2' ? 'PT 1:2' : 'PT 1:1'}</b>
           <Pill tone={st.tone}>{st.label}</Pill>
         </div>
         {g.map((s) => (

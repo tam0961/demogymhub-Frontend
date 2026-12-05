@@ -66,8 +66,8 @@
 .pta-strip button.on small, .pta-strip button.on b { color: var(--brand-ink); }
 .pta-strip i { position: absolute; top: -6px; right: -3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 10px; font-style: normal; display: inline-flex; align-items: center; justify-content: center; }
 
-.pta-sess { display: grid; grid-template-columns: 86px 1fr; gap: 10px; align-items: start; }
-.pta-time { padding-top: 12px; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+.pta-sess { display: block; }
+.pta-time { padding: 2px 8px; border-radius: 8px; background: var(--brand-soft); font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
 .pta-box { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .pta-boxhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pta-who { display: flex; align-items: center; gap: 10px; }
