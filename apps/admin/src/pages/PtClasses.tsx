@@ -116,7 +116,7 @@ export default function PtClasses() {
   const month = reportMonth || addDays(week, 3).slice(0, 7)
   const [monthData, setMonthData] = useState<{ classes: GroupClass[]; regs: GroupReg[] }>({ classes: [], regs: [] })
   const [detailId, setDetailId] = useState<string | null>(null)
-  const [showEmpty, setShowEmpty] = useState(false)
+  const [showEmpty, setShowEmpty] = useState(true)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -239,7 +239,7 @@ export default function PtClasses() {
           </div>
         )}
       </div>
-      <p className="gcal-note">Chỉ hiện các lớp đã có người đăng ký ("Hiện lớp trống" để xem cả lớp chưa ai đặt). Xanh là còn chỗ, vàng gần đầy, đỏ đã đầy. Bấm vào một ca để xem danh sách học viên, điểm danh, hủy đăng ký và các thao tác của lớp.</p>
+      <p className="gcal-note">Hiện cả lớp chưa ai đặt (tắt "Hiện lớp trống" để chỉ xem lớp đã có người đăng ký). Xanh là còn chỗ, vàng gần đầy, đỏ đã đầy. Bấm vào một ca để xem danh sách học viên, điểm danh, hủy đăng ký và các thao tác của lớp.</p>
 
       <KpiRow>
         <Kpi value={`${bookedSlots} / ${totalSlots}`} label="Ca có người đăng ký" />
