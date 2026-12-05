@@ -46,6 +46,7 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [gender, setGender] = useState<Gender | ''>('')
+  const [dob, setDob] = useState('')
   const [branch] = useState(branchId ?? branches[0]?.id ?? '')
   const [q, setQ] = useState('')
   const [results, setResults] = useState<Member[]>([])
@@ -148,13 +149,17 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
   const nextPayDate = nextPay || addDays(todayISO(), 25)
   const nameOk = existing ? !!member : name.trim().length > 1
   const phoneOk = existing ? true : phone.trim().length >= 8
+  const memberGender = existing ? member?.gender || gender : gender
+  const memberDob = existing ? member?.dob?.slice(0, 10) || dob : dob
+  const genderOk = !needsPt || !!memberGender
+  const dobOk = !needsPt || (!!memberDob && memberDob <= todayISO())
   const pkgOk = !!pkg
   const startOk = !!start
   const saleOk = !!saleId || sales.length === 0
   const collectorOk = qt.paid <= 0 || !!collectorId || sales.length === 0
   const ptOk = !needsPt || !!ptId || pts.length === 0
   const emailReqOk = isGroup ? emailOk : !email.trim() || emailOk
-  const missingCount = [nameOk, phoneOk, pkgOk, startOk, saleOk, collectorOk, ptOk, emailReqOk].filter((x) => !x).length
+  const missingCount = [nameOk, phoneOk, pkgOk, startOk, saleOk, collectorOk, ptOk, emailReqOk, genderOk, dobOk].filter((x) => !x).length
   const canNext = missingCount === 0 && !promoErr
   const goNext = () => {
     if (!canNext) {
@@ -212,10 +217,22 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
           return
         }
       }
+      if (existing && member && needsPt) {
+        const fix = { ...(!member.dob && dob ? { dob } : {}), ...(!member.gender && gender ? { gender } : {}) }
+        if (Object.keys(fix).length) {
+          try {
+            await api.patch(`/members/${member.id}`, fix)
+          } catch (e) {
+            setErr(`Không lưu được ngày sinh, giới tính: ${apiError(e).message}`)
+            setBusy(false)
+            return
+          }
+        }
+      }
       const out = await runCreateContract(
         (url, body) => api.post(url, body),
         {
-          member: existing && member ? { id: member.id } : { name, phone, gender, branch_id: branch },
+          member: existing && member ? { id: member.id } : { name, phone, gender, dob: dob || undefined, branch_id: branch },
           email: !existing && groupEmail ? groupEmail : null,
           package_id: pkg.id,
           promo,
@@ -371,9 +388,14 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
                 )}
               </Field>
               <Field label="Số điện thoại" htmlFor="cn-phone" required={!existing}><Input id="cn-phone" invalid={showErr && !phoneOk} type="tel" inputMode="tel" placeholder="0903123456" readOnly={existing} value={existing ? member?.phone ?? '' : phone} onChange={(e) => setPhone(e.target.value)} /></Field>
-              <Field label="Giới tính" htmlFor="cn-gender">
-                <Segmented<string> fill ariaLabel="Giới tính" disabled={existing} value={existing ? member?.gender ?? '' : gender} options={[{ value: 'male', label: 'Nam' }, { value: 'female', label: 'Nữ' }]} onChange={(v) => setGender((v === gender ? '' : v) as Gender | '')} />
+              <Field label="Giới tính" htmlFor="cn-gender" required={needsPt} error={showErr && !genderOk ? 'Gói PT cần giới tính khách' : undefined}>
+                <Segmented<string> fill ariaLabel="Giới tính" disabled={existing && !!member?.gender} value={memberGender} options={[{ value: 'male', label: 'Nam' }, { value: 'female', label: 'Nữ' }]} onChange={(v) => setGender((v === gender ? '' : v) as Gender | '')} />
               </Field>
+              {needsPt && (
+                <Field label="Ngày sinh" htmlFor="cn-dob" required hint="Cần cho bảng thực đơn dinh dưỡng của PT" error={showErr && !dobOk ? 'Gói PT cần ngày sinh khách' : undefined}>
+                  <Input id="cn-dob" type="date" max={todayISO()} invalid={showErr && !dobOk} readOnly={existing && !!member?.dob} value={memberDob} onChange={(e) => setDob(e.target.value)} />
+                </Field>
+              )}
               <div className="full face-row">
                 <div className="face-label">Ảnh và khuôn mặt</div>
                 <div className="face-line">

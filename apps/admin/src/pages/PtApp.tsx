@@ -9,6 +9,7 @@ import { disablePush, enablePush, isSubscribed, pushSupported } from '../lib/pus
 import { PHAN_HOI, noteText, withNote } from '../lib/leads'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
+import { InbodyPanel } from '../components/InbodyPanel'
 import './ptApp.css'
 
 type Tab = 'home' | 'schedule' | 'clients' | 'leads' | 'settings'
@@ -439,7 +440,7 @@ function BookForm({ c, others, onDone, onClose }: { c: Ctr; others: Ctr[]; onDon
 }
 
 function ClientDetail({ c, d, onBack }: { c: Ctr; d: Shared; onBack: () => void }) {
-  const [tab, setTab] = useState<'info' | 'sched'>('info')
+  const [tab, setTab] = useState<'info' | 'sched' | 'inbody'>('info')
   const [booking, setBooking] = useState(false)
   const st = CONTRACT_STATUS[c.status] ?? CONTRACT_STATUS.draft
   const debt = c.total_amount - c.paid_amount
@@ -456,7 +457,7 @@ function ClientDetail({ c, d, onBack }: { c: Ctr; d: Shared; onBack: () => void 
           <Pill tone={st.tone}>{st.label}</Pill>
         </div>
       </section>
-      <Chips items={[{ key: 'info', label: 'Thông tin' }, { key: 'sched', label: 'Lịch tập' }]} value={tab} onChange={setTab} />
+      <Chips items={[{ key: 'info', label: 'Thông tin' }, { key: 'sched', label: 'Lịch tập' }, { key: 'inbody', label: 'InBody' }]} value={tab} onChange={setTab} />
       {tab === 'info' && (
         <>
           <section className="pta-card pta-kv">
@@ -483,6 +484,7 @@ function ClientDetail({ c, d, onBack }: { c: Ctr; d: Shared; onBack: () => void 
           {history.slice(0, 8).map((s) => <div key={s.id} className="pta-row"><div className="pta-grow"><b>{fmtDate(dayOf(s.start_at))}</b><div className="pta-sub">{fmtTime(s.start_at)} – {fmtTime(s.end_at)}</div></div><Pill tone="ok">Đã hoàn thành</Pill></div>)}
         </section>
       )}
+      {tab === 'inbody' && <InbodyPanel memberId={c.member.id} name={c.member.name} inbodyPath={`/pt-app/clients/${c.member.id}/inbody`} mealBase={`/pt-app/clients/${c.member.id}/meal-plans`} canCreatePlan canEditPlan showUpdate={false} />}
       {booking && <BookForm c={c} others={d.contracts.rows} onClose={() => setBooking(false)} onDone={() => { setBooking(false); void d.month.reload() }} />}
       {c.status === 'active' && (c.sessions_left ?? 0) > 0 && !booking && c.category !== 'pt_group' && <button type="button" className="pta-cta wide" onClick={() => setBooking(true)}>Đặt lịch buổi tập</button>}
       <div className="pta-actions">

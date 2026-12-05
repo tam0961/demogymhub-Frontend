@@ -6,6 +6,7 @@ import { changeText, trendLines, type TrendKey } from '../lib/inbody'
 import { folderSupported, getSavedDir, scanInbodyDir } from '../lib/inbodyFolder'
 import { usePermission } from '../context/usePermission'
 import { Button, useToast } from './ui'
+import { MealPlanFormModal, MealPlanViewModal, type MealPlan, type MealPrefill } from './MealPlanPanel'
 import type { InbodyRecord, ListResp } from '../types'
 
 const SERIES: { key: TrendKey; label: string; unit: string; color: string }[] = [
@@ -75,26 +76,46 @@ function InbodyChart({ records }: { records: InbodyRecord[] }) {
 const MONTHS_SHOWN = 6
 const sinceDate = () => { const d = new Date(); d.setMonth(d.getMonth() - MONTHS_SHOWN); return d.toISOString().slice(0, 10) }
 
-export function InbodyPanel({ memberId }: { memberId: string }) {
+interface Props {
+  memberId: string
+  inbodyPath?: string
+  mealBase?: string
+  name?: string
+  canCreatePlan?: boolean
+  canEditPlan?: boolean
+  showUpdate?: boolean
+}
+
+export function InbodyPanel({ memberId, inbodyPath, mealBase, name = '', canCreatePlan = false, canEditPlan = false, showUpdate }: Props) {
   const { can } = usePermission()
   const toast = useToast()
   const [syncing, setSyncing] = useState(false)
   const [rows, setRows] = useState<InbodyRecord[]>([])
+  const [plans, setPlans] = useState<MealPlan[]>([])
+  const [prefill, setPrefill] = useState<MealPrefill | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [form, setForm] = useState<{ record: InbodyRecord; plan?: MealPlan } | null>(null)
+  const [viewing, setViewing] = useState<{ plan: MealPlan; on: string; rec: InbodyRecord } | null>(null)
+  const path = inbodyPath ?? `/members/${memberId}/inbody`
 
   const load = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
-      const { data } = await api.get<ListResp<InbodyRecord>>(`/members/${memberId}/inbody`)
+      const { data } = await api.get<ListResp<InbodyRecord>>(path)
       setRows(data.data)
+      if (mealBase) {
+        const m = await api.get<{ data: MealPlan[]; meta: { prefill: MealPrefill } }>(mealBase)
+        setPlans(m.data.data)
+        setPrefill(m.data.meta.prefill)
+      }
     } catch (e) {
       setError(apiError(e).message)
     } finally {
       setLoading(false)
     }
-  }, [memberId])
+  }, [path, mealBase])
   useEffect(() => { load() }, [load])
 
   const update = async () => {
@@ -113,21 +134,48 @@ export function InbodyPanel({ memberId }: { memberId: string }) {
   }
   const since = sinceDate()
   const recent = rows.filter((r) => r.measured_on >= since)
+  const planOf = (id: string) => plans.find((p) => p.inbody_id === id)
+  const canUpdate = showUpdate ?? can('inbody.create')
 
   return (
     <section aria-label="InBody">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, margin: '0 0 10px' }}>
         <h3 className="prof-sec" style={{ margin: 0 }}>Chỉ số InBody <span className="cell-sub">6 tháng gần nhất</span></h3>
-        {can('inbody.create') && <Button small variant="primary" disabled={syncing} onClick={update}>{syncing ? 'Đang cập nhật...' : 'Cập nhật'}</Button>}
+        {canUpdate && <Button small variant="primary" disabled={syncing} onClick={update}>{syncing ? 'Đang cập nhật...' : 'Cập nhật'}</Button>}
       </div>
       {error && <div className="form-error" role="alert">{error}</div>}
       {loading ? <div className="hint-muted">Đang tải...</div> : rows.length === 0 ? (
         <div className="hint-muted">Chưa có lần đo InBody. Kết quả được nhập từ file CSV của máy InBody.</div>
-      ) : recent.length === 0 ? (
-        <div className="hint-muted">Không có lần đo nào trong 6 tháng gần nhất.</div>
       ) : (
-        <InbodyChart records={recent} />
+        <>
+          {recent.length === 0 ? <div className="hint-muted">Không có lần đo nào trong 6 tháng gần nhất.</div> : <InbodyChart records={recent} />}
+          {mealBase && (
+            <div className="table-wrap" style={{ marginTop: 14 }}>
+              <table className="table" aria-label="Danh sách meal plan">
+                <thead><tr><th style={{ width: 60 }}>STT</th><th>Ngày InBody</th><th>Meal plan</th></tr></thead>
+                <tbody>
+                  {rows.map((r, i) => {
+                    const p = planOf(r.id)
+                    return (
+                      <tr key={r.id}>
+                        <td>{i + 1}</td>
+                        <td>{fmtDate(r.measured_on)}{r.measured_at ? ` ${hhmm(r.measured_at)}` : ''}</td>
+                        <td>
+                          {p ? <span style={{ display: 'inline-flex', gap: 6 }}><Button small onClick={() => setViewing({ plan: p, on: r.measured_on, rec: r })}>Xem</Button>{canEditPlan && <Button small onClick={() => setForm({ record: r, plan: p })}>Sửa</Button>}</span>
+                            : canCreatePlan ? <Button small variant="primary" onClick={() => setForm({ record: r })}>Tạo</Button>
+                            : <span className="cell-sub">Chưa có</span>}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
       )}
+      {form && mealBase && <MealPlanFormModal base={mealBase} name={name} record={form.record} plan={form.plan} prefill={prefill} onClose={() => setForm(null)} onSaved={() => { setForm(null); setViewing(null); void load() }} />}
+      {viewing && <MealPlanViewModal name={name} plan={viewing.plan} measuredOn={viewing.on} canEdit={canEditPlan} onEdit={() => { setForm({ record: viewing.rec, plan: viewing.plan }); setViewing(null) }} onClose={() => setViewing(null)} />}
     </section>
   )
 }

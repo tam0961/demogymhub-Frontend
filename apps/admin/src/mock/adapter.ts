@@ -20,6 +20,7 @@ const P = {
   leads: ['leads.read', 'leads.create', 'leads.update'],
   day: ['day_tickets.read', 'day_tickets.create'],
   inbody: ['inbody.read', 'inbody.create'],
+  meal: ['mealplan.read', 'mealplan.create', 'mealplan.update'],
 }
 const MANAGER_EXTRA = ['inbody.delete', 'contracts.approve', 'contracts.freeze', 'contracts.cancel', 'payments.confirm', 'payments.refund', 'checkins.override', 'reports.view', 'reports.view_revenue', 'reports.export']
 const ALL = [...Object.values(P).flat(), ...MANAGER_EXTRA, 'roles.read', 'roles.assign', 'system.view_audit_log', 'system.manage_settings', 'attendance.read', 'attendance.manage', 'devices.manage', 'payroll.read', 'payroll.manage', 'staff.read', 'staff.manage']
@@ -324,7 +325,8 @@ const shifts: Shift[] = []
 const checkins: (CheckinItem & { branch_id: string; direction: string })[] = []
 const audit: AuditRow[] = []
 const dayTickets: DayTicket[] = []
-const inbodyRows: InbodyRecord[] = []
+const inbodyRows: InbodyRecord[] = members.slice(10, 16).map((m, i) => ({ id: `ib-seed-${i}`, member_id: m.id, measured_on: '2026-12-01', weight: 74 - i, height: 155 + i, body_fat: 30, muscle: 22, source: 'inbody', note: null, created_by: null, created_by_name: null, created_at: '2026-12-01T03:00:00.000Z' } as InbodyRecord))
+const mealPlans: { id: string; member_id: string; inbody_id: string; inputs: unknown; result: unknown; created_by_name: string; created_at: string }[] = []
 
 function pkgOf(id: string) {
   return packages.find((p) => p.id === id) as Pkg
@@ -990,6 +992,36 @@ export const mockAdapter: AxiosAdapter = async (config) => {
       inbodyRows.splice(i, 1)
       return ok({ ok: true })
     }
+  }
+  const mpm = url.match(/^\/members\/([^/]+)\/meal-plans$/)
+  if (mpm) {
+    const m = members.find((x) => x.id === mpm[1]) as (Member & { gender?: string; dob?: string }) | undefined
+    if (!m || !myBranch(m.branch_id)) fail(config, 404, 'NOT_FOUND', 'Không tìm thấy')
+    if (method === 'get') {
+      need('mealplan.read')
+      const age = m!.dob ? Math.floor((Date.now() - new Date(m!.dob).getTime()) / 31557600000) : null
+      const list = mealPlans.filter((p) => p.member_id === m!.id).sort((a, b) => b.created_at.localeCompare(a.created_at))
+      return ok(list, { meta: { prefill: { gender: m!.gender === 'male' || m!.gender === 'female' ? m!.gender : null, age } } })
+    }
+    if (method === 'post') {
+      need('mealplan.create')
+      if (!body?.inputs || !body?.result || !body?.inbody_id) fail(config, 400, 'VALIDATION_ERROR', 'Dữ liệu không hợp lệ')
+      if (!inbodyRows.some((x) => x.id === body.inbody_id && x.member_id === m!.id)) fail(config, 404, 'NOT_FOUND', 'Không tìm thấy')
+      if (mealPlans.some((p) => p.inbody_id === body.inbody_id)) fail(config, 409, 'PLAN_EXISTS', 'Lần đo này đã có meal plan')
+      const r = { id: nid('mp'), member_id: m!.id, inbody_id: body.inbody_id, inputs: body.inputs, result: body.result, created_by_name: me.name, created_at: iso() }
+      mealPlans.push(r)
+      log(me.email, 'mealplan.created', m!.code)
+      return ok({ id: r.id })
+    }
+  }
+  const mpu = url.match(/^\/members\/([^/]+)\/meal-plans\/([^/]+)$/)
+  if (mpu && method === 'put') {
+    need('mealplan.update')
+    const p = mealPlans.find((x) => x.id === mpu[2] && x.member_id === mpu[1])
+    if (!p) fail(config, 404, 'NOT_FOUND', 'Không tìm thấy')
+    p!.inputs = body.inputs
+    p!.result = body.result
+    return ok({ id: p!.id })
   }
   const pe = url.match(/^\/members\/([^/]+)\/pt-eligibility$/)
   if (pe && method === 'get') {

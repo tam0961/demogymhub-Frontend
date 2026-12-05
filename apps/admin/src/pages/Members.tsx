@@ -483,7 +483,7 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
         <dl className="kv">
           <dt>Mã hội viên</dt><dd>{member.code}</dd>
           <dt>Điện thoại</dt><dd>{member.phone}</dd>
-          <dt>Giới tính</dt><dd>{member.gender ? GENDER_LABEL[member.gender] : '-'}</dd>
+          <dt>Giới tính</dt><dd>{member.gender ? GENDER_LABEL[member.gender] : '-'}{member.dob ? ` (${Math.floor((Date.now() - new Date(member.dob).getTime()) / 31557600000)} tuổi)` : ''}</dd>
           <dt>Ngày tham gia</dt><dd>{fmtDate(member.created_at)}</dd>
           {member.email && <><dt>Email</dt><dd>{member.email}</dd></>}
           <dt>Mã Face ID</dt><dd>{member.face_id || '-'}</dd>
@@ -493,8 +493,8 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
       </aside>
       <div className="prof-main">
       {data && data.contracts.some((c) => c.debt_amount > 0) && <div className="prof-debt" role="status">Tổng công nợ: <b>{fmtMoney(data.contracts.reduce((a, c) => a + Math.max(c.debt_amount, 0), 0))}</b></div>}
-      {can('inbody.read') && <Tabs tabs={[{ value: 'info', label: 'Thông tin' }, { value: 'inbody', label: 'InBody' }]} value={tab} onChange={setTab} />}
-      {tab === 'inbody' && can('inbody.read') && <InbodyPanel memberId={member.id} />}
+      {can('inbody.read') && <Tabs tabs={[{ value: 'info', label: 'Thông tin' }, { value: 'inbody' as const, label: 'InBody' }]} value={tab} onChange={setTab} />}
+      {tab === 'inbody' && can('inbody.read') && <InbodyPanel memberId={member.id} name={member.name} mealBase={can('mealplan.read') ? `/members/${member.id}/meal-plans` : undefined} canCreatePlan={can('mealplan.create')} canEditPlan={can('mealplan.update')} />}
       {error && tab === 'info' && <div className="form-error" role="alert">{error}</div>}
       {!data && !error && tab === 'info' && <div className="hint-muted">Đang tải...</div>}
       {data && tab === 'info' && (

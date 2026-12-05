@@ -1,4 +1,4 @@
-import { api } from './api'
+import { USE_MOCK, api } from './api'
 import { decodeCsv, parseInbodyCsv, type InbodyImportRow } from './inbodyImport'
 
 export interface DirHandle {
@@ -24,8 +24,9 @@ const kv = async <T,>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBReq
   })
 }
 
-export const folderSupported = () => typeof window !== 'undefined' && 'showDirectoryPicker' in window
-export const getSavedDir = () => kv<DirHandle | undefined>('readonly', (s) => s.get('dir')).catch(() => undefined)
+export const folderSupported = () => USE_MOCK || typeof window !== 'undefined' && 'showDirectoryPicker' in window
+const mockDir = { name: 'mock', values: async function* () {} } as DirHandle
+export const getSavedDir = () => (USE_MOCK ? Promise.resolve(mockDir) : kv<DirHandle | undefined>('readonly', (s) => s.get('dir')).catch(() => undefined))
 export const saveDir = (h: DirHandle) => kv('readwrite', (s) => s.put(h, 'dir'))
 export const pickDir = () => (window as unknown as { showDirectoryPicker(o: { mode: 'read' }): Promise<DirHandle> }).showDirectoryPicker({ mode: 'read' })
 
@@ -35,6 +36,13 @@ const seenMap = (): Record<string, number> => { try { return JSON.parse(localSto
 export interface ScanResult { files: number; imported: number; duplicate: number; skipped: number; unmatched: string[]; bad: string[] }
 
 export async function scanInbodyDir(dir: DirHandle, all: boolean): Promise<ScanResult> {
+  if (USE_MOCK) {
+    const at = new Date().toISOString()
+    const n = Number(sessionStorage.getItem('mock.inbody.n') ?? 0) + 1
+    sessionStorage.setItem('mock.inbody.n', String(n))
+    const { data } = await api.post<{ data: { imported: number; duplicate: number; unmatched: string[] } }>('/members/inbody/import', { rows: [{ phone: '0919135770', measured_on: at.slice(0, 10), measured_at: at, weight: 74 - n, height: 155, body_fat: 35 - n * 0.3, muscle: 22 + n * 0.2 }] })
+    return { files: 1, imported: data.data.imported, duplicate: data.data.duplicate, skipped: 0, unmatched: data.data.unmatched, bad: [] }
+  }
   if (dir.queryPermission && (await dir.queryPermission({ mode: 'read' })) !== 'granted') {
     if (!dir.requestPermission || (await dir.requestPermission({ mode: 'read' })) !== 'granted') throw new Error('Cần cấp quyền đọc thư mục')
   }
