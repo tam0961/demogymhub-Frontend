@@ -44,7 +44,9 @@ const dotPhone = (p: string) => <a className="pta-tel" href={`tel:${p}`}>{p.repl
 type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'mute'
 const SESSION_STATUS: Record<string, { tone: Tone; label: string }> = {
   scheduled: { tone: 'info', label: 'Sắp diễn ra' },
-  completed: { tone: 'ok', label: 'Đã hoàn thành' },
+  booked: { tone: 'mute', label: 'Đã đặt lịch' },
+  ongoing: { tone: 'warn', label: 'Đang tập' },
+  completed: { tone: 'ok', label: 'Hoàn thành' },
   cancelled: { tone: 'bad', label: 'Đã hủy' },
   no_show: { tone: 'warn', label: 'Vắng' },
 }
@@ -152,22 +154,12 @@ interface Shared {
   leads: ReturnType<typeof useLoad<LeadRow>>
 }
 
-function useComplete(reload: () => Promise<void>) {
-  const toast = useToast()
-  const [busy, setBusy] = useState('')
-  const complete = async (id: string) => {
-    setBusy(id)
-    try {
-      await api.post(`/pt/sessions/${id}/complete`, {})
-      toast('Đã xác nhận buổi dạy')
-      await reload()
-    } catch (e) {
-      toast(apiError(e).message, true)
-    } finally {
-      setBusy('')
-    }
-  }
-  return { busy, complete }
+const sessionState = (status: string, startAt: string) => {
+  if (status !== 'scheduled') return status
+  const t = Date.now()
+  const st = new Date(startAt).getTime()
+  if (t >= st) return 'ongoing'
+  return dayOf(startAt) === localDay() ? 'scheduled' : 'booked'
 }
 
 function NoteBox({ s, onSaved }: { s: Sess; onSaved: () => void }) {
@@ -203,10 +195,9 @@ function NoteBox({ s, onSaved }: { s: Sess; onSaved: () => void }) {
   )
 }
 
-function SessionCard({ g, today, busy, onDone, onSaved, onAssign }: { g: Sess[]; today: string; busy: string; onDone: (id: string) => void; onSaved: () => void; onAssign: (s: Sess) => void }) {
+function SessionCard({ g, onSaved, onAssign }: { g: Sess[]; onSaved: () => void; onAssign: (s: Sess) => void }) {
   const f = g[0]
-  const st = SESSION_STATUS[f.status] ?? SESSION_STATUS.scheduled
-  const canDone = dayOf(f.start_at) <= today
+  const st = SESSION_STATUS[sessionState(f.status, f.start_at)] ?? SESSION_STATUS.scheduled
   return (
     <article className="pta-sess">
       <div className="pta-box">
@@ -226,9 +217,6 @@ function SessionCard({ g, today, busy, onDone, onSaved, onAssign }: { g: Sess[];
             </div>
             {s.status === 'scheduled' && !s.member && (
               <button type="button" className="pta-btn" onClick={() => onAssign(s)}>Chọn khách</button>
-            )}
-            {s.status === 'scheduled' && s.member && canDone && (
-              <button type="button" className="pta-btn" disabled={busy === s.id} onClick={() => onDone(s.id)}>Đã dạy</button>
             )}
           </div>
           {s.member && <NoteBox s={s} onSaved={onSaved} />}
@@ -251,10 +239,8 @@ const groupSessions = (rows: Sess[]) => {
 
 function Home({ d, go, name }: { d: Shared; go: (t: Tab, s?: Sub) => void; name: string }) {
   const today = localDay()
-  const { busy, complete } = useComplete(d.month.reload)
   const todays = d.month.rows.filter((s) => dayOf(s.start_at) === today && s.status !== 'cancelled')
   const now = Date.now()
-  const pending = todays.filter((s) => s.status === 'scheduled' && s.member && new Date(s.start_at).getTime() <= now)
   const newLeads = d.leads.rows.filter((l) => !l.call_response)
   const active = d.contracts.rows.filter((c) => c.status === 'active')
   const soon = active.filter((c) => (c.sessions_left != null && c.sessions_left <= 3) || (c.end_date && new Date(c.end_date).getTime() - now <= 7 * 86400000))
@@ -263,7 +249,7 @@ function Home({ d, go, name }: { d: Shared; go: (t: Tab, s?: Sub) => void; name:
   const week = mondayOf(today)
   const weekDone = d.month.rows.filter((s) => s.status === 'completed' && dayOf(s.start_at) >= week).length
   const items = [
-    ...todays.map((s) => ({ t: s.start_at, label: s.kind === 'pt_1on2' ? 'PT 1:2' : 'PT 1:1', sub: s.member?.name ?? 'Chưa gán khách', status: s.status })),
+    ...todays.map((s) => ({ t: s.start_at, label: s.kind === 'pt_1on2' ? 'PT 1:2' : 'PT 1:1', sub: s.member?.name ?? 'Chưa gán khách', status: sessionState(s.status, s.start_at) })),
   ].sort((a, b) => a.t.localeCompare(b.t))
   const err = d.month.err || d.contracts.err || d.leads.err
 
@@ -278,13 +264,7 @@ function Home({ d, go, name }: { d: Shared; go: (t: Tab, s?: Sub) => void; name:
         {err && <p className="pta-err">{err}</p>}
         <section className="pta-card">
           <header className="pta-cardhead"><b>Việc phải làm</b></header>
-          {pending.length + newLeads.length + soon.length + debts.length + offTrack.length === 0 && <Empty text="Không có việc tồn đọng." />}
-          {pending.map((s) => (
-            <div key={s.id} className="pta-row">
-              <div className="pta-grow"><b>Xác nhận đã dạy</b><div className="pta-sub">{fmtTime(s.start_at)} · {s.member?.name}</div></div>
-              <button type="button" className="pta-btn" disabled={busy === s.id} onClick={() => complete(s.id)}>Đã dạy</button>
-            </div>
-          ))}
+          {newLeads.length + soon.length + debts.length + offTrack.length === 0 && <Empty text="Không có việc tồn đọng." />}
           {newLeads.length > 0 && <button type="button" className="pta-task" onClick={() => go('leads')}><b>{newLeads.length} lead mới</b> chưa liên hệ: {newLeads.slice(0, 3).map((l) => l.name).join(', ')}{newLeads.length > 3 ? '...' : ''}</button>}
           {soon.length > 0 && <button type="button" className="pta-task" onClick={() => go('clients')}><b>{soon.length} khách</b> sắp hết buổi hoặc hết hạn: {soon.slice(0, 3).map((c) => c.member.name).join(', ')}{soon.length > 3 ? '...' : ''}</button>}
           {offTrack.length > 0 && <button type="button" className="pta-task" onClick={() => go('clients', 'off')}><b>{offTrack.length} khách off track</b> (quá 14 ngày chưa tập): {offTrack.slice(0, 3).map((c) => c.member.name).join(', ')}{offTrack.length > 3 ? '...' : ''}</button>}
@@ -326,7 +306,6 @@ function Schedule({ d }: { d: Shared }) {
   const days = Array.from({ length: 7 }, (_, i) => addDay(week, i))
   const sess = useLoad<Sess>('/pt-app/schedule', { from: week, to: addDay(week, 6) })
   const off = useLoad<string>('/pt-app/off', { from: week, to: addDay(week, 6) })
-  const { busy, complete } = useComplete(async () => { await sess.reload(); await d.month.reload() })
   const groups = groupSessions(sess.rows.filter((s) => dayOf(s.start_at) === day))
   const countOf = (iso: string) => sess.rows.filter((s) => dayOf(s.start_at) === iso && s.status !== 'cancelled').length
   const [assignSess, setAssignSess] = useState<Sess | null>(null)
@@ -347,7 +326,7 @@ function Schedule({ d }: { d: Shared }) {
       </div>
       {sess.err && <p className="pta-err">{sess.err}</p>}
       {!sess.loading && groups.length === 0 && <Empty text="Không có buổi dạy trong ngày này." />}
-      {groups.map((g) => <SessionCard key={g[0].id} g={g} today={today} busy={busy} onDone={complete} onSaved={() => void sess.reload()} onAssign={setAssignSess} />)}
+      {groups.map((g) => <SessionCard key={g[0].id} g={g} onSaved={() => void sess.reload()} onAssign={setAssignSess} />)}
       {assignSess && <AssignPopup s={assignSess} clients={d.contracts.rows} onClose={() => setAssignSess(null)} onDone={() => { setAssignSess(null); void sess.reload(); void d.month.reload() }} />}
     </Page>
   )
@@ -492,7 +471,7 @@ function ClientDetail({ c, d, onBack }: { c: Ctr; d: Shared; onBack: () => void 
           {upcoming.map((s) => <div key={s.id} className="pta-row"><div className="pta-grow"><b>{dayLabel(dayOf(s.start_at))}</b><div className="pta-sub">{fmtTime(s.start_at)} – {fmtTime(s.end_at)} · {s.kind === 'pt_1on2' ? 'PT 1:2' : 'PT 1:1'}</div></div></div>)}
           <header className="pta-cardhead"><b>Đã tập gần đây</b></header>
           {history.length === 0 && <Empty text="Chưa có buổi hoàn thành trong tháng." />}
-          {history.slice(0, 8).map((s) => <div key={s.id} className="pta-row"><div className="pta-grow"><b>{fmtDate(dayOf(s.start_at))}</b><div className="pta-sub">{fmtTime(s.start_at)} – {fmtTime(s.end_at)}</div></div><Pill tone="ok">Đã hoàn thành</Pill></div>)}
+          {history.slice(0, 8).map((s) => <div key={s.id} className="pta-row"><div className="pta-grow"><b>{fmtDate(dayOf(s.start_at))}</b><div className="pta-sub">{fmtTime(s.start_at)} – {fmtTime(s.end_at)}</div></div><Pill tone="ok">Hoàn thành</Pill></div>)}
         </section>
       )}
       {tab === 'inbody' && <InbodyPanel memberId={c.member.id} name={c.member.name} inbodyPath={`/pt-app/clients/${c.member.id}/inbody`} mealBase={`/pt-app/clients/${c.member.id}/meal-plans`} canCreatePlan canEditPlan showUpdate={false} />}
