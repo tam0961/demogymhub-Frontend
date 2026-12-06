@@ -1022,3 +1022,4 @@ html:has(.scan-app), html:has(.scan-app) body { background: transparent; overflo
 .ipad-doc td, .ipad-doc th { padding: 4px 8px; vertical-align: top; }
 .ipad-doc p { margin: 0 0 6px; }
 .ipad-doc img { max-width: 100%; }
+.rte-area .ProseMirror, .doc-preview { max-width: 794px; margin: 0 auto; }
