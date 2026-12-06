@@ -26,6 +26,7 @@ const FontSize = TextStyle.extend({
   },
 })
 
+const px = (v: string | null | undefined) => (v ? parseInt(v, 10) || 0 : 0)
 const SizedImage = Image.extend({
   addAttributes() {
     return {
@@ -34,6 +35,21 @@ const SizedImage = Image.extend({
         default: null,
         parseHTML: (el: HTMLElement) => el.style.width || el.getAttribute('width'),
         renderHTML: (a: { width?: string | null }) => (a.width ? { style: `width:${a.width}` } : {}),
+      },
+      dx: {
+        default: 0,
+        parseHTML: (el: HTMLElement) => px(el.style.left),
+        renderHTML: (a: { dx?: number }) => (a.dx ? { style: `position:relative;left:${a.dx}px` } : {}),
+      },
+      dy: {
+        default: 0,
+        parseHTML: (el: HTMLElement) => px(el.style.top),
+        renderHTML: (a: { dy?: number }) => (a.dy ? { style: `position:relative;top:${a.dy}px` } : {}),
+      },
+      overlap: {
+        default: false,
+        parseHTML: (el: HTMLElement) => el.style.marginRight.startsWith('-'),
+        renderHTML: (a: { overlap?: boolean; width?: string | null }) => (a.overlap ? { style: `position:relative;z-index:2;mix-blend-mode:multiply;margin-right:-${px(a.width) || 150}px` } : {}),
       },
     }
   },
@@ -81,6 +97,7 @@ function Toolbar({ editor, code, toggleCode }: { editor: Editor; code: boolean; 
     const cur = parseInt(String(editor.getAttributes('image').width ?? '').replace('px', ''), 10) || 150
     c().updateAttributes('image', { width: `${Math.max(30, cur + delta)}px` }).run()
   }
+  const nudge = (k: 'dx' | 'dy', d: number) => c().updateAttributes('image', { [k]: (Number(editor.getAttributes('image')[k]) || 0) + d }).run()
   return (
     <div className="rte-bar" role="toolbar" aria-label="Công cụ soạn mẫu in">
       <Btn on={toggleCode} active={code} label="Mã HTML" title="Sửa mã HTML" />
@@ -104,7 +121,17 @@ function Toolbar({ editor, code, toggleCode }: { editor: Editor; code: boolean; 
       <span className="rte-sep" />
       <Btn on={() => file.current?.click()} label="Ảnh" title="Chèn ảnh (logo, mộc, chữ ký)" disabled={code} />
       <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { void pickImage(e.target.files?.[0]); e.target.value = '' }} />
-      {img && <><Btn on={() => resize(-20)} label="Ảnh −" title="Thu nhỏ ảnh" /><Btn on={() => resize(20)} label="Ảnh +" title="Phóng to ảnh" /></>}
+      {img && (
+        <>
+          <Btn on={() => resize(-20)} label="Ảnh −" title="Thu nhỏ ảnh" />
+          <Btn on={() => resize(20)} label="Ảnh +" title="Phóng to ảnh" />
+          <Btn on={() => nudge('dx', -5)} label="←" title="Dịch ảnh sang trái" />
+          <Btn on={() => nudge('dx', 5)} label="→" title="Dịch ảnh sang phải" />
+          <Btn on={() => nudge('dy', -5)} label="↑" title="Dịch ảnh lên" />
+          <Btn on={() => nudge('dy', 5)} label="↓" title="Dịch ảnh xuống" />
+          <Btn on={() => c().updateAttributes('image', { overlap: !editor.getAttributes('image').overlap }).run()} active={!!editor.getAttributes('image').overlap} label="Chồng lên" title="Ảnh kế tiếp chồng lên ảnh này" />
+        </>
+      )}
       <Btn on={() => c().insertTable({ rows: 2, cols: 2, withHeaderRow: false }).run()} label="Bảng" title="Chèn bảng" disabled={code} />
       {editor.isActive('table') && (
         <>
