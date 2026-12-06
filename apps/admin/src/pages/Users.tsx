@@ -19,6 +19,7 @@ export default function Users() {
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState<AdminUser | null>(null)
   const [q, setQ] = useState('')
+  const [passcodeFor, setPasscodeFor] = useState<AdminUser | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -44,7 +45,12 @@ export default function Users() {
   const columns: Column<AdminUser>[] = [
     { key: 'name', header: 'Họ tên', sortValue: (u) => u.name, render: (u) => <div className="cell-person"><Avatar name={u.name} /><div><div className="cell-main">{u.name}</div><div className="cell-sub">{u.email}</div></div></div> },
     { key: 'roles', header: 'Vai trò', render: (u) => <span className="chips">{u.roles.filter((r) => LOGIN_ROLES.includes(r.role)).map((r) => <Chip key={r.id}>{ROLE_NAME[r.role]}{r.branch_code ? ` - ${r.branch_code.toUpperCase()}` : ''}</Chip>)}</span> },
-    { key: 'act', header: '', className: 'actions', render: (u) => can('roles.assign') && <Button small onClick={() => setEditing(u)}>Sửa vai trò</Button> },
+    { key: 'act', header: '', className: 'actions', render: (u) => can('roles.assign') && (
+      <span className="chips">
+        {u.roles.some((r) => r.role === 'receptionist') && <Button small onClick={() => setPasscodeFor(u)}>{u.has_stats_passcode ? 'Đổi passcode' : 'Đặt passcode'}</Button>}
+        <Button small onClick={() => setEditing(u)}>Sửa vai trò</Button>
+      </span>
+    ) },
   ]
 
   return (
@@ -58,7 +64,50 @@ export default function Users() {
         <DataTable columns={columns} rows={filtered} rowKey={(u) => u.id} loading={loading} error={error} emptyText="Không có tài khoản" itemLabel="tài khoản" />
       </div>
       {editing && <RoleEditor user={editing} roles={roles} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load() }} />}
+      {passcodeFor && <PasscodeEditor user={passcodeFor} onClose={() => setPasscodeFor(null)} onSaved={() => { setPasscodeFor(null); load() }} />}
     </>
+  )
+}
+
+function PasscodeEditor({ user, onClose, onSaved }: { user: AdminUser; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast()
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+
+  const save = async (passcode: string | null) => {
+    setBusy(true)
+    setErr('')
+    try {
+      await api.put(`/users/${user.id}/stats-passcode`, { passcode })
+      toast(passcode ? 'Đã lưu passcode thống kê' : 'Đã xóa passcode thống kê')
+      onSaved()
+    } catch (e) {
+      setErr(apiError(e).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal
+      title={`Passcode thống kê của ${user.name}`}
+      onClose={onClose}
+      footer={
+        <>
+          {user.has_stats_passcode && <Button variant="danger" disabled={busy} onClick={() => save(null)}>Xóa passcode</Button>}
+          <Button onClick={onClose}>Hủy</Button>
+          <Button variant="primary" disabled={code.length !== 6 || busy} onClick={() => save(code)}>{busy ? 'Đang lưu...' : 'Lưu'}</Button>
+        </>
+      }
+    >
+      <div className="stack">
+        {err && <div className="form-error" role="alert">{err}</div>}
+        <Field label="Passcode mới (6 số)" htmlFor="sp-code" hint="Lễ tân phải nhập passcode này mới vào được mục Thống kê.">
+          <input id="sp-code" className="input" inputMode="numeric" autoComplete="off" maxLength={6} autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+        </Field>
+      </div>
+    </Modal>
   )
 }
 

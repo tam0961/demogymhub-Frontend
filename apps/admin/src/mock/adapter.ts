@@ -230,6 +230,7 @@ const attRows = [
   { user_id: 'u3', name: 'Phạm Minh Quân', employee_no: '15', linked: true, days: [attDay(1, '09:00', '18:10')] },
   { user_id: null, name: 'Chưa gán (mã 21)', employee_no: '21', linked: false, days: [attDay(0, '10:00', '12:00')] },
 ].map((r) => ({ ...r, total_days: r.days.length, total_hours: Math.round(r.days.reduce((a, d) => a + d.hours, 0) * 100) / 100 }))
+const statsPass: Record<string, string> = { u2: '123456' }
 const adminUsers = [
   { id: 'u1', email: 'admin@gymhub.vn', name: 'Chủ phòng', roles: [{ id: 'ur1', role: 'super_admin', branch_id: null as string | null }] },
   { id: 'u3', email: 'quanly@gymhub.vn', name: 'Phạm Minh Quân', roles: [{ id: 'ur3', role: 'manager', branch_id: 'b-nb' as string | null }] },
@@ -831,7 +832,19 @@ export const mockAdapter: AxiosAdapter = async (config) => {
   const paged = <T>(rows: T[]) => ok(rows.slice((page - 1) * limit, page * limit), { meta: { page, limit, total: rows.length } })
   const myBranch = (id: string) => me.branches.some((b) => b.id === id) && (!branchFilter || branchFilter === id)
 
-  if (url === '/me') return ok(me)
+  if (url === '/me') return ok({ ...me, stats_locked: !!statsPass[me.id] })
+  if (url === '/me/stats-passcode/verify' && method === 'post') {
+    if (statsPass[me.id] !== (body as { passcode: string }).passcode) fail(config, 400, 'PASSCODE_WRONG', 'Passcode không đúng')
+    return ok({ ok: true })
+  }
+  const spm = url.match(/^\/users\/([^/]+)\/stats-passcode$/)
+  if (spm && method === 'put') {
+    need('roles.assign')
+    const pc = (body as { passcode: string | null }).passcode
+    if (pc) statsPass[spm[1]] = pc
+    else delete statsPass[spm[1]]
+    return ok({ id: spm[1], has_stats_passcode: !!pc })
+  }
   const tkq = /^\/contracts\/([^/]+)\/ticket-quote$/.exec(url)
   if (tkq && method === 'get') {
     const c = contracts.find((x) => x.id === tkq[1])
@@ -2097,7 +2110,7 @@ export const mockAdapter: AxiosAdapter = async (config) => {
   if (stm) return ok({ user_id: stm[1], employee_no: (body as { employee_no: string | null }).employee_no })
   if (url === '/users' && method === 'get') {
     need('roles.read')
-    return paged(config.params?.scope === 'login' ? adminUsers.filter((u) => u.roles.some((r) => ['super_admin', 'owner', 'receptionist'].includes(r.role))) : adminUsers)
+    return paged(config.params?.scope === 'login' ? adminUsers.filter((u) => u.roles.some((r) => ['super_admin', 'owner', 'receptionist'].includes(r.role))).map((u) => ({ ...u, has_stats_passcode: !!statsPass[u.id] })) : adminUsers)
   }
   const urm = url.match(/^\/users\/([^/]+)\/roles(?:\/(.+))?$/)
   if (urm) {

@@ -9,6 +9,7 @@ import { Avatar, Icon, Segmented, branchColor } from './ui'
 import type { Me } from '../types'
 import type { IconName } from './icons'
 import { isTrainerOnly } from '../lib/roles'
+import { StatsGate } from './StatsGate'
 
 export function RequireAuth() {
   const { user, ready } = useAuth()
@@ -173,7 +174,7 @@ function Shell() {
               ))}
             </nav>
           )}
-          <Outlet />
+          {user?.stats_locked && activeGroup === 'Thống kê' ? <StatsGate userId={user.id}><Outlet /></StatsGate> : <Outlet />}
         </main>
       </div>
     </div>
