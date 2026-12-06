@@ -16,7 +16,7 @@ export function ContractSettings() {
 }
 
 export function PaymentSettings() {
-  const out = useSections([['roles.read', () => <BankSettings embedded />], ['system.manage_settings', () => <InvoiceSettings embedded />]])
+  const out = useSections([['roles.read', () => <BankSettings embedded />], ['roles.read', () => <InvoiceSettings embedded />]])
   return out.length ? <>{out}</> : <Forbidden />
 }
 

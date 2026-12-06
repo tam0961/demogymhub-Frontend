@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { Button, Field, Input, Panel, Tabs, useToast } from '../components/ui'
 import { ConfirmDialog } from '../components/Dialogs'
 import { Modal } from '../components/Modal'
+import ZnsManualSend from '../components/ZnsManualSend'
 
 const TPL_KEYS = ['morning', 'afternoon', 'leaf', 'hourly', 'done', 'late', 'closing'] as const
 type TplKey = (typeof TPL_KEYS)[number]
@@ -250,8 +251,8 @@ export default function ZaloBotPanel({ oa, zns }: { oa?: ReactNode; zns?: ReactN
     </Panel>
     </div>
     {zns && <div style={{ marginBottom: 16 }}>{zns}</div>}
-    <div className="report-half"><Panel title="Báo cáo tháng">
-      <div style={{ display: 'grid', gap: 8 }}>
+    <div className="report-pair"><ZnsManualSend /><Panel title="Báo cáo tháng">
+      <div style={{ display: 'grid', gap: 4 }}>
         <p className="cell-sub">7:00 ngày 1 hằng tháng: tạo báo cáo tổng hợp tháng trước thành file PDF, đưa lên Google Drive của bạn và gửi liên kết vào nhóm PT & Sale. Kết nối bằng một đoạn Apps Script, không cần Client ID hay token. Dán địa chỉ Web app và bấm Lưu báo cáo là báo cáo tự chạy, xóa địa chỉ để tắt.</p>
         <Field label="Địa chỉ Web app Apps Script" htmlFor="zb-rurl" hint="Dán địa chỉ sau khi triển khai, dạng https://script.google.com/macros/s/.../exec">
           <Input id="zb-rurl" value={form.report_script_url} onChange={(e) => set({ report_script_url: e.target.value })} />

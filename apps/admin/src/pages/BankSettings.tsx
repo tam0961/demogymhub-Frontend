@@ -16,19 +16,19 @@ export default function BankSettings({ embedded = false }: { embedded?: boolean 
   return (
     <>
       {embedded ? <SectionTitle title="Tài khoản ngân hàng" /> : <PageHeader title="Tài khoản ngân hàng" />}
-      <Panel title="Tài khoản nhận chuyển khoản của công ty">
-        <form className="form-grid" onSubmit={save}>
+      <div className="bank-half"><Panel>
+        <form className="form-grid bank-form" onSubmit={save}>
           <Field label="Ngân hàng" htmlFor="bk-bank">
             <Select id="bk-bank" required value={cfg.bank} onChange={(e) => set('bank', e.target.value)}>
               <option value="" disabled>Chọn ngân hàng</option>
               {BANKS.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
             </Select>
           </Field>
-          <Field label="Số tài khoản" htmlFor="bk-acc"><Input id="bk-acc" required inputMode="numeric" value={cfg.account} onChange={(e) => set('account', e.target.value.replace(/[^\d ]/g, ''))} /></Field>
-          <Field label="Tên chủ tài khoản" htmlFor="bk-holder" full hint="Viết hoa không dấu theo đúng tên đăng ký tại ngân hàng."><Input id="bk-holder" required value={cfg.holder} onChange={(e) => set('holder', e.target.value)} /></Field>
+          <Field label="Số tài khoản" htmlFor="bk-acc"><Input id="bk-acc" required inputMode="numeric" maxLength={24} value={cfg.account} onChange={(e) => set('account', e.target.value.replace(/[^\d ]/g, ''))} /></Field>
+          <Field label="Tên chủ tài khoản" htmlFor="bk-holder" full hint="Viết hoa không dấu theo đúng tên đăng ký tại ngân hàng."><Input id="bk-holder" required maxLength={60} value={cfg.holder} onChange={(e) => set('holder', e.target.value)} /></Field>
           <div className="full" style={{ display: 'flex', justifyContent: 'flex-end' }}><Button type="submit" variant="primary">Lưu</Button></div>
         </form>
-      </Panel>
+      </Panel></div>
     </>
   )
 }

@@ -1032,3 +1032,21 @@ html:has(.scan-app), html:has(.scan-app) body { background: transparent; overflo
 @media (max-width: 1000px) { .report-half { width: 100%; } }
 .zalo-top.zalo-row { align-items: stretch; }
 .zalo-top.zalo-row .panel-head + .panel-body > .bot-boxes:first-child { margin-top: -24px; }
+.report-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; margin-bottom: 16px; }
+@media (max-width: 1000px) { .report-pair { grid-template-columns: minmax(0, 1fr); } }
+.zns-row label { white-space: nowrap; }
+.report-pair { align-items: stretch; }
+.report-pair .panel-head + .panel-body { margin-top: -20px; }
+.report-pair .field { gap: 2px; }
+.report-pair .cell-sub { margin: 0; line-height: 1.3; }
+.zns-log .table { table-layout: fixed; width: 100%; }
+.panel-head + .panel-body > .zns-log:first-child { margin-top: -14px; }
+.bank-half { width: 50%; }
+@media (max-width: 1000px) { .bank-half { width: 100%; } }
+.bank-form { gap: 6px 10px; }
+.bank-form .field { gap: 2px; }
+.bank-half .form-grid { gap: 6px 10px; }
+.bank-half .field { gap: 2px; }
+.bank-half .panel-head + .panel-body { margin-top: -14px; }
+.bank-half .check { margin: 0 0 4px !important; }
+.bank-half .cell-sub { margin: 0 0 4px; }

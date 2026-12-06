@@ -84,8 +84,8 @@ const znsCfg = {
   },
 }
 const znsLogs = [
-  { id: 'zl1', event: 'expiring', phone: '84903000111', status: 'sent', error: null as string | null, created_at: new Date(Date.now() - 3600_000).toISOString() },
-  { id: 'zl2', event: 'new_contract', phone: '84903000222', status: 'failed', error: '-118 user not found' as string | null, created_at: new Date(Date.now() - 7200_000).toISOString() },
+  { id: 'zl1', event: 'expiring', member_name: 'Đặng Thanh Mai', phone: '84903000111', status: 'sent', error: null as string | null, created_at: new Date(Date.now() - 3600_000).toISOString() },
+  { id: 'zl2', event: 'new_contract', member_name: 'Lê Anh Vy', phone: '84903000222', status: 'failed', error: '-118 user not found' as string | null, created_at: new Date(Date.now() - 7200_000).toISOString() },
 ]
 const pendingSheetMembers = [
   { name: 'Lê Vân', phone: '0399797922', email: 'levan.lv96@gmail.com', expiry: '2026-06-05', learned: 10, remaining: 0, note: '', seenAt: new Date().toISOString() },
@@ -1971,6 +1971,8 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     return ok(znsCfg)
   }
   if (url === '/zalo/templates' && method === 'get') return ok([{ id: '301001', name: 'Xác nhận đăng ký gói', status: 'ENABLE' }, { id: '301002', name: 'Nhắc hết hạn gói tập', status: 'ENABLE' }, { id: '301003', name: 'Nhắc thanh toán', status: 'ENABLE' }, { id: '301004', name: 'Mẫu đang chờ duyệt', status: 'PENDING_REVIEW' }])
+  if (url.endsWith('/preview') && url.startsWith('/zalo/templates/') && method === 'get') return ok({ url: 'https://zalo.me' })
+  if (url === '/zalo/send' && method === 'post') return ok({ status: 'sent' })
   if (url.startsWith('/zalo/templates/') && method === 'get') return ok([{ name: 'customer_name', required: true }, { name: 'package', required: true }, { name: 'end_date', required: true }])
   if (url === '/zalo/oauth/start' && method === 'post') {
     Object.assign(znsCfg, { linked: true, oa_id: znsCfg.oa_id || 'OA-DEMO', has_access_token: true, has_refresh_token: true })

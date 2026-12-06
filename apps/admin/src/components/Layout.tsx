@@ -67,7 +67,7 @@ export const NAV_GROUPS: NavGroup[] = [
     { to: '/users', label: 'Tài khoản và phân quyền', icon: 'users', perm: ['roles.read'] },
     { to: '/roles', label: 'Vai trò', icon: 'roles', perm: ['roles.read'] },
     { to: '/settings/contract', label: 'Hợp đồng và in ấn', icon: 'contracts', perm: ['system.manage_settings'] },
-    { to: '/settings/payment', label: 'Thanh toán', icon: 'payments', perm: ['roles.read', 'system.manage_settings'] },
+    { to: '/settings/payment', label: 'Thanh toán', icon: 'payments', perm: ['roles.read'] },
     { to: '/settings/zns', label: 'Zalo', icon: 'roles', perm: ['system.manage_settings'] },
     { to: '/settings/events', label: 'Sự kiện', icon: 'calendar', perm: ['system.manage_settings'] },
     { to: '/settings/connect', label: 'Thiết bị', icon: 'shift', perm: ['devices.manage', 'system.manage_settings'] },

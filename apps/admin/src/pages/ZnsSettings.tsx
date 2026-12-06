@@ -4,6 +4,8 @@ import { apiError } from '../lib/errors'
 import { fmtDateTime } from '../lib/format'
 import ZaloBotPanel from './ZaloBotPanel'
 import { ConfirmDialog } from '../components/Dialogs'
+import { Icon } from '../components/icons'
+import { DataTable, type Column } from '../components/DataTable'
 import { Button, Chip, Field, Input, PageHeader, Panel, Select, useToast } from '../components/ui'
 
 type EventKey = 'new_contract' | 'payment_due' | 'expiring' | 'pt_signed'
@@ -25,7 +27,15 @@ interface ServerCfg {
   linked: boolean; auth_error: string; redirect_uri: string
   events: Record<EventKey, { enabled: boolean; template_id: string; days: number[]; params: Record<string, string> }>
 }
-interface LogRow { id: string; event: string; phone: string; status: string; error: string | null; created_at: string }
+const LOG_COLUMNS: Column<LogRow>[] = [
+  { key: 'time', header: 'Thời gian', render: (l) => fmtDateTime(l.created_at) },
+  { key: 'member', header: 'Hội viên', render: (l) => l.member_name || '-' },
+  { key: 'event', header: 'Sự kiện', render: (l) => EVENT_LABEL[l.event] ?? l.event },
+  { key: 'phone', header: 'Số điện thoại', render: (l) => l.phone },
+  { key: 'status', header: 'Kết quả', render: (l) => (<><Chip tone={l.status === 'sent' ? 'ok' : l.status === 'failed' ? 'bad' : 'warn'}>{l.status === 'sent' ? 'Đã gửi' : l.status === 'failed' ? 'Lỗi' : 'Đang gửi'}</Chip>{l.error && <div className="cell-sub">{l.error}</div>}</>) },
+]
+
+interface LogRow { id: string; event: string; member_name: string; phone: string; status: string; error: string | null; created_at: string }
 
 const VAR_LABEL: Record<string, string> = {
   customer_name: 'Tên khách', customer_tel: 'Số điện thoại khách', member_code: 'Mã hội viên', session_no: 'Buổi thứ', start_date: 'Ngày bắt đầu', total_amount: 'Tổng tiền hợp đồng', paid_amount: 'Đã thanh toán', contract_code: 'Mã hợp đồng', package_name: 'Tên gói', end_date: 'Ngày hết hạn', days_left: 'Số ngày còn lại',
@@ -180,6 +190,16 @@ export default function ZnsSettings({ embedded = false }: { embedded?: boolean }
     }
   }
 
+  const previewTemplate = async (id: string) => {
+    try {
+      const { data } = await api.get<{ data: { url: string | null } }>(`/zalo/templates/${encodeURIComponent(id)}/preview`)
+      if (data.data.url) window.open(data.data.url, '_blank', 'noopener')
+      else toast('Zalo không trả về bản xem trước cho mẫu này')
+    } catch (e) {
+      toast(apiError(e).message)
+    }
+  }
+
   const pickTemplate = async (d: EventDef, id: string) => {
     setEv(d.key, { templateId: id })
     if (!id) return
@@ -193,12 +213,16 @@ export default function ZnsSettings({ embedded = false }: { embedded?: boolean }
   }
   const setParam = (k: EventKey, i: number, col: 0 | 1, v: string) => setEv(k, { params: form.events[k].params.map((p, j) => (j === i ? (col === 0 ? [v, p[1]] : [p[0], v]) : p) as [string, string]) })
 
-  const runReminders = async () => {
+  const toggleEvent = async (k: EventKey, enabled: boolean) => {
+    const tpl = form.events[k].templateId.trim()
+    if (enabled && !tpl) { toast('Nhập mã mẫu tin trước khi bật'); return }
+    setEv(k, { enabled })
     try {
-      const { data } = await api.post<{ data: { sent: number } }>('/zalo/run-reminders')
-      toast(`Đã gửi ${data.data.sent} tin nhắc hết hạn`)
-      await load()
+      const p = payload()
+      await api.put('/zalo/config', { ...p, events: { ...p.events, [k]: { ...p.events[k], enabled } } })
+      toast(enabled ? 'Đã bật' : 'Đã tắt')
     } catch (e) {
+      setEv(k, { enabled: !enabled })
       toast(apiError(e).message)
     }
   }
@@ -231,11 +255,11 @@ export default function ZnsSettings({ embedded = false }: { embedded?: boolean }
             return (
               <div key={d.key} className="zns-card">
                 <label className="zns-head">
-                  <input type="checkbox" role="switch" className="ios-switch" checked={ev.enabled} onChange={(e) => setEv(d.key, { enabled: e.target.checked })} />
+                  <input type="checkbox" role="switch" className="ios-switch" checked={ev.enabled} onChange={(e) => toggleEvent(d.key, e.target.checked)} />
                   <span className="cell-main">{d.label}</span>
                 </label>
                 <div className="cell-sub">{d.hint}</div>
-                <div className="zns-row">
+                <div className="zns-row" style={d.hasDays ? { gridTemplateColumns: "minmax(0, 1fr) 110px" } : undefined}>
                   <Field label="Mẫu tin" htmlFor={`z-tpl-${d.key}`}>
                     <div style={{ display: 'flex', gap: 6 }}>
                       {tpls ? (
@@ -272,37 +296,30 @@ export default function ZnsSettings({ embedded = false }: { embedded?: boolean }
                   ))}
                   <Button small type="button" onClick={() => setEv(d.key, { params: [...ev.params, ['', '']] })}>Thêm tham số</Button>
                 </div>
-                <div><Button small type="button" onClick={() => test(d.key)}>Lưu và gửi thử</Button></div>
+                <div style={{ display: 'flex', gap: 6, marginTop: 'auto', justifyContent: 'flex-end' }}>
+                  <Button small type="button" aria-label="Xem trước mẫu tin" title="Xem trước mẫu tin" disabled={!ev.templateId.trim() || !meta.linked} onClick={() => previewTemplate(ev.templateId.trim())}><Icon name="eye" size={16} /></Button>
+                  <Button small type="button" aria-label="Gửi thử" title="Gửi thử" onClick={() => test(d.key)}><Icon name="send" size={16} /></Button>
+                  <Button small type="button" variant="primary" disabled={busy} onClick={() => save()}>Lưu</Button>
+                </div>
               </div>
             )
           })}
         </div>
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 10 }}>
-          <Button onClick={runReminders}>Chạy nhắc hết hạn ngay</Button>
-          <Button variant="primary" disabled={busy} onClick={() => save()}>{busy ? 'Đang lưu...' : 'Lưu tin nhắn'}</Button>
-        </div>
       </Panel>
       } />
 
-      <div style={{ height: 16 }} />
       <Panel title="Lịch sử gửi gần đây" count={`${logs.length} tin`}>
-        {logs.length === 0 ? <p className="cell-sub">Chưa gửi tin nào.</p> : (
-          <div className="table-wrap">
-            <table className="table">
-              <thead><tr><th>Thời gian</th><th>Sự kiện</th><th>Số điện thoại</th><th>Kết quả</th></tr></thead>
-              <tbody>
-                {logs.map((l) => (
-                  <tr key={l.id}>
-                    <td>{fmtDateTime(l.created_at)}</td>
-                    <td>{EVENT_LABEL[l.event] ?? l.event}</td>
-                    <td>{l.phone}</td>
-                    <td><Chip tone={l.status === 'sent' ? 'ok' : l.status === 'failed' ? 'bad' : 'warn'}>{l.status === 'sent' ? 'Đã gửi' : l.status === 'failed' ? 'Lỗi' : 'Đang gửi'}</Chip>{l.error && <div className="cell-sub">{l.error}</div>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <div className="zns-log">
+          <DataTable<LogRow>
+            columns={LOG_COLUMNS}
+            rows={logs}
+            rowKey={(l) => l.id}
+            pageSize={5}
+            pageSizes={[5, 10, 25, 50]}
+            itemLabel="tin"
+            emptyText="Chưa gửi tin nào."
+          />
+        </div>
       </Panel>
     </>
   )

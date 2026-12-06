@@ -34,8 +34,7 @@ export const MATRIX: MatrixRow[] = [
   { label: 'Thêm hoặc sửa gói tập', mode: 'toggle', keys: ['packages.create', 'packages.update'] },
   { label: 'Xem báo cáo và chỉ số marketing của chi nhánh mình', mode: 'toggle', keys: ['reports.view'] },
   { label: 'Xem doanh thu của chi nhánh mình', mode: 'toggle', keys: ['reports.view_revenue'] },
-  { label: 'Vào mục Thiết lập: điều khoản, Zalo, đồng bộ Sheet, hóa đơn VAT, Google Sheet, mẫu in', mode: 'toggle', keys: ['system.manage_settings'] },
-  { label: 'Xem nhật ký thao tác', mode: 'toggle', keys: ['system.view_audit_log'] },
+  { label: 'Vào mục Thiết lập (trừ Tài khoản, Vai trò, Thanh toán) và xem nhật ký thao tác', mode: 'fixed', keys: ['system.manage_settings', 'system.view_audit_log'] },
   { label: 'Xem doanh thu toàn hệ thống', mode: 'none', keys: [] },
   { label: 'Quản lý tài khoản đăng nhập, nhập xuất dữ liệu', mode: 'none', keys: [] },
 ]
