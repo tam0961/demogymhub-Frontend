@@ -11,7 +11,7 @@ export const isHtmlBody = (b: string) => /^\s*<(p|div|h[1-6]|table|img|ul|ol|sec
 export const textToHtml = (t: string) => t.split('\n').map((l) => `<p>${escapeHtml(l).replace(/ {2,}/g, (m) => '&nbsp;'.repeat(m.length))}</p>`).join('')
 export const bodyHtml = (body: string, values: Record<string, string>) =>
   isHtmlBody(body)
-    ? DOMPurify.sanitize(body.replace(/\{\{(\w+)\}\}/g, (m, k: string) => (k in values ? escapeHtml(values[k]) : m)))
+    ? DOMPurify.sanitize(body.replace(/\{\{(\w+)\}\}/g, (m, k: string) => (k in values ? escapeHtml(values[k]) : m))).replace(/<p([^>]*)><\/p>/g, '<p$1><br></p>')
     : `<pre>${escapeHtml(fillTemplate(body, values))}</pre>`
 
 export const templateKeyOf = (category: string | undefined) => (category === 'pt_group' ? 'contract_pt_group' : category === 'pt_1on1' || category === 'pt_1on2' ? 'contract_pt' : 'contract_member')
