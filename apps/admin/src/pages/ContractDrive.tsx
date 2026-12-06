@@ -97,7 +97,7 @@ export function ContractDriveSettings({ canManage }: { canManage: boolean }) {
             <Field label="Địa chỉ Web app Apps Script" htmlFor="cd-url" hint="Dạng https://script.google.com/macros/s/.../exec">
               <Input id="cd-url" inputMode="url" value={url} maxLength={400} onChange={(e) => setUrl(e.target.value)} />
             </Field>
-            <Field label="Thư mục Google Drive chứa hợp đồng" htmlFor="cd-folder" hint="Dán link thư mục hoặc mã thư mục. Để trống thì tạo thư mục mới ở Drive gốc.">
+            <Field label="Thư mục Google Drive chứa hợp đồng" htmlFor="cd-folder" hint="Dán link thư mục hoặc mã thư mục. Hợp đồng đã ký được xếp vào thư mục con theo tháng (ví dụ 12/2026), file mẫu mới nhất nằm ngay ở thư mục này. Để trống thì tạo thư mục mới ở Drive gốc.">
               <Input id="cd-folder" value={folder} maxLength={300} onChange={(e) => setFolder(e.target.value)} />
             </Field>
           </div>

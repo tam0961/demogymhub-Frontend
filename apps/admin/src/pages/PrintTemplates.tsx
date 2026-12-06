@@ -4,6 +4,8 @@ import { apiError } from '../lib/errors'
 import { Button, Field, Input, PageHeader, SectionTitle, Panel, Tabs, useToast } from '../components/ui'
 import { bodyHtml, isHtmlBody, renderDocHtml, textToHtml } from '../lib/printDoc'
 import RichTemplateEditor from '../components/RichTemplateEditor'
+import { ContractDriveSettings } from './ContractDrive'
+import { usePermission } from '../context/usePermission'
 
 export interface PrintTpl { key: string; title: string; body: string; is_default: boolean }
 
@@ -17,6 +19,7 @@ export const TEMPLATE_LABEL: Record<string, string> = {
   receipt: 'Phiếu thu',
 }
 const ORDER = Object.keys(TEMPLATE_LABEL)
+const DRIVE_TAB = 'drive'
 
 export const PLACEHOLDERS: { key: string; label: string; sample: string }[] = [
   { key: 'chi_nhanh', label: 'Chi nhánh', sample: 'Chi nhánh Quận 7' },
@@ -65,6 +68,7 @@ const escapeHtml = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<
 
 export default function PrintTemplates({ embedded = false }: { embedded?: boolean }) {
   const toast = useToast()
+  const { can } = usePermission()
   const insertRef = useRef<((t: string) => void) | null>(null)
   const [rows, setRows] = useState<PrintTpl[]>([])
   const [tab, setTab] = useState(ORDER[0])
@@ -172,7 +176,8 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
     <>
       {embedded ? <SectionTitle title="Mẫu in" sub={"Nội dung hợp đồng và phiếu in cho hội viên. Chèn thông tin tự động bằng các thẻ dạng {{ten_hoi_vien}}."} /> : <PageHeader title="Mẫu in" sub="Nội dung hợp đồng và phiếu in cho hội viên. Chèn thông tin tự động bằng các thẻ dạng {{ten_hoi_vien}}." />}
       {error && <div className="form-error" role="alert">{error}</div>}
-      <Tabs tabs={ORDER.map((k) => ({ value: k, label: TEMPLATE_LABEL[k] }))} value={tab} onChange={change} />
+      <Tabs tabs={[...ORDER.map((k) => ({ value: k, label: TEMPLATE_LABEL[k] })), ...(can('system.manage_settings') ? [{ value: DRIVE_TAB, label: 'Thư mục hợp đồng' }] : [])]} value={tab} onChange={change} />
+      {tab === DRIVE_TAB ? <ContractDriveSettings canManage={can('system.manage_settings')} /> : <>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16, alignItems: 'start', marginTop: 12 }}>
         <Panel title="Soạn mẫu" note={current?.is_default ? 'Đang dùng mặc định' : 'Đã tùy chỉnh'}>
           <div className="form-grid">
@@ -209,6 +214,7 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
           </div>
         </Panel>
       </div>
+      </>}
     </>
   )
 }
