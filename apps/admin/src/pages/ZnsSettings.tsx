@@ -205,17 +205,16 @@ export default function ZnsSettings({ embedded = false }: { embedded?: boolean }
 
   return (
     <>
-      {!embedded && <PageHeader title="Zalo" sub="Thiết lập Zalo. Cấu hình lưu trên máy chủ, điền một lần, hệ thống tự gửi tin." />}
+      {!embedded && <PageHeader title="Zalo" />}
       {err && <div className="form-error" role="alert">{err}</div>}
-      <div className="zalo-top">
+      <ZaloBotPanel oa={
         <Panel title="Zalo OA" count={meta.linked ? <Chip tone="ok">Đã liên kết{form.oaId ? ` OA ${form.oaId}` : ''}</Chip> : <Chip tone="warn">Chưa liên kết</Chip>}>
           {meta.authError && <div className="form-error" role="alert" style={{ marginBottom: 12 }}>{meta.authError}</div>}
-          <div className="form-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+          <div className="form-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, marginTop: -10 }}>
             <Field label="App ID" htmlFor="z-app"><Input id="z-app" value={form.appId} onChange={(e) => setTop('appId', e.target.value)} /></Field>
             <Field label="Secret key" htmlFor="z-secret" hint={has.secret ? 'Đã lưu, để trống để giữ nguyên.' : undefined}>
               <Input id="z-secret" type="password" autoComplete="off" value={form.secretKey} onChange={(e) => setTop('secretKey', e.target.value)} />
             </Field>
-            <Field label="Số điện thoại gửi thử" htmlFor="z-test"><Input id="z-test" inputMode="tel" placeholder="0903123456" value={form.testPhone} onChange={(e) => setTop('testPhone', e.target.value)} /></Field>
             <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-end', gap: 8 }}>
               {meta.linked && <Button variant="danger" disabled={busy} onClick={() => setUnlinking(true)}>Hủy liên kết</Button>}
               <Button disabled={busy} onClick={() => save()}>Lưu</Button>
@@ -224,8 +223,7 @@ export default function ZnsSettings({ embedded = false }: { embedded?: boolean }
           </div>
           {unlinking && <ConfirmDialog title="Hủy liên kết Zalo" danger confirmLabel="Hủy liên kết" busy={busy} onClose={() => setUnlinking(false)} message={<p style={{ margin: 0 }}>Xóa OA và token đang lưu. Tin ZNS sẽ ngừng gửi cho đến khi liên kết lại.</p>} onConfirm={unlink} />}
         </Panel>
-      </div>
-
+      } zns={
       <Panel title="Tin nhắn ZNS">
         <div className="zns-grid">
           {EVENTS.map((d) => {
@@ -284,9 +282,8 @@ export default function ZnsSettings({ embedded = false }: { embedded?: boolean }
           <Button variant="primary" disabled={busy} onClick={() => save()}>{busy ? 'Đang lưu...' : 'Lưu tin nhắn'}</Button>
         </div>
       </Panel>
+      } />
 
-      <div style={{ height: 16 }} />
-      <ZaloBotPanel />
       <div style={{ height: 16 }} />
       <Panel title="Lịch sử gửi gần đây" count={`${logs.length} tin`}>
         {logs.length === 0 ? <p className="cell-sub">Chưa gửi tin nào.</p> : (

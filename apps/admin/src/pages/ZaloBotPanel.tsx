@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { useAuth } from '../context/AuthContext'
@@ -80,7 +80,7 @@ interface Cfg {
   state: { lastPollAt: string | null; lastError: string | null; lastItemAt: string | null; chats: { id: string; type: string; name: string; at: string }[] }
 }
 
-export default function ZaloBotPanel() {
+export default function ZaloBotPanel({ oa, zns }: { oa?: ReactNode; zns?: ReactNode }) {
   const { user } = useAuth()
   const toast = useToast()
   const [cfg, setCfg] = useState<Cfg | null>(null)
@@ -184,11 +184,19 @@ export default function ZaloBotPanel() {
     }
   }
 
-  if (!cfg) return <Panel title="Zalo Bot báo ca và vệ sinh">{err ? <div className="form-error" role="alert">{err}</div> : <p className="cell-sub">Đang tải...</p>}</Panel>
+  if (!cfg) return <div className="zalo-top zalo-row">{oa}<Panel title="Zalo Bot báo ca và vệ sinh">{err ? <div className="form-error" role="alert">{err}</div> : <p className="cell-sub">Đang tải...</p>}</Panel></div>
 
   return (
     <form onSubmit={save}>
-    <Panel title="Zalo Bot: cài đặt">
+    <div className="zalo-top zalo-row">
+    {oa}
+    <Panel title="Zalo Bot: cài đặt" count={
+<div style={{ display: 'flex', gap: 8 }}>
+<Button type="button" onClick={() => { setDraft({ pt: { ...form.pt_tpl }, clean: { ...form.clean_tpl }, shoot: { ...form.shoot_tpl } }); setTplOpen(true) }}>Mẫu tin</Button>
+<Button type="button" onClick={() => call('/zalo/bot/check', 'Kết nối bot thành công')}>Kiểm tra kết nối</Button>
+<Button type="submit" variant="primary" disabled={busy}>{busy ? 'Đang lưu...' : 'Lưu bot'}</Button>
+</div>
+}>
       {err && <div className="form-error" role="alert">{err}</div>}
       <div className="bot-boxes">
         <div className="bot-box">
@@ -196,9 +204,7 @@ export default function ZaloBotPanel() {
             <h3>Kết nối bot</h3>
             <input type="checkbox" role="switch" className="ios-switch" aria-label="Bật hoặc tắt bot" checked={form.enabled} onChange={(e) => flip('main', e.target.checked)} />
           </div>
-          <Field label="Token bot" htmlFor="zb-token">
-            <Input id="zb-token" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} />
-          </Field>
+          <Input id="zb-token" placeholder="Token bot" aria-label="Token bot" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} />
           {cfg.has_token && (
             <div className="cell-sub" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
               <span>Đã lưu, để trống để giữ nguyên.</span>
@@ -211,12 +217,10 @@ export default function ZaloBotPanel() {
             <h3>Nhóm PT & Sale</h3>
             <input type="checkbox" role="switch" className="ios-switch" aria-label="Bật hoặc tắt bot nhóm PT và Sale" checked={form.pt_on} onChange={(e) => flip('pt', e.target.checked)} />
           </div>
-          <Field label="Mã nhóm PT" htmlFor="zb-group">
-            <div className="bot-row">
-              <Input id="zb-group" value={form.pt_group} onChange={(e) => set({ pt_group: e.target.value })} />
+          <div className="bot-row">
+              <Input id="zb-group" placeholder="Mã nhóm PT" aria-label="Mã nhóm PT" value={form.pt_group} onChange={(e) => set({ pt_group: e.target.value })} />
               <Button type="button" onClick={() => call('/zalo/bot/send-test', 'Đã gửi tin thử vào nhóm')}>Gửi thử</Button>
             </div>
-          </Field>
         </div>
         <div className="bot-box">
         <div className="bot-head">
@@ -224,12 +228,10 @@ export default function ZaloBotPanel() {
           <input type="checkbox" role="switch" className="ios-switch" aria-label="Bật hoặc tắt bot vệ sinh" checked={form.clean_on} onChange={(e) => flip('clean', e.target.checked)} />
         </div>
         <div className="form-grid">
-          <Field label="Mã nhóm vệ sinh" htmlFor="zb-cgroup">
-            <div className="bot-row">
-              <Input id="zb-cgroup" value={form.clean_group} onChange={(e) => set({ clean_group: e.target.value })} />
+          <div className="bot-row">
+              <Input id="zb-cgroup" placeholder="Mã nhóm vệ sinh" aria-label="Mã nhóm vệ sinh" value={form.clean_group} onChange={(e) => set({ clean_group: e.target.value })} />
               <Button type="button" onClick={() => call('/zalo/bot/send-test-clean', 'Đã gửi tin thử vào nhóm vệ sinh')}>Gửi thử</Button>
             </div>
-          </Field>
         </div>
         </div>
         <div className="bot-box">
@@ -238,22 +240,18 @@ export default function ZaloBotPanel() {
           <input type="checkbox" role="switch" className="ios-switch" aria-label="Bật hoặc tắt bot buổi quay" checked={form.shoot_on} onChange={(e) => flip('shoot', e.target.checked)} />
         </div>
         <div className="form-grid">
-          <Field label="Mã nhóm quay" htmlFor="zb-sgroup">
-            <div className="bot-row">
-              <Input id="zb-sgroup" value={form.shoot_group} onChange={(e) => set({ shoot_group: e.target.value })} />
+          <div className="bot-row">
+              <Input id="zb-sgroup" placeholder="Mã nhóm quay" aria-label="Mã nhóm quay" value={form.shoot_group} onChange={(e) => set({ shoot_group: e.target.value })} />
               <Button type="button" onClick={() => call('/zalo/bot/send-test-shoot', 'Đã gửi tin thử vào nhóm quay')}>Gửi thử</Button>
             </div>
-          </Field>
         </div>
         </div>
       </div>
-      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap', marginTop: 10 }}>
-        <Button type="button" onClick={() => { setDraft({ pt: { ...form.pt_tpl }, clean: { ...form.clean_tpl }, shoot: { ...form.shoot_tpl } }); setTplOpen(true) }}>Mẫu tin</Button>
-        <Button type="button" onClick={() => call('/zalo/bot/check', 'Kết nối bot thành công')}>Kiểm tra kết nối</Button>
-        <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Đang lưu...' : 'Lưu bot'}</Button>
-      </div>
-      <div className="bot-box" style={{ marginTop: 10 }}>
-        <h3>Báo cáo tháng</h3>
+    </Panel>
+    </div>
+    {zns && <div style={{ marginBottom: 16 }}>{zns}</div>}
+    <div className="report-half"><Panel title="Báo cáo tháng">
+      <div style={{ display: 'grid', gap: 8 }}>
         <p className="cell-sub">7:00 ngày 1 hằng tháng: tạo báo cáo tổng hợp tháng trước thành file PDF, đưa lên Google Drive của bạn và gửi liên kết vào nhóm PT & Sale. Kết nối bằng một đoạn Apps Script, không cần Client ID hay token. Dán địa chỉ Web app và bấm Lưu báo cáo là báo cáo tự chạy, xóa địa chỉ để tắt.</p>
         <Field label="Địa chỉ Web app Apps Script" htmlFor="zb-rurl" hint="Dán địa chỉ sau khi triển khai, dạng https://script.google.com/macros/s/.../exec">
           <Input id="zb-rurl" value={form.report_script_url} onChange={(e) => set({ report_script_url: e.target.value })} />
@@ -266,7 +264,7 @@ export default function ZaloBotPanel() {
           <Button type="button" disabled={!cfg.report_ready} onClick={reportSend}>Gửi ngay</Button>
         </div>
       </div>
-    </Panel>
+    </Panel></div>
     {scriptCode && (
       <Modal title="Kết nối Google Drive bằng Apps Script" onClose={() => setScriptCode('')} footer={<><Button onClick={() => { navigator.clipboard?.writeText(scriptCode).then(() => toast('Đã sao chép mã')).catch(() => {}) }}>Sao chép mã</Button><Button variant="primary" onClick={() => setScriptCode('')}>Đóng</Button></>}>
         <ol style={{ margin: '0 0 12px', paddingLeft: 20, display: 'grid', gap: 4 }}>

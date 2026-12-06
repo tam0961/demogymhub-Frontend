@@ -1024,3 +1024,11 @@ html:has(.scan-app), html:has(.scan-app) body { background: transparent; overflo
 .ipad-doc img { max-width: 100%; }
 .rte-area .ProseMirror, .doc-preview { max-width: 794px; margin: 0 auto; }
 .rte-area .ProseMirror img { cursor: move; touch-action: none; user-select: none; }
+.zalo-top.zalo-narrow { grid-template-columns: minmax(0, calc(25% - 1px)); }
+@media (max-width: 1000px) { .zalo-top.zalo-narrow { grid-template-columns: minmax(0, 1fr); } }
+.zalo-top.zalo-row { grid-template-columns: minmax(0, calc(25% - 1px)) minmax(0, 1fr); }
+@media (max-width: 1000px) { .zalo-top.zalo-row { grid-template-columns: minmax(0, 1fr); } }
+.report-half { width: 50%; margin-bottom: 16px; }
+@media (max-width: 1000px) { .report-half { width: 100%; } }
+.zalo-top.zalo-row { align-items: stretch; }
+.zalo-top.zalo-row .panel-head + .panel-body > .bot-boxes:first-child { margin-top: -24px; }

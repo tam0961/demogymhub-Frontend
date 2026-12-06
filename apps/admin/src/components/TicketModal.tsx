@@ -11,7 +11,7 @@ import { Button, Chip, Field, Input, MoneyInput, Select, Textarea } from './ui'
 import { PackageOptions } from './PackageOptions'
 import type { Contract, ListResp, PayMethod, Pkg, Ticket } from '../types'
 
-interface Props { type: TicketType; onClose: () => void; onDone: (t: Ticket) => void }
+interface Props { type: TicketType; contract?: Contract; onClose: () => void; onDone: (t: Ticket) => void }
 
 function PickCustomer({ onPick }: { onPick: (c: Contract) => void }) {
   const { branchId } = useBranch()
@@ -47,10 +47,10 @@ function PickCustomer({ onPick }: { onPick: (c: Contract) => void }) {
   )
 }
 
-export function TicketModal({ type, onClose, onDone }: Props) {
+export function TicketModal({ type, contract: preset, onClose, onDone }: Props) {
   const toast = useToast()
   const { user } = useAuth()
-  const [contract, setContract] = useState<Contract | null>(null)
+  const [contract, setContract] = useState<Contract | null>(preset ?? null)
   const [pkgs, setPkgs] = useState<Pkg[]>([])
   const [pkgId, setPkgId] = useState('')
   const [phone, setPhone] = useState('')
@@ -153,7 +153,7 @@ export function TicketModal({ type, onClose, onDone }: Props) {
                 <div>{contract.package.name} <Chip tone={contract.status === 'frozen' ? 'warn' : 'ok'}>{contract.status === 'frozen' ? 'Đang bảo lưu' : 'Đang diễn ra'}</Chip></div>
                 <div className="cell-sub">{contract.code} - {fmtDate(contract.start_date)} đến {fmtDate(contract.end_date)}</div>
               </div>
-              <Button small onClick={() => setContract(null)} disabled={busy}>Đổi khách</Button>
+              {!preset && <Button small onClick={() => setContract(null)} disabled={busy}>Đổi khách</Button>}
             </div>
           </div>
         )}

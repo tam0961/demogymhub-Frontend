@@ -64,7 +64,12 @@ const printDefaults: Record<string, { title: string; body: string }> = {
   transfer_form: { title: 'PHIẾU CHUYỂN NHƯỢNG HỢP ĐỒNG', body: 'Người chuyển: {{ten_hoi_vien}}\nNgười nhận: {{nguoi_nhan}}\nHợp đồng: {{ma_hop_dong}}\nPhí: {{phi_chuyen_nhuong}}' },
 }
 const printTpls: Record<string, { title: string; body: string }> = JSON.parse(JSON.stringify(printDefaults))
-const customerMailCfg = { auto_send: true, subject: '{{loai_phieu}} {{ma_hop_dong}} - TH Gym', intro: 'Chào {{ten_hoi_vien}},\n\nTH Gym gửi bạn {{loai_phieu_thuong}} đã ký, được đính kèm trong email này.', footer: 'Hẹn gặp bạn tại TH Gym.' }
+const eventMailCfg: Record<string, { enabled: boolean; subject: string; intro: string; footer: string; attach: boolean }> = {
+  new_contract: { enabled: false, subject: 'Hợp đồng {{ma_hop_dong}} - TH Gym', intro: 'Chào {{ten_hoi_vien}},\n\nTH Gym gửi bạn hợp đồng {{ma_hop_dong}} ({{goi_tap}}), hiệu lực từ {{ngay_bat_dau}} đến {{ngay_het_han}}.', footer: 'Cảm ơn bạn đã tin tưởng TH Gym.', attach: true },
+  ticket_freeze: { enabled: true, subject: 'Phiếu bảo lưu {{ma_hop_dong}} - TH Gym', intro: 'Chào {{ten_hoi_vien}},\n\nTH Gym gửi bạn phiếu bảo lưu hợp đồng {{ma_hop_dong}}, bảo lưu đến ngày {{bao_luu_den}}. File phiếu đã ký được đính kèm trong email này.', footer: 'Hẹn gặp bạn tại TH Gym.', attach: true },
+  ticket_transfer: { enabled: true, subject: 'Phiếu chuyển nhượng {{ma_hop_dong}} - TH Gym', intro: 'Chào {{ten_hoi_vien}},\n\nTH Gym gửi bạn phiếu chuyển nhượng hợp đồng {{ma_hop_dong}} cho {{nguoi_nhan}}. File phiếu đã ký được đính kèm trong email này.', footer: 'Hẹn gặp bạn tại TH Gym.', attach: true },
+  ticket_upgrade: { enabled: true, subject: 'Phiếu nâng cấp {{ma_hop_dong}} - TH Gym', intro: 'Chào {{ten_hoi_vien}},\n\nTH Gym gửi bạn phiếu nâng cấp gói tập của hợp đồng {{ma_hop_dong}}. File phiếu đã ký được đính kèm trong email này.', footer: 'Hẹn gặp bạn tại TH Gym.', attach: true },
+}
 const printEdited = new Set<string>()
 const sheetsCfg = { leads: { name: '', url: '' }, payroll: { name: '', url: '' }, pt_group: { name: '', url: '' } }
 const mktAds = { facebook: { account_id: '', has_token: false }, google_ads: { account_id: '', has_token: false }, maps: { account_id: '', has_token: false } }
@@ -1899,9 +1904,10 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     if (method === 'put') { printTpls[key] = { title: body.title, body: body.body }; printEdited.add(key); return ok({ key, ...printTpls[key], is_default: false }) }
     if (method === 'delete') { printTpls[key] = { ...printDefaults[key] }; printEdited.delete(key); return ok({ key, ...printTpls[key], is_default: true }) }
   }
-  if (url === '/settings/customer-mail') {
-    if (method === 'put') Object.assign(customerMailCfg, body)
-    return ok(customerMailCfg)
+  if (url.startsWith('/settings/event-mail')) {
+    const key = url.split('/')[3]
+    if (key && method === 'put') { eventMailCfg[key] = { ...body }; return ok(eventMailCfg[key]) }
+    return ok(eventMailCfg)
   }
   if (url === '/settings/sheets') {
     if (method === 'put') Object.assign(sheetsCfg, body)

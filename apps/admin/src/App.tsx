@@ -20,6 +20,7 @@ import Payments from './pages/Payments'
 import PtClasses from './pages/PtClasses'
 import PublicBooking from './pages/PublicBooking'
 import PtOne from './pages/PtOne'
+import EventSettings from './pages/EventSettings'
 import { ConnectSettings, ContractSettings, PaymentSettings } from './pages/SettingsCombos'
 import ZnsSettings from './pages/ZnsSettings'
 import PtDesk from './pages/PtDesk'
@@ -81,6 +82,7 @@ export default function App() {
         <Route path="settings/sheets" element={<Navigate to="/settings/connect" replace />} />
         <Route path="settings/sheet-sync" element={<Navigate to="/settings/connect" replace />} />
         <Route path="settings/zns" element={<PermRoute permission="system.manage_settings"><ZnsSettings /></PermRoute>} />
+        <Route path="settings/events" element={<PermRoute permission="system.manage_settings"><EventSettings /></PermRoute>} />
         <Route path="marketing/stats" element={<PermRoute permission="reports.view"><MarketingStats /></PermRoute>} />
         <Route path="pt/one"element={<PermRoute permission="pt_sessions.read"><PtOne /></PermRoute>} />
         <Route path="pt/desk" element={<PermRoute permission="pt_sessions.read"><PtDesk /></PermRoute>} />

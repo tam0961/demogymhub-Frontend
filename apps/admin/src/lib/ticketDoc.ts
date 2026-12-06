@@ -4,7 +4,7 @@ import { downloadBlob, fmtDate, fmtMoney } from './format'
 import { loadPrinter } from './printSettings'
 import { daysBetween, TICKET_LABEL, type TicketType } from './tickets'
 import type { Contract, Ticket } from '../types'
-import { fillMail, type CustomerMailCfg } from '../pages/CustomerMailSettings'
+import { fillMail, type EventMailCfg } from './mailEvents'
 
 interface Tpl { key: string; title: string; body: string }
 interface Payload { until?: string; to_member?: { name?: string; phone?: string }; applied?: { from?: { name?: string; code?: string; phone?: string } } }
@@ -48,7 +48,7 @@ export async function loadTicketDoc(t: Ticket) {
   const [{ data: cd }, tpls, mailCfg] = await Promise.all([
     api.get<{ data: Contract }>(`/contracts/${t.contract_id}`),
     api.get<{ data: Tpl[] }>('/settings/print-templates').then((r) => r.data.data).catch(() => [] as Tpl[]),
-    api.get<{ data: CustomerMailCfg }>('/settings/customer-mail').then((r) => r.data.data).catch(() => null),
+    api.get<{ data: Record<string, EventMailCfg> }>('/settings/event-mail').then((r) => r.data.data[`ticket_${t.type}`] ?? null).catch(() => null),
   ])
   const tpl = tpls.find((x) => x.key === key) ?? FALLBACK[key]
   const values = ticketValues(cd.data, t)
@@ -56,7 +56,7 @@ export async function loadTicketDoc(t: Ticket) {
     to: cd.data.member.email?.trim() ?? '',
     branchId: cd.data.branch_id,
     rows: ticketRows(cd.data, t),
-    subject: fillMail(mailCfg?.subject ?? '{{loai_phieu}} {{ma_hop_dong}} - TH Gym', { loai_phieu: `Phiếu ${TICKET_LABEL[t.type].toLowerCase()}`, ma_hop_dong: cd.data.code, ten_hoi_vien: cd.data.member.name }),
+    subject: fillMail(mailCfg?.subject ?? '{{loai_phieu}} {{ma_hop_dong}} - TH Gym', { loai_phieu: `Phiếu ${TICKET_LABEL[t.type].toLowerCase()}`, ma_hop_dong: cd.data.code, ten_hoi_vien: cd.data.member.name, bao_luu_den: fmtDate((t.payload as Payload | null)?.until), nguoi_nhan: (t.payload as Payload | null)?.to_member?.name ?? '' }),
     main: docMainHtml(tpl.title, tpl.body, values),
     html: renderDocHtml(tpl.title, tpl.body, values, false, loadPrinter()),
   }

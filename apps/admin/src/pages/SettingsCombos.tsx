@@ -1,12 +1,9 @@
 import { usePermission } from '../context/usePermission'
 import Forbidden from './Forbidden'
 import PrintTemplates from './PrintTemplates'
-import CustomerMailSettings from './CustomerMailSettings'
 import BankSettings from './BankSettings'
 import InvoiceSettings from './InvoiceSettings'
 import Devices from './Devices'
-import SheetSettings from './SheetSettings'
-import SheetSync from './SheetSync'
 
 function useSections(parts: [string, () => JSX.Element][]) {
   const { can } = usePermission()
@@ -14,7 +11,7 @@ function useSections(parts: [string, () => JSX.Element][]) {
 }
 
 export function ContractSettings() {
-  const out = useSections([['system.manage_settings', () => <PrintTemplates embedded />], ['system.manage_settings', () => <CustomerMailSettings embedded />]])
+  const out = useSections([['system.manage_settings', () => <PrintTemplates embedded />]])
   return out.length ? <>{out}</> : <Forbidden />
 }
 
@@ -24,6 +21,6 @@ export function PaymentSettings() {
 }
 
 export function ConnectSettings() {
-  const out = useSections([['devices.manage', () => <Devices embedded />], ['system.manage_settings', () => <SheetSettings embedded />], ['system.manage_settings', () => <SheetSync embedded />]])
+  const out = useSections([['devices.manage', () => <Devices embedded />]])
   return out.length ? <>{out}</> : <Forbidden />
 }

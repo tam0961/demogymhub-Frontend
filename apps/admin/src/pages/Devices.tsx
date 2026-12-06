@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { useAuth } from '../context/AuthContext'
-import { Button, Chip, Field, Input, PageHeader, SectionTitle, Panel, Select, useToast } from '../components/ui'
+import { useBranch } from '../context/BranchContext'
+import { Button, Chip, Field, Input, PageHeader, SectionTitle, Panel, useToast } from '../components/ui'
 import { ConfirmDialog } from '../components/Dialogs'
 import { copyText } from './Expiring'
 import InbodyFolder from '../components/InbodyFolder'
-import PrinterSetup from '../components/PrinterSetup'
+import IpadDevice from '../components/IpadDevice'
 
 interface Device { id: string; name: string; branch_id: string; branch_name?: string; device_key: string; last_seen_at: string | null; paused?: boolean }
 const pushUrl = (key: string) => `${window.location.origin}/api/public/attendance/hikvision/${key}`
@@ -16,7 +17,8 @@ export default function Devices({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth()
   const [devices, setDevices] = useState<Device[]>([])
   const [name, setName] = useState('')
-  const [branch, setBranch] = useState(user?.branches.length === 1 ? user.branches[0].id : '')
+  const { branchId } = useBranch()
+  const branch = branchId || user?.branches.find((b) => b.code === 'q7')?.id || user?.branches[0]?.id || ''
   const [err, setErr] = useState('')
   const [pausing, setPausing] = useState<Device | null>(null)
   const [pauseBusy, setPauseBusy] = useState(false)
@@ -68,20 +70,19 @@ export default function Devices({ embedded = false }: { embedded?: boolean }) {
   return (
     <>
       {embedded ? <SectionTitle title="Thiết bị" sub={"Kết nối máy chấm công khuôn mặt."} /> : <PageHeader title="Thiết bị" sub="Kết nối máy chấm công khuôn mặt." />}
-      <Panel title="Máy chấm công Hikvision">
-        <p className="cell-sub">
+      <Panel>
+        <p className="cell-sub" style={{ margin: "8px 0" }}>
           Tạo một thiết bị cho mỗi máy, rồi vào trang cài đặt của máy: Cấu hình, Mạng, Cài đặt nâng cao, HTTP Listening (hoặc Event Receiver). Dán địa chỉ bên dưới vào mục URL, bật gửi sự kiện kiểm soát ra vào. Sau đó gán mã nhân viên trên máy cho tài khoản ở Nhân sự, Nhân viên.
         </p>
         {err && <div className="form-error" role="alert">{err}</div>}
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>Thiết bị</th><th>Chi nhánh</th><th>Địa chỉ nhận dữ liệu</th><th>Trạng thái</th><th>Lần cuối nhận</th><th /></tr></thead>
+            <thead><tr><th>Thiết bị</th><th>Địa chỉ nhận dữ liệu</th><th>Trạng thái</th><th>Lần cuối nhận</th><th /></tr></thead>
             <tbody>
-              {devices.length === 0 && <tr><td colSpan={6} className="cell-sub">Chưa có thiết bị.</td></tr>}
+              {devices.length === 0 && <tr><td colSpan={5} className="cell-sub">Chưa có thiết bị.</td></tr>}
               {devices.map((d) => (
                 <tr key={d.id}>
                   <td><span className="cell-main">{d.name}</span></td>
-                  <td>{d.branch_name}</td>
                   <td><code style={{ wordBreak: 'break-all' }}>{pushUrl(d.device_key)}</code></td>
                   <td>{d.paused ? <Chip tone="warn">Đang tạm dừng</Chip> : live(d) ? <Chip tone="ok">Đang kết nối</Chip> : <Chip tone="bad">Cầu nối đang tắt</Chip>}</td>
                   <td>{d.last_seen_at ? new Date(d.last_seen_at).toLocaleString('vi-VN') : <Chip tone="warn">Chưa nhận dữ liệu</Chip>}</td>
@@ -99,20 +100,14 @@ export default function Devices({ embedded = false }: { embedded?: boolean }) {
         </div>
         <form onSubmit={add} style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 12, flexWrap: 'wrap' }}>
           <Field label="Tên thiết bị" htmlFor="dv-name"><Input id="dv-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Cổng chính" /></Field>
-          {(user?.branches.length ?? 0) > 1 && (
-            <Field label="Chi nhánh" htmlFor="dv-branch">
-              <Select id="dv-branch" required value={branch} onChange={(e) => setBranch(e.target.value)}>
-                <option value="">Chọn chi nhánh</option>
-                {user?.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </Select>
-            </Field>
-          )}
           <Button type="submit" variant="primary">Thêm thiết bị</Button>
         </form>
       </Panel>
       {pausing && <ConfirmDialog title="Tạm dừng kết nối máy chấm công" message={`Khi tạm dừng, khách quét mặt ở "${pausing.name}" sẽ không hiện popup, không tự check-in và không nhận việc đăng ký khuôn mặt. Bấm "Tiếp tục kết nối" để bật lại.`} confirmLabel="Tạm dừng" busy={pauseBusy} onConfirm={() => setPaused(pausing, true)} onClose={() => setPausing(null)} />}
-      <InbodyFolder />
-      <PrinterSetup />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 12, marginTop: 12 }}>
+        <InbodyFolder />
+        <IpadDevice />
+      </div>
     </>
   )
 }
