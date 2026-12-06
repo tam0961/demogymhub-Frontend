@@ -55,7 +55,7 @@ export default function InbodyFolder() {
       </div>
       {res && (
         <div style={{ marginTop: 12 }}>
-          <div>Đọc {res.files} file: nhập mới <b>{res.imported}</b>, trùng {res.duplicate}, bỏ qua {res.skipped} dòng lỗi.</div>
+          <div>Đọc {res.files} file: nhập mới <b>{res.imported}</b>, trùng {res.duplicate}, bổ sung năm sinh <b>{res.birth_filled}</b> hội viên, bỏ qua {res.skipped} dòng lỗi.</div>
           {res.unmatched.length > 0 && <div className="cell-sub">Không thấy hội viên với SĐT: {res.unmatched.join(', ')}</div>}
           {res.bad.length > 0 && <div className="cell-sub">File không đọc được: {res.bad.join('; ')}</div>}
         </div>

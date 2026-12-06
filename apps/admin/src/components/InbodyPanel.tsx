@@ -6,7 +6,8 @@ import { changeText, trendLines, type TrendKey } from '../lib/inbody'
 import { folderSupported, getSavedDir, scanInbodyDir } from '../lib/inbodyFolder'
 import { usePermission } from '../context/usePermission'
 import { Button, useToast } from './ui'
-import { MealPlanFormModal, MealPlanViewModal, type MealPlan, type MealPrefill } from './MealPlanPanel'
+import { Modal } from './Modal'
+import { MealPlanFormModal, MealPlanViewModal, MealSheet, emailSheet, type MealPlan, type MealPrefill } from './MealPlanPanel'
 import type { InbodyRecord, ListResp } from '../types'
 
 const SERIES: { key: TrendKey; label: string; unit: string; color: string }[] = [
@@ -110,6 +111,15 @@ export function InbodyPanel({ memberId, inbodyPath, mealBase, name = '', canCrea
   const [error, setError] = useState('')
   const [form, setForm] = useState<{ record: InbodyRecord; plan?: MealPlan } | null>(null)
   const [viewing, setViewing] = useState<{ plan: MealPlan; on: string; rec: InbodyRecord } | null>(null)
+  const [mailing, setMailing] = useState<MealPlan | null>(null)
+  const [confirmMail, setConfirmMail] = useState<{ plan: MealPlan; on: string } | null>(null)
+  useEffect(() => {
+    if (!mailing || !mealBase) return
+    const t = setTimeout(() => {
+      emailSheet(mealBase, name).then(() => toast('Đã gửi mail cho khách')).catch((e) => toast(apiError(e).message || 'Không gửi được mail', true)).finally(() => setMailing(null))
+    }, 50)
+    return () => clearTimeout(t)
+  }, [mailing, mealBase, name, toast])
   const path = inbodyPath ?? `/members/${memberId}/inbody`
 
   const load = useCallback(async () => {
@@ -137,7 +147,7 @@ export function InbodyPanel({ memberId, inbodyPath, mealBase, name = '', canCrea
       const dir = folderSupported() ? await getSavedDir() : undefined
       if (!dir) { toast('Chưa chọn thư mục máy InBody. Vào Thiết lập, Thiết bị để chọn.', true); return }
       const out = await scanInbodyDir(dir, false)
-      toast(out.imported ? `Đã nhập ${out.imported} lần đo mới` : 'Không có lần đo mới')
+      toast([out.imported ? `Đã nhập ${out.imported} lần đo mới` : 'Không có lần đo mới', out.birth_filled ? `bổ sung năm sinh ${out.birth_filled} hội viên` : ''].filter(Boolean).join(', '))
       await load()
     } catch (e) {
       toast(e instanceof Error && !('response' in e) ? e.message : apiError(e).message, true)
@@ -174,7 +184,7 @@ export function InbodyPanel({ memberId, inbodyPath, mealBase, name = '', canCrea
                         <td>{i + 1}</td>
                         <td>{fmtDate(r.measured_on)}{r.measured_at ? ` ${hhmm(r.measured_at)}` : ''}</td>
                         <td>
-                          {p ? <span style={{ display: 'inline-flex', gap: 6 }}><Button small onClick={() => setViewing({ plan: p, on: r.measured_on, rec: r })}>Xem</Button>{canEditPlan && <Button small onClick={() => setForm({ record: r, plan: p })}>Sửa</Button>}</span>
+                          {p ? <span style={{ display: 'inline-flex', gap: 6 }}><Button small onClick={() => setViewing({ plan: p, on: r.measured_on, rec: r })}>Xem</Button>{canEditPlan && <Button small onClick={() => setForm({ record: r, plan: p })}>Sửa</Button>}<Button small disabled={!!mailing} onClick={() => setConfirmMail({ plan: p, on: r.measured_on })}>{mailing?.id === p.id ? 'Đang gửi...' : 'Gửi mail'}</Button></span>
                             : canCreatePlan ? <Button small variant="primary" onClick={() => setForm({ record: r })}>Tạo</Button>
                             : <span className="cell-sub">Chưa có</span>}
                         </td>
@@ -187,6 +197,16 @@ export function InbodyPanel({ memberId, inbodyPath, mealBase, name = '', canCrea
           )}
         </>
       )}
+      {confirmMail && (
+        <Modal
+          title="Gửi mail meal plan"
+          onClose={() => setConfirmMail(null)}
+          footer={<><Button onClick={() => setConfirmMail(null)}>Hủy</Button><Button variant="primary" onClick={() => { setMailing(confirmMail.plan); setConfirmMail(null) }}>Gửi mail</Button></>}
+        >
+          <p>Gửi bảng dinh dưỡng của {name}, InBody ngày {fmtDate(confirmMail.on)}, tới email của khách (file PDF đính kèm)?</p>
+        </Modal>
+      )}
+      {mailing && <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, width: 794 }}><MealSheet name={name} inputs={mailing.inputs} result={mailing.result} /></div>}
       {form && mealBase && <MealPlanFormModal base={mealBase} name={name} record={form.record} plan={form.plan} prefill={prefill} onClose={() => setForm(null)} onSaved={() => { setForm(null); setViewing(null); void load() }} />}
       {viewing && <MealPlanViewModal name={name} plan={viewing.plan} measuredOn={viewing.on} canEdit={canEditPlan} onEdit={() => { setForm({ record: viewing.rec, plan: viewing.plan }); setViewing(null) }} onClose={() => setViewing(null)} />}
     </section>

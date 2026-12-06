@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { CreateFlowError, STEP_LABEL, runCreateContract, type CreateOutcome } from '../lib/contracts'
-import { METHODS, METHOD_LABEL, isPtCategory, fmtDate, fmtMoney, parseMoney, todayISO } from '../lib/format'
+import { METHODS, METHOD_LABEL, isPtCategory, fmtDate, fmtMoney, parseMoney, todayISO, dobFromYear, validBirthYear, yearOfDob } from '../lib/format'
 import { PackageOptions } from '../components/PackageOptions'
 import { BANKS, bankReady, loadBank, transferContent, vietQrUrl } from '../lib/bank'
 import { createIpadSession, getBranchIpad, getIpadSession, ipadUrl, setIpadStage } from '../lib/ipad'
@@ -150,9 +150,9 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
   const nameOk = existing ? !!member : name.trim().length > 1
   const phoneOk = existing ? true : phone.trim().length >= 8
   const memberGender = existing ? member?.gender || gender : gender
-  const memberDob = existing ? member?.dob?.slice(0, 10) || dob : dob
+  const memberDob = existing ? yearOfDob(member?.dob) || dob : dob
   const genderOk = !needsPt || !!memberGender
-  const dobOk = !needsPt || (!!memberDob && memberDob <= todayISO())
+  const dobOk = !needsPt || validBirthYear(memberDob)
   const pkgOk = !!pkg
   const startOk = !!start
   const saleOk = !!saleId || sales.length === 0
@@ -219,7 +219,7 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
         }
       }
       if (existing && member && needsPt) {
-        const fix = { ...(!member.dob && dob ? { dob } : {}), ...(!member.gender && gender ? { gender } : {}) }
+        const fix = { ...(!member.dob && dobFromYear(dob) ? { dob: dobFromYear(dob)! } : {}), ...(!member.gender && gender ? { gender } : {}) }
         if (Object.keys(fix).length) {
           try {
             await api.patch(`/members/${member.id}`, fix)
@@ -233,7 +233,7 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
       const out = await runCreateContract(
         (url, body) => api.post(url, body),
         {
-          member: existing && member ? { id: member.id } : { name, phone, gender, dob: dob || undefined, branch_id: branch },
+          member: existing && member ? { id: member.id } : { name, phone, gender, dob: dobFromYear(dob) ?? undefined, branch_id: branch },
           email: !existing && groupEmail ? groupEmail : null,
           package_id: pkg.id,
           promo,
@@ -401,8 +401,8 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
                       <Button onClick={() => setFaceOpen(true)} disabled={existing && (!member || !can('members.update'))}>{curFaceId ? 'Cập nhật khuôn mặt' : 'Tạo khuôn mặt'}</Button>
                     </div>
                   </div>
-                  <Field label="Ngày sinh" htmlFor="cn-dob" required={needsPt} error={showErr && !dobOk ? 'Gói PT cần ngày sinh khách' : undefined}>
-                    <Input id="cn-dob" type="date" max={todayISO()} invalid={showErr && !dobOk} readOnly={existing && !!member?.dob} value={memberDob} onChange={(e) => setDob(e.target.value)} />
+                  <Field label="Năm sinh" htmlFor="cn-dob" required={needsPt} error={showErr && !dobOk ? 'Gói PT cần năm sinh khách (4 chữ số)' : undefined}>
+                    <Input id="cn-dob" inputMode="numeric" maxLength={4} placeholder="Ví dụ: 1998" invalid={showErr && !dobOk} readOnly={existing && !!member?.dob} value={memberDob} onChange={(e) => setDob(e.target.value.replace(/\D/g, ''))} />
                   </Field>
                   <Field label="Email" htmlFor="cn-email" required={emailReq} error={email.trim() && !emailOk ? 'Email chưa đúng định dạng' : undefined}>
                     <Input id="cn-email" type="email" placeholder="Email hội viên" required={emailReq} invalid={(showErr && !emailReqOk) || (!!email.trim() && !emailOk)} value={email} onChange={(e) => { setEmailTouched(true); setEmail(e.target.value) }} />

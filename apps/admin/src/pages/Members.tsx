@@ -4,7 +4,7 @@ import { api } from '../lib/api'
 import { fetchAll } from '../lib/fetchAll'
 import { apiError } from '../lib/errors'
 import { nameLines } from '../lib/nameLines'
-import { GENDER_LABEL, METHOD_LABEL, downloadBlob, fmtDate, fmtDateTime, fmtMoney, daysLeftText, memberStatus, toCSV, CONTRACT_STATUS, PT_REASON } from '../lib/format'
+import { GENDER_LABEL, METHOD_LABEL, downloadBlob, dobFromYear, validBirthYear, yearOfDob, fmtDate, fmtDateTime, fmtMoney, daysLeftText, memberStatus, toCSV, CONTRACT_STATUS, PT_REASON } from '../lib/format'
 import { hasHsd } from '../lib/pt'
 import { useAuth } from '../context/AuthContext'
 import { useBranch } from '../context/BranchContext'
@@ -485,7 +485,7 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
         <dl className="kv">
           <dt>Mã hội viên</dt><dd>{member.code}</dd>
           <dt>Điện thoại</dt><dd>{member.phone}</dd>
-          <dt>Giới tính</dt><dd>{member.gender ? GENDER_LABEL[member.gender] : '-'}{member.dob ? ` (${Math.floor((Date.now() - new Date(member.dob).getTime()) / 31557600000)} tuổi)` : ''}</dd>
+          <dt>Giới tính</dt><dd>{member.gender ? GENDER_LABEL[member.gender] : '-'}{member.dob ? ` (sinh ${yearOfDob(member.dob)}, ${new Date().getFullYear() - Number(yearOfDob(member.dob))} tuổi)` : ''}</dd>
           <dt>Ngày tham gia</dt><dd>{fmtDate(member.created_at)}</dd>
           {member.email && <><dt>Email</dt><dd>{member.email}</dd></>}
           <dt>Mã Face ID</dt><dd>{member.face_id || '-'}</dd>
@@ -603,7 +603,7 @@ export function MemberModal({ member, onClose, onSaved }: { member: Member | nul
     phone: member?.phone ?? '',
     email: member?.email ?? '',
     gender: member?.gender ?? '',
-    dob: member?.dob?.slice(0, 10) ?? '',
+    dob: yearOfDob(member?.dob),
     status: member?.status ?? 'active',
     branch_id: member?.branch_id ?? branchId ?? branches[0]?.id ?? '',
   })
@@ -619,7 +619,8 @@ export function MemberModal({ member, onClose, onSaved }: { member: Member | nul
   const nameOk = f.name.trim().length > 0
   const phoneOk = f.phone.trim().length >= 8
   const branchOk = !!f.branch_id
-  const missing = [nameOk, phoneOk, branchOk].filter((x) => !x).length
+  const yearOk = !f.dob.trim() || validBirthYear(f.dob)
+  const missing = [nameOk, phoneOk, branchOk, yearOk].filter((x) => !x).length
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -630,7 +631,7 @@ export function MemberModal({ member, onClose, onSaved }: { member: Member | nul
     }
     setBusy(true)
     setErrs({})
-    const body = { ...f, email: f.email || null, gender: f.gender || null, dob: f.dob || null }
+    const body = { ...f, email: f.email || null, gender: f.gender || null, dob: dobFromYear(f.dob, member?.dob) }
     try {
       if (member) {
         const r = await api.patch(`/members/${member.id}`, body)
@@ -701,8 +702,8 @@ export function MemberModal({ member, onClose, onSaved }: { member: Member | nul
             <Field label="Giới tính" htmlFor="m-gender">
               <Segmented<string> fill ariaLabel="Giới tính" value={f.gender} options={[{ value: 'male', label: 'Nam' }, { value: 'female', label: 'Nữ' }]} onChange={(v) => set('gender', (v === f.gender ? '' : v) as Gender | '')} />
             </Field>
-            <Field label="Ngày sinh" htmlFor="m-dob">
-              <Input id="m-dob" type="date" value={f.dob} onChange={(e) => set('dob', e.target.value)} />
+            <Field label="Năm sinh" htmlFor="m-dob" error={showErr && !yearOk ? 'Nhập năm sinh 4 chữ số, ví dụ 1998' : undefined}>
+              <Input id="m-dob" inputMode="numeric" maxLength={4} placeholder="Ví dụ: 1998" invalid={showErr && !yearOk} value={f.dob} onChange={(e) => set('dob', e.target.value.replace(/\D/g, ''))} />
             </Field>
           </div>
         </section>

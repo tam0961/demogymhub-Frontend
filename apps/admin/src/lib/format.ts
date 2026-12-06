@@ -28,6 +28,14 @@ export function daysLeftText(end: string | null | undefined, today: string = tod
   return `Còn ${n} ngày`
 }
 
+export const yearOfDob = (d?: string | null) => (d ? d.slice(0, 4) : '')
+export const validBirthYear = (y: string) => /^\d{4}$/.test(y.trim()) && Number(y) >= 1900 && Number(y) <= new Date().getFullYear()
+export const dobFromYear = (y: string, prev?: string | null) => {
+  const t = y.trim()
+  if (!validBirthYear(t)) return null
+  return prev && prev.slice(0, 4) === t ? prev.slice(0, 10) : `${t}-01-01`
+}
+
 export type ChipTone = 'ok' | 'warn' | 'bad' | 'neutral'
 export function memberStatus(
   c: { status: ContractStatus; end_date?: string | null; start_date?: string | null } | null | undefined,

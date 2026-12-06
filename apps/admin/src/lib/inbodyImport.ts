@@ -1,4 +1,4 @@
-export interface InbodyImportRow { phone: string; measured_on: string; measured_at?: string; weight: number; height: number; body_fat: number; muscle: number }
+export interface InbodyImportRow { phone: string; birth_year?: number; measured_on: string; measured_at?: string; weight: number; height: number; body_fat: number; muscle: number }
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/^\d+ /, '')
 
@@ -41,7 +41,8 @@ const FIELDS: Record<'measured_on' | 'weight' | 'height' | 'body_fat' | 'muscle'
   body_fat: ['pbf', 'percent body fat', 'ty le mo'],
   muscle: ['smm', 'skeletal muscle mass', 'khoi luong co'],
 }
-const PHONE_FIELDS = ['mobile number', 'phone number', 'tel', 'phone', 'so dien thoai', 'sdt']
+const BIRTH_FIELDS = ['date of birth', 'birth date', 'birthday', 'ngay sinh', 'nam sinh']
+const PHONE_FIELDS = ['id', 'mobile number', 'phone number', 'tel', 'phone', 'so dien thoai', 'sdt']
 
 function pickColumn(headers: string[], names: string[]): number {
   const h = headers.map(fold)
@@ -92,6 +93,7 @@ export function parseInbodyCsv(text: string): { rows: InbodyImportRow[]; skipped
     if (idx[k] < 0) missing.push(k)
   }
   const phoneCols = phonesOf(headers)
+  const birthCol = pickColumn(headers, BIRTH_FIELDS)
   if (!phoneCols.length) missing.unshift('phone')
   if (missing.length) return { rows: [], skipped: all.length - 1, missing }
   const rows: InbodyImportRow[] = []
@@ -100,7 +102,8 @@ export function parseInbodyCsv(text: string): { rows: InbodyImportRow[]; skipped
     const date = toIsoDate(r[idx.measured_on] ?? '')
     const phone = phoneCols.map((i) => (r[i] ?? '').replace(/\D/g, '')).find((d) => d.length >= 9 && d.length <= 11) ?? ''
     const at = toIsoDateTime(r[idx.measured_on] ?? '')
-    const o = { phone, measured_on: date ?? '', ...(at ? { measured_at: at } : {}), weight: num(r[idx.weight]), height: num(r[idx.height]), body_fat: num(r[idx.body_fat]), muscle: num(r[idx.muscle]) }
+    const by = birthCol >= 0 ? Number((r[birthCol] ?? '').trim().match(/(?:^|\D)((?:19|20)\d{2})(?:\D|$)/)?.[1]) : NaN
+    const o = { phone, ...(Number.isFinite(by) ? { birth_year: by } : {}), measured_on: date ?? '', ...(at ? { measured_at: at } : {}), weight: num(r[idx.weight]), height: num(r[idx.height]), body_fat: num(r[idx.body_fat]), muscle: num(r[idx.muscle]) }
     if (!date || !phone || [o.weight, o.height, o.body_fat, o.muscle].some((v) => !Number.isFinite(v))) { skipped++; continue }
     rows.push(o)
   }
