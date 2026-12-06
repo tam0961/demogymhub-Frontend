@@ -10,6 +10,7 @@ export interface PrintTpl { key: string; title: string; body: string; is_default
 export const TEMPLATE_LABEL: Record<string, string> = {
   contract_member: 'Hợp đồng member',
   contract_pt: 'Hợp đồng PT',
+  contract_pt_group: 'Hợp đồng PT nhóm',
   contract_deposit: 'Hợp đồng cọc',
   freeze_form: 'Phiếu bảo lưu',
   transfer_form: 'Phiếu chuyển nhượng',

@@ -14,7 +14,7 @@ export const bodyHtml = (body: string, values: Record<string, string>) =>
     ? DOMPurify.sanitize(body.replace(/\{\{(\w+)\}\}/g, (m, k: string) => (k in values ? escapeHtml(values[k]) : m)))
     : `<pre>${escapeHtml(fillTemplate(body, values))}</pre>`
 
-export const templateKeyOf = (category: string | undefined) => (category === 'pt_1on1' || category === 'pt_1on2' || category === 'pt_group' ? 'contract_pt' : 'contract_member')
+export const templateKeyOf = (category: string | undefined) => (category === 'pt_group' ? 'contract_pt_group' : category === 'pt_1on1' || category === 'pt_1on2' ? 'contract_pt' : 'contract_member')
 
 export function contractValues(c: Contract & { branch?: { name: string } | null }): Record<string, string> {
   return {
