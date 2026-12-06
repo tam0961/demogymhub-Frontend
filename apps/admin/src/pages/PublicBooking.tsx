@@ -7,7 +7,7 @@ import './publicBooking.css'
 interface Session { id: string; date: string; start: string; end: string; muscle_group: string | null; capacity: number; left: number }
 interface Listing { branch: { code: string; name: string }; sessions: Session[]; max_pick: number; week: { from: string; to: string }; now: string }
 interface Booked { class_id: string; date: string; start: string; end: string; muscle_group: string | null }
-type Lookup = { state: 'idle' } | { state: 'wait' } | { state: 'found'; name: string; email: string | null } | { state: 'none' } | { state: 'error'; text: string }
+type Lookup = { state: 'idle' } | { state: 'wait' } | { state: 'found'; name: string; email: string | null; startsOn: string | null } | { state: 'none' } | { state: 'error'; text: string }
 
 const DEFAULT_SLOTS = ['06:30-07:45', '20:00-21:15']
 const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
@@ -27,7 +27,7 @@ const ERR_TEXT: Record<string, string> = {
   MEMBER_PACKAGE_EXPIRED: 'Gói hội viên của bạn đã hết hạn.',
   TOO_MANY: 'Chỉ chọn tối đa 5 buổi mỗi lần.',
 }
-const REASON_TEXT: Record<string, string> = { full: 'đã đầy', closed: 'đã đóng đăng ký', duplicate: 'bạn đã đăng ký rồi', no_sessions: 'bạn đã hết buổi PT nhóm' }
+const REASON_TEXT: Record<string, string> = { full: 'đã đầy', closed: 'đã đóng đăng ký', duplicate: 'bạn đã đăng ký rồi', no_sessions: 'bạn đã hết buổi PT nhóm', before_start: 'chưa đến ngày bắt đầu gói' }
 
 export default function PublicBooking() {
   const [params] = useSearchParams()
@@ -68,8 +68,8 @@ export default function PublicBooking() {
     setLookup({ state: 'wait' })
     const t = setTimeout(async () => {
       try {
-        const { data: r } = await api.get<{ data: { found: boolean; name?: string; email?: string | null } }>('/public/member', { params: { phone } })
-        setLookup(r.data.found ? { state: 'found', name: r.data.name ?? '', email: r.data.email ?? null } : { state: 'none' })
+        const { data: r } = await api.get<{ data: { found: boolean; name?: string; email?: string | null; starts_on?: string | null } }>('/public/member', { params: { phone } })
+        setLookup(r.data.found ? { state: 'found', name: r.data.name ?? '', email: r.data.email ?? null, startsOn: r.data.starts_on ?? null } : { state: 'none' })
         try { localStorage.setItem('pb_phone', phone) } catch { /* ignore */ }
       } catch (e) {
         const status = (e as { response?: { status?: number } }).response?.status
@@ -89,7 +89,8 @@ export default function PublicBooking() {
     const all = Array.from({ length: 7 }, (_, i) => addDays(data.week.from, i))
     return all.filter((d) => dowOf(d) !== 0 || data.sessions.some((s) => s.date === d))
   }, [data])
-  const cell = useMemo(() => new Map((data?.sessions ?? []).map((s) => [`${s.date}|${s.start}-${s.end}`, s])), [data])
+  const startsOn = lookup.state === 'found' ? lookup.startsOn : null
+  const cell = useMemo(() => new Map((data?.sessions ?? []).filter((s) => !startsOn || s.date >= startsOn).map((s) => [`${s.date}|${s.start}-${s.end}`, s])), [data, startsOn])
   const today = data ? new Date(new Date(data.now).getTime() + 7 * 3600000).toISOString().slice(0, 10) : ''
   const max = data?.max_pick ?? 5
 
