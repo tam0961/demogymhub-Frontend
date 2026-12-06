@@ -1014,7 +1014,7 @@ html:has(.scan-app), html:has(.scan-app) body { background: transparent; overflo
 .rte-area .ProseMirror table, .doc-preview table { width: 100%; border-collapse: collapse; }
 .rte-area .ProseMirror td, .rte-area .ProseMirror th { padding: 4px 8px; vertical-align: top; border: 1px dashed #bbb; }
 .doc-preview td, .doc-preview th { padding: 4px 8px; vertical-align: top; }
-.rte-area .ProseMirror img, .doc-preview img { max-width: 100%; }
+.rte-area .ProseMirror img, .doc-preview img { max-width: 100%; position: relative; z-index: 5; mix-blend-mode: multiply; }
 .rte-area .ProseMirror img.ProseMirror-selectednode { outline: 2px solid var(--brand-deep); }
 .rte-code { border: 0; border-radius: 0; font: 12px/1.5 monospace; width: 100%; }
 .ipad-doc { max-height: 52vh; overflow: auto; margin: 12px 0; padding: 14px 18px; background: #fff; color: #111; border: 1px solid var(--line); border-radius: var(--r-md); font: 14px/1.6 'Be Vietnam Pro', Arial, sans-serif; }
