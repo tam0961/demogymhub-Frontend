@@ -253,6 +253,7 @@ export default function RichTemplateEditor({ value, onChange, insertRef }: { val
   if (!editor) return null
   return (
     <div className="rte">
+      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true"><filter id="img-ink" colorInterpolationFilters="sRGB"><feComponentTransfer><feFuncA type="linear" slope="2.5" /></feComponentTransfer></filter></svg>
       <Toolbar editor={editor} code={code} toggleCode={() => setCode((v) => !v)} />
       {code
         ? <textarea className="input rte-code" aria-label="Mã HTML" rows={18} value={value} onChange={(e) => onChange(e.target.value)} spellCheck={false} />
