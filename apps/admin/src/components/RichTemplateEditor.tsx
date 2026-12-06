@@ -123,7 +123,10 @@ function Toolbar({ editor, code, toggleCode }: { editor: Editor; code: boolean; 
       <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { void pickImage(e.target.files?.[0]); e.target.value = '' }} />
       {img && (
         <>
-          <Btn on={() => resize(-20)} label="Ảnh −" title="Thu nhỏ ảnh" />
+          <label className="rte-width" title="Chiều rộng ảnh, chiều cao tự theo tỉ lệ" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13 }}>Rộng
+            <input type="number" min={30} max={900} step={10} aria-label="Chiều rộng ảnh (px)" style={{ width: 64 }} className="input" value={parseInt(String(editor.getAttributes('image').width ?? ''), 10) || ''} onChange={(e) => { const v = Number(e.target.value); if (v >= 30) c().updateAttributes('image', { width: `${Math.min(900, v)}px` }).run() }} />
+          </label>
+          <Btn on={() => resize(-20)} label="Ảnh −" title="Thu nhỏ ảnh (giữ tỉ lệ). Hoặc kéo góc dưới phải của ảnh" />
           <Btn on={() => resize(20)} label="Ảnh +" title="Phóng to ảnh" />
           <Btn on={() => nudge('dx', -5)} label="←" title="Dịch ảnh sang trái" />
           <Btn on={() => nudge('dx', 5)} label="→" title="Dịch ảnh sang phải" />
@@ -198,6 +201,23 @@ export default function RichTemplateEditor({ value, onChange, insertRef }: { val
       if (!node || node.type.name !== 'image') return
       e.preventDefault()
       editor.chain().setNodeSelection(pos).run()
+      const rect = t.getBoundingClientRect()
+      if (e.clientX > rect.right - 18 && e.clientY > rect.bottom - 18) {
+        const w0 = rect.width
+        const grow = (ev: PointerEvent) => {
+          const cur = editor.state.doc.nodeAt(pos)
+          if (!cur || cur.type.name !== 'image') return
+          const width = `${Math.max(30, Math.round(w0 + ev.clientX - e.clientX))}px`
+          editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { ...cur.attrs, width }))
+        }
+        const stop = () => {
+          document.removeEventListener('pointermove', grow)
+          document.removeEventListener('pointerup', stop)
+        }
+        document.addEventListener('pointermove', grow)
+        document.addEventListener('pointerup', stop)
+        return
+      }
       const start = { x: e.clientX, y: e.clientY, dx: Number(node.attrs.dx) || 0, dy: Number(node.attrs.dy) || 0 }
       const move = (ev: PointerEvent) => {
         const cur = editor.state.doc.nodeAt(pos)
@@ -213,12 +233,20 @@ export default function RichTemplateEditor({ value, onChange, insertRef }: { val
       document.addEventListener('pointermove', move)
       document.addEventListener('pointerup', up)
     }
+    const hover = (e: MouseEvent) => {
+      const t = e.target as HTMLElement
+      if (t.tagName !== 'IMG') return
+      const r = t.getBoundingClientRect()
+      t.style.cursor = e.clientX > r.right - 18 && e.clientY > r.bottom - 18 ? 'nwse-resize' : 'move'
+    }
+    dom.addEventListener('mousemove', hover)
     const noNativeDrag = (e: DragEvent) => { if ((e.target as HTMLElement).tagName === 'IMG') e.preventDefault() }
     dom.addEventListener('pointerdown', onDown)
     dom.addEventListener('dragstart', noNativeDrag)
     return () => {
       dom.removeEventListener('pointerdown', onDown)
       dom.removeEventListener('dragstart', noNativeDrag)
+      dom.removeEventListener('mousemove', hover)
     }
   }, [editor])
 
