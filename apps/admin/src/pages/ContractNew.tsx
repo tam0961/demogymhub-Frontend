@@ -129,6 +129,7 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [member?.id, existing])
   const cur = existing ? member?.current_contract : null
+  const chainEnd = existing && renewedFromId(member) && cur?.end_date && cur.end_date >= todayISO() ? cur.end_date : null
   const runningEnd = cur && cur.status === 'active' && cur.end_date && cur.end_date >= todayISO() ? cur.end_date : null
   useEffect(() => {
     if (promoType && !promoAllowed(promoType, pkg?.type)) { setPromoType(''); setPromoValue('') }
@@ -432,7 +433,7 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
                   <PackageOptions pkgs={pkgs} />
                 </Select>
               </Field>
-              <Field label="Ngày bắt đầu" htmlFor="cn-start" required><Input id="cn-start" invalid={showErr && !startOk} type="date" value={start} onChange={(e) => { setStart(e.target.value); setStartTouched(true) }} /></Field>
+              <Field label={<>Ngày bắt đầu<span className="req" aria-hidden="true"> *</span>{chainEnd && <small className="hint-muted" style={{ marginLeft: 6, fontWeight: 400, fontSize: 11, whiteSpace: "nowrap" }}>Nối tiếp gói cũ, HH {fmtDate(chainEnd).slice(0, 5)}</small>}</>} htmlFor="cn-start"><Input id="cn-start" invalid={showErr && !startOk} type="date" value={start} onChange={(e) => { setStart(e.target.value); setStartTouched(true) }} /></Field>
               <Field label="Ngày hết hạn" htmlFor="cn-end">
                 <Input id="cn-end" readOnly value={pkg ? (qt.endDate ? fmtDate(qt.endDate) : 'Tính khi kích hoạt') : ''} />
               </Field>

@@ -30,7 +30,7 @@ export function Button({ variant = 'secondary', small, className = '', type = 'b
 }
 
 interface FieldProps {
-  label: string
+  label: ReactNode
   error?: string
   hint?: string
   full?: boolean

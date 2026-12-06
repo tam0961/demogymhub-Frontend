@@ -97,6 +97,7 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
   const { can } = usePermission()
   const toast = useToast()
   const navigate = useNavigate()
+  const [allEvents, setAllEvents] = useState(false)
   const [c, setC] = useState<Contract | null>(null)
   const [error, setError] = useState('')
   const [dlg, setDlg] = useState<Dlg>(null)
@@ -293,7 +294,7 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
 
         <Panel title="Lịch sử hợp đồng" count={`${(c.events ?? []).length} sự kiện`}>
           <ol className="timeline">
-            {(c.events ?? []).slice().reverse().map((e) => (
+            {(c.events ?? []).slice().reverse().slice(0, allEvents ? undefined : 4).map((e) => (
               <li key={e.id}>
                 <b>{EVENT_LABEL[e.type] ?? e.type}</b>
                 <div className="cell-sub">{fmtDateTime(e.created_at)}{e.by_user_name ? `, ${e.by_user_name}` : ''}</div>
@@ -303,6 +304,7 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
             ))}
             {(c.events ?? []).length === 0 && <li className="hint-muted">Chưa có sự kiện</li>}
           </ol>
+          {(c.events ?? []).length > 4 && <button type="button" className="btn btn-sm" style={{ marginTop: 10 }} onClick={() => setAllEvents(!allEvents)}>{allEvents ? 'Thu gọn' : `Xem thêm ${(c.events ?? []).length - 4} sự kiện`}</button>}
         </Panel>
       </div>
 
