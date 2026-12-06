@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { Button, Field, Input, PageHeader, SectionTitle, Panel, Tabs, useToast } from '../components/ui'
-import { bodyHtml, isHtmlBody, textToHtml } from '../lib/printDoc'
+import { bodyHtml, isHtmlBody, renderDocHtml, textToHtml } from '../lib/printDoc'
 import RichTemplateEditor from '../components/RichTemplateEditor'
 
 export interface PrintTpl { key: string; title: string; body: string; is_default: boolean }
@@ -73,6 +73,7 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
   const [base, setBase] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [versions, setVersions] = useState<{ index: number; title: string; saved_at: string }[]>([])
 
   const pick = useCallback((list: PrintTpl[], key: string) => {
     const t = list.find((r) => r.key === key)
@@ -90,7 +91,22 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
 
   const current = rows.find((r) => r.key === tab)
   const dirty = !!current && (current.title !== title || base !== body)
+  const loadVersions = useCallback((k: string) => {
+    api.get<{ data: { index: number; title: string; saved_at: string }[] }>(`/settings/print-templates/${k}/versions`).then((r) => setVersions(r.data.data)).catch(() => setVersions([]))
+  }, [])
+  useEffect(() => { loadVersions(tab) }, [tab, loadVersions])
   const change = (k: string) => { setTab(k); pick(rows, k) }
+  const loadVersion = async (index: string) => {
+    if (index === '') return
+    try {
+      const { data } = await api.get<{ data: { title: string; body: string } }>(`/settings/print-templates/${tab}/versions/${index}`)
+      setTitle(data.data.title)
+      setBody(isHtmlBody(data.data.body) ? data.data.body : textToHtml(data.data.body))
+      toast('Đã mở bản cũ, bấm Lưu để dùng bản này làm mẫu')
+    } catch (e) {
+      setError(apiError(e).message)
+    }
+  }
   const replaceRow = (t: PrintTpl) => setRows((rs) => rs.map((r) => (r.key === t.key ? t : r)))
 
   const insert = (key: string) => {
@@ -102,10 +118,14 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
     setBusy(true)
     setError('')
     try {
-      const { data } = await api.put<{ data: PrintTpl }>(`/settings/print-templates/${tab}`, { title: title.trim(), body })
+      const { data } = await api.put<{ data: PrintTpl & { drive?: { status: string; error?: string } } }>(`/settings/print-templates/${tab}`, { title: title.trim(), body })
       replaceRow(data.data)
       setBase(body)
-      toast('Đã lưu mẫu in')
+      loadVersions(tab)
+      const d = data.data.drive
+      if (d?.status === 'ok') toast('Đã lưu mẫu, bản nháp đã lưu vào thư mục Drive')
+      else if (d?.status === 'error') toast(`Đã lưu mẫu, chưa lưu được lên Drive: ${d.error ?? ''}`, true)
+      else toast('Đã lưu mẫu in, chưa cấu hình Drive nên không có bản nháp trên Drive')
     } catch (e) {
       setError(apiError(e).message)
     } finally {
@@ -131,6 +151,13 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
     }
   }
 
+  const preview = () => {
+    const w = window.open('', '_blank')
+    if (!w) { toast('Trình duyệt đang chặn cửa sổ mới, hãy cho phép rồi thử lại', true); return }
+    w.document.write(renderDocHtml(title, body, sampleValues(), true))
+    w.document.close()
+  }
+
   const printTest = () => {
     const w = window.open('', '_blank')
     if (!w) return
@@ -150,6 +177,14 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
         <Panel title="Soạn mẫu" note={current?.is_default ? 'Đang dùng mặc định' : 'Đã tùy chỉnh'}>
           <div className="form-grid">
             <Field label="Tiêu đề" htmlFor="pt-title" full><Input id="pt-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} /></Field>
+            {versions.length > 0 && (
+              <Field label="Các bản đã lưu (bản mới nhất đang được dùng để tạo hợp đồng)" htmlFor="pt-versions" full>
+                <select id="pt-versions" className="input" defaultValue="" onChange={(e) => { void loadVersion(e.target.value); e.target.value = '' }}>
+                  <option value="">Mở bản cũ để xem hoặc dùng lại...</option>
+                  {versions.map((v) => <option key={v.index} value={v.index}>{v.index === 0 ? 'Mới nhất' : `Bản cũ ${v.index}`} - {new Date(v.saved_at).toLocaleString('vi-VN')}</option>)}
+                </select>
+              </Field>
+            )}
             <div className="full">
               <div className="hint-muted" style={{ marginBottom: 6 }}>Nội dung</div>
               <RichTemplateEditor value={body} onChange={setBody} insertRef={insertRef} />
@@ -163,6 +198,7 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
             <div className="full" style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
               <Button onClick={reset} disabled={busy || current?.is_default}>Khôi phục mặc định</Button>
               <Button onClick={printTest}>In thử</Button>
+              <Button onClick={preview}>Xem trước</Button>
               <Button variant="primary" onClick={save} disabled={busy || !dirty || !title.trim()}>{busy ? 'Đang lưu...' : 'Lưu'}</Button>
             </div>
           </div>
