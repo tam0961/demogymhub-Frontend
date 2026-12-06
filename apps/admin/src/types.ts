@@ -62,6 +62,7 @@ export interface CurrentContract {
   end_date: string | null
   sessions_left: number | null
   next_start_date?: string | null
+  next_package?: { package_name: string; start_date: string | null } | null
 }
 export type PackageType = 'day' | 'month' | 'session'
 export type PackageCategory = 'member' | 'pt_1on1' | 'pt_1on2' | 'pt_group'
@@ -285,6 +286,7 @@ export interface ExpiringRow {
   package_name: string
   end_date: string
   days_left: number
+  next_package?: { package_name: string; start_date: string | null } | null
   branch: Branch
 }
 

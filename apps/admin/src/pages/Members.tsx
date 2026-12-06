@@ -24,6 +24,8 @@ import type { Branch, CheckinItem, Contract, Gender, ListResp, Me, Member, Membe
 
 const STATUS_OPTIONS = ['Còn hạn', 'Sắp hết hạn', 'Hết hạn', 'Bảo lưu', 'Chưa bắt đầu', 'Chưa kích hoạt', 'Chờ ký', 'Đã hủy']
 
+export const nextPackageNote = (n: { package_name: string; start_date: string | null } | null | undefined) => (n ? `Gói mới ${n.package_name}${n.start_date ? ` - bắt đầu ${fmtDate(n.start_date)}` : ''}` : '')
+
 export function statusOf(m: Member) {
   if (m.current_contract?.next_start_date) return { label: 'Chưa bắt đầu', tone: 'warn' as const }
   if (m.current_contract !== undefined) return memberStatus(m.current_contract)
@@ -70,7 +72,7 @@ export function memberColumns(showBranch: boolean, branchOf: (m: Member) => Bran
       ),
     },
     { key: 'phone', className: 'mb-phone', header: 'Số điện thoại', sortValue: (m) => m.phone, render: (m) => m.phone },
-    { key: 'status', className: 'mb-status', header: 'Trạng thái', sortValue: (m) => statusOf(m).label, render: (m) => { const s = statusOf(m); return <Chip tone={s.tone}>{s.label}</Chip> } },
+    { key: 'status', className: 'mb-status', header: 'Trạng thái', sortValue: (m) => statusOf(m).label, render: (m) => { const s = statusOf(m); return <><Chip tone={s.tone}>{s.label}</Chip>{s.label === 'Sắp hết hạn' && m.current_contract?.next_package && <div className="cell-sub">{nextPackageNote(m.current_contract.next_package)}</div>}</> } },
   ]
   if (showBranch) cols.push({ key: 'branch', header: 'Chi nhánh', sortValue: (m) => branchOf(m)?.name, render: (m) => <BranchTag branch={branchOf(m)} /> })
   cols.push(

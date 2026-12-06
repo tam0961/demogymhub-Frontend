@@ -48,7 +48,7 @@ export default function Expiring() {
   const columns = useMemo<Column<ExpiringRow>[]>(() => [
     { key: 'code', header: 'Mã', sortValue: (r) => r.member_code, render: (r) => r.member_code },
     { key: 'name', header: 'Hội viên', sortValue: (r) => r.name, render: (r) => <><MemberLink id={r.member_id}>{r.name}</MemberLink><div className="cell-sub">{r.phone}</div></> },
-    { key: 'pkg', header: 'Gói', sortValue: (r) => r.package_name, render: (r) => r.package_name },
+    { key: 'pkg', header: 'Gói', sortValue: (r) => r.package_name, render: (r) => <>{r.package_name}{r.next_package && <div className="cell-sub">{`Gói mới ${r.next_package.package_name}${r.next_package.start_date ? ` - bắt đầu ${fmtDate(r.next_package.start_date)}` : ''}`}</div>}</> },
     { key: 'end', header: 'Hết hạn', numeric: true, sortValue: (r) => r.end_date, render: (r) => fmtDate(r.end_date) },
     { key: 'left', header: 'Còn lại', numeric: true, sortValue: (r) => r.days_left, render: (r) => (r.days_left === 0 ? 'Hôm nay' : `${r.days_left} ngày`) },
     { key: 'copy', header: '', render: (r) => <Button small onClick={(e) => { e.stopPropagation(); copy(r) }}>Sao chép tin nhắn</Button> },

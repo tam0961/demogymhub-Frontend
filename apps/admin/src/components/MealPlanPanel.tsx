@@ -22,7 +22,7 @@ const withBold = (t: string) => {
   return k > 0 && k < 48 ? <><b>{t.slice(0, k + 1)}</b>{t.slice(k + 1)}</> : t
 }
 
-export interface StratEdit { editing: boolean; boxes: { title: string; text: string }[]; dirty: boolean; onToggle: () => void; onChange: (i: number, k: 'title' | 'text', v: string) => void; onReset: () => void; save?: { label: string; disabled: boolean; onClick: () => void }; onPrint?: () => void; onDownload?: () => void }
+export interface StratEdit { editing: boolean; boxes: { title: string; text: string }[]; dirty: boolean; onToggle: () => void; onChange: (i: number, k: 'title' | 'text', v: string) => void; onReset: () => void; save?: { label: string; disabled: boolean; onClick: () => void }; onPrint?: () => void; onDownload?: () => void; onEmail?: () => void; emailing?: boolean }
 
 export function MealSheet({ name, inputs: i, result: r, strat }: { name: string; inputs: MealInputs; result: MealResult; at?: string; strat?: StratEdit }) {
   const perKg = (g: number) => (g / i.weight).toFixed(2).replace(/0$/, '')
@@ -111,6 +111,7 @@ export function MealSheet({ name, inputs: i, result: r, strat }: { name: string;
           <Button small onClick={strat.onToggle}>{strat.editing ? 'Xong' : 'Sửa'}</Button>
           {strat.onPrint && <Button small onClick={strat.onPrint}>In / PDF</Button>}
           {strat.onDownload && <Button small onClick={strat.onDownload}>Tải xuống</Button>}
+          {strat.onEmail && <Button small disabled={strat.emailing} onClick={strat.onEmail}>{strat.emailing ? 'Đang gửi...' : 'Gửi mail'}</Button>}
           {strat.save && <Button small variant="primary" disabled={strat.save.disabled} onClick={strat.save.onClick}>{strat.save.label}</Button>}
           {strat.dirty && <Button small onClick={strat.onReset}>Khôi phục mặc định</Button>}
         </div>
@@ -121,9 +122,9 @@ export function MealSheet({ name, inputs: i, result: r, strat }: { name: string;
   )
 }
 
-export async function downloadSheet(name: string) {
+async function renderSheetPdf(name: string, scale: number, quality: number) {
   const src = document.querySelector<HTMLElement>('.mp-sheet')
-  if (!src) return
+  if (!src) return null
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')])
   const root = document.documentElement
   const host = document.createElement('div')
@@ -136,17 +137,30 @@ export async function downloadSheet(name: string) {
   root.style.zoom = '1'
   document.body.appendChild(host)
   try {
-    const canvas = await html2canvas(host, { scale: 2, backgroundColor: '#ffffff' })
+    const canvas = await html2canvas(host, { scale, backgroundColor: '#ffffff' })
     const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
     const pw = pdf.internal.pageSize.getWidth()
     const ph = pdf.internal.pageSize.getHeight()
     const k = Math.min(pw / canvas.width, ph / canvas.height)
-    pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, canvas.width * k, canvas.height * k)
-    pdf.save(`Meal-plan-${name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-')}.pdf`)
+    pdf.addImage(canvas.toDataURL('image/jpeg', quality), 'JPEG', 0, 0, canvas.width * k, canvas.height * k)
+    return { pdf, filename: `Meal-plan-${name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-')}.pdf` }
   } finally {
     host.remove()
     root.style.zoom = prevZoom
   }
+}
+
+export async function downloadSheet(name: string) {
+  const r = await renderSheetPdf(name, 2, 0.95)
+  if (r) r.pdf.save(r.filename)
+}
+
+export async function emailSheet(base: string, name: string) {
+  const r = await renderSheetPdf(name, 1.5, 0.75)
+  if (!r) return
+  const b64 = r.pdf.output('datauristring').split(',')[1] ?? ''
+  if (b64.length > 1_000_000) throw new Error('File PDF quá lớn để gửi mail, hãy dùng Tải xuống')
+  await api.post(`${base}/email`, { filename: r.filename, pdf_base64: b64 })
 }
 
 export function printSheet() {
@@ -182,6 +196,7 @@ export function MealPlanFormModal({ base, name, record, plan, prefill, onClose, 
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState(false)
   const [asking, setAsking] = useState(false)
+  const [emailing, setEmailing] = useState(false)
   const toBoxes = (st: MealResult['strategy']) => st.map((x) => ({ title: x.title, text: x.items.join(NL) }))
   const [custom, setCustom] = useState<{ title: string; text: string }[] | null>(() => (plan && JSON.stringify(calcMealPlan(plan.inputs).strategy) !== JSON.stringify(plan.result.strategy) ? toBoxes(plan.result.strategy) : null))
   const set = (k: keyof typeof EMPTY) => (e: { target: { value: string } }) => setF((c) => ({ ...c, [k]: e.target.value }))
@@ -241,7 +256,7 @@ export function MealPlanFormModal({ base, name, record, plan, prefill, onClose, 
           <div className="mp-seg"><span>Tạng người *</span><Segmented<string> fill ariaLabel="Tạng người" value={f.body_type} options={[{ value: 'I', label: 'I' }, { value: 'O', label: 'O' }, { value: 'V', label: 'V' }]} onChange={(v) => setF((c) => ({ ...c, body_type: v }))} /></div>
           <label className="full">Thực phẩm dị ứng (cách nhau bằng dấu phẩy)<input maxLength={300} placeholder="Ví dụ: tôm, trứng" value={f.allergies} onChange={set('allergies')} /></label>
         </div>
-        {result ? <MealSheet name={name} inputs={inputs as MealInputs} result={result} strat={{ editing, boxes, dirty: !!custom, onToggle: () => setEditing((v) => !v), onChange: editBox, onReset: () => { setCustom(null); setEditing(false) }, save: { label: saving ? 'Đang lưu...' : 'Lưu', disabled: !ok || saving, onClick: save }, onPrint: () => setAsking(true), onDownload: () => { setEditing(false); setTimeout(() => void downloadSheet(name).catch((e) => toast(e instanceof Error ? e.message : 'Không tải được PDF', true)), 0) } }} /> : <div className="mp-empty"><b>Bảng xem trước</b><span>{missing.length ? 'Hồ sơ khách chưa đủ thông tin để lập bảng.' : 'Chọn tạng người (I, O hoặc V) để xem bảng thiết kế tại đây.'}</span></div>}
+        {result ? <MealSheet name={name} inputs={inputs as MealInputs} result={result} strat={{ editing, boxes, dirty: !!custom, onToggle: () => setEditing((v) => !v), onChange: editBox, onReset: () => { setCustom(null); setEditing(false) }, save: { label: saving ? 'Đang lưu...' : 'Lưu', disabled: !ok || saving, onClick: save }, onPrint: () => setAsking(true), onDownload: () => { setEditing(false); setTimeout(() => void downloadSheet(name).catch((e) => toast(e instanceof Error ? e.message : 'Không tải được PDF', true)), 0) }, emailing, onEmail: () => { setEditing(false); setEmailing(true); setTimeout(() => void emailSheet(base, name).then(() => toast('Đã gửi mail cho khách')).catch((e) => toast(apiError(e).message || 'Không gửi được mail', true)).finally(() => setEmailing(false)), 0) } }} /> : <div className="mp-empty"><b>Bảng xem trước</b><span>{missing.length ? 'Hồ sơ khách chưa đủ thông tin để lập bảng.' : 'Chọn tạng người (I, O hoặc V) để xem bảng thiết kế tại đây.'}</span></div>}
       </div>
     </Modal>
       {asking && (

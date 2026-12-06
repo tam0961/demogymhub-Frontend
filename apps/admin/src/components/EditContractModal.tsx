@@ -45,6 +45,8 @@ export function EditContractModal({ contract, onClose, onDone }: { contract: Con
   }
   const changed = Object.keys(body()).length > 1
   const paid = contract.paid_amount
+  const selPkg = pkgs.find((p) => p.id === pkgId)
+  const showSessions = selPkg ? selPkg.type !== 'month' : contract.sessions_total != null
 
   const save = async () => {
     setErr('')
@@ -87,10 +89,10 @@ export function EditContractModal({ contract, onClose, onDone }: { contract: Con
       <Field label="Tổng tiền hợp đồng" htmlFor="ec-total" hint={`Đã thu ${paid.toLocaleString('vi-VN')} ₫, tổng tiền không được thấp hơn số này.`}>
         <MoneyInput id="ec-total" value={total} onValueChange={setTotal} />
       </Field>
-      <div className="form-grid">
+      {showSessions && <div className="form-grid">
         <Field label="Tổng số buổi" htmlFor="ec-st"><Input id="ec-st" inputMode="numeric" placeholder="Không có" value={sTotal} onChange={(e) => setSTotal(e.target.value.replace(/\D/g, ''))} /></Field>
         <Field label="Số buổi còn lại" htmlFor="ec-sl"><Input id="ec-sl" inputMode="numeric" placeholder="Không có" value={sLeft} onChange={(e) => setSLeft(e.target.value.replace(/\D/g, ''))} /></Field>
-      </div>
+      </div>}
       <Field label="Ghi chú" htmlFor="ec-note"><Textarea id="ec-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
       <Field label="Lý do sửa (bắt buộc, lưu vào lịch sử hợp đồng)" htmlFor="ec-reason"><Input id="ec-reason" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
     </Modal>

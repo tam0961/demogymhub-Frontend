@@ -1015,6 +1015,13 @@ export const mockAdapter: AxiosAdapter = async (config) => {
       return ok({ id: r.id })
     }
   }
+  const mpe = url.match(/^\/members\/([^/]+)\/meal-plans\/email$/)
+  if (mpe && method === 'post') {
+    need('mealplan.read')
+    const m = members.find((x) => x.id === mpe[1])
+    if (!m?.email) fail(config, 400, 'NO_EMAIL', 'Khách chưa có email')
+    return ok({ sent: true, to: m!.email })
+  }
   const mpu = url.match(/^\/members\/([^/]+)\/meal-plans\/([^/]+)$/)
   if (mpu && method === 'put') {
     need('mealplan.update')
