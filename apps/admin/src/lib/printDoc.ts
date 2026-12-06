@@ -1,5 +1,5 @@
 import DOMPurify from 'dompurify'
-import { METHOD_LABEL, fmtDate, fmtDateTime, fmtMoney, todayISO } from './format'
+import { GENDER_LABEL, METHOD_LABEL, fmtDate, fmtDateTime, fmtMoney, todayISO } from './format'
 import { paymentCode } from './contracts'
 import { paperCss, type PrinterSettings } from './printSettings'
 import type { Contract, Payment } from '../types'
@@ -16,8 +16,15 @@ export const bodyHtml = (body: string, values: Record<string, string>) =>
 
 export const templateKeyOf = (category: string | undefined) => (category === 'pt_group' ? 'contract_pt_group' : category === 'pt_1on1' || category === 'pt_1on2' ? 'contract_pt' : 'contract_member')
 
+const monthsBetween = (a: string | null, b: string | null) => (a && b ? String(Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / 86400000 / 30.4))) : '-')
+
 export function contractValues(c: Contract & { branch?: { name: string } | null }): Record<string, string> {
+  const first = [...(c.payments ?? [])].sort((x, y) => x.created_at.localeCompare(y.created_at))[0]
+  const method = first?.method ?? c.last_payment_method
   return {
+    gioi_tinh: c.member.gender ? (GENDER_LABEL as Record<string, string>)[c.member.gender] ?? '-' : '-', ngay_sinh: c.member.dob ? fmtDate(c.member.dob) : '-', email: c.member.email ?? '-',
+    so_buoi: c.sessions_total != null ? String(c.sessions_total) : '-', so_thang: monthsBetween(c.start_date, c.end_date), loai_hop_dong: c.renewed_from_id ? 'Gia hạn' : 'Mới',
+    han_thanh_toan: c.due_date ? fmtDate(c.due_date) : '-', gia_tri_goi: fmtMoney(c.total_amount + c.discount), giam_gia: fmtMoney(c.discount), phuong_thuc: method ? METHOD_LABEL[method] : '-',
     chi_nhanh: c.branch?.name ?? '', ten_hoi_vien: c.member.name, ma_hoi_vien: c.member.code, sdt: c.member.phone,
     ma_hop_dong: c.code, goi_tap: c.package.name, ngay_bat_dau: c.start_date ? fmtDate(c.start_date) : '-', ngay_het_han: c.end_date ? fmtDate(c.end_date) : '-',
     tong_tien: fmtMoney(c.total_amount), da_thanh_toan: fmtMoney(c.paid_amount), con_thieu: fmtMoney(c.debt_amount),

@@ -140,7 +140,7 @@ export interface Contract {
   renewed_from_id: string | null
   note: string | null
   created_at: string
-  member: { id: string; code: string; name: string; phone: string; email?: string | null }
+  member: { id: string; code: string; name: string; phone: string; email?: string | null; gender?: string | null; dob?: string | null }
   package: { id: string; name: string; type: PackageType; category: PackageCategory }
   usage_deadline?: string | null
   bundle_of_id?: string | null

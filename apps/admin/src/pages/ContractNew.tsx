@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { CreateFlowError, STEP_LABEL, runCreateContract, type CreateOutcome } from '../lib/contracts'
-import { METHODS, METHOD_LABEL, isPtCategory, fmtDate, fmtMoney, parseMoney, todayISO, dobFromYear, validBirthYear, yearOfDob } from '../lib/format'
+import { GENDER_LABEL, METHODS, METHOD_LABEL, isPtCategory, fmtDate, fmtMoney, parseMoney, todayISO, dobFromYear, validBirthYear, yearOfDob } from '../lib/format'
 import { PackageOptions } from '../components/PackageOptions'
 import { BANKS, bankReady, loadBank, transferContent, vietQrUrl } from '../lib/bank'
 import { createIpadSession, getBranchIpad, getIpadSession, ipadUrl, setIpadStage } from '../lib/ipad'
@@ -292,6 +292,10 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
         ma_hop_dong: '(cấp khi lưu)', goi_tap: pkg.name, ngay_bat_dau: fmtDate(start), ngay_het_han: qt.endDate ? fmtDate(qt.endDate) : '-',
         tong_tien: fmtMoney(qt.total), da_thanh_toan: fmtMoney(qt.paid), con_thieu: fmtMoney(qt.remain),
         nhan_vien_sale: sales.find((u) => u.id === saleId)?.name ?? '-', pt_phu_trach: pts.find((u) => u.id === ptId)?.name ?? '-', ngay_in: fmtDate(todayISO()),
+        gioi_tinh: existing ? '-' : gender ? (GENDER_LABEL as Record<string, string>)[gender] ?? '-' : '-', ngay_sinh: existing ? '-' : dob ? fmtDate(dob) : '-', email: existing ? member?.email ?? '-' : email || '-',
+        so_buoi: qt.sessions != null ? String(qt.sessions) : '-', so_thang: qt.endDate ? String(Math.max(1, Math.round((Date.parse(qt.endDate) - Date.parse(start)) / 86400000 / 30.4))) : '-', loai_hop_dong: existing && renewedFromId(member) ? 'Gia hạn' : 'Mới',
+        han_thanh_toan: nextPay ? fmtDate(nextPay) : '-', gia_tri_goi: fmtMoney(qt.gross), giam_gia: fmtMoney(qt.discount), phuong_thuc: qt.paid > 0 ? METHOD_LABEL[method] : '-',
+        bao_luu_tu: '-', bao_luu_den: '-', phi_bao_luu: '-', so_buoi_con: '-', so_ngay_con: '-',
         so_ngay_bao_luu: '-', ly_do: '-', nguoi_nhan: '-', sdt_nguoi_nhan: '-', phi_chuyen_nhuong: '-',
       }) : undefined
       if (paidShown.current) {
