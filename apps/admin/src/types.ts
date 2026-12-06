@@ -136,6 +136,7 @@ export interface Contract {
   signed_at: string | null
   activated_at: string | null
   frozen_until: string | null
+  frozen_remaining_days?: number | null
   renewed_from_id: string | null
   note: string | null
   created_at: string
@@ -197,6 +198,7 @@ export interface TodayTasks {
   unpaid: { count: number; total_debt: number; items: { id: string; code: string; member_name: string; debt_amount: number; due_date?: string | null; overdue_days?: number }[] }
   expiring_in_2_days: { count: number; items: { id: string; code: string; member_name: string; end_date: string }[] }
   pending_refunds: { count: number; items: { id: string; contract_code: string; amount: number }[] }
+  freeze_due?: { count: number; items: { id: string; code: string; member_name: string; frozen_until: string | null }[] }
 }
 
 export interface CheckinStatsBranch { branch: Branch; checkins_today: number; denied_today: number; inside_now: number; by_hour: { hour: number; count: number }[] }

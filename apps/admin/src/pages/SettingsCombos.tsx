@@ -1,6 +1,5 @@
 import { usePermission } from '../context/usePermission'
 import Forbidden from './Forbidden'
-import TermsSettings from './TermsSettings'
 import PrintTemplates from './PrintTemplates'
 import BankSettings from './BankSettings'
 import InvoiceSettings from './InvoiceSettings'
@@ -14,7 +13,7 @@ function useSections(parts: [string, () => JSX.Element][]) {
 }
 
 export function ContractSettings() {
-  const out = useSections([['system.manage_settings', () => <TermsSettings embedded />], ['system.manage_settings', () => <PrintTemplates embedded />]])
+  const out = useSections([['system.manage_settings', () => <PrintTemplates embedded />]])
   return out.length ? <>{out}</> : <Forbidden />
 }
 

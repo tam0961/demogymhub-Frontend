@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { Button, Field, Input, PageHeader, SectionTitle, Panel, Tabs, useToast } from '../components/ui'
-import { fillTemplate } from '../lib/printDoc'
+import { bodyHtml, isHtmlBody, textToHtml } from '../lib/printDoc'
+import RichTemplateEditor from '../components/RichTemplateEditor'
 
 export interface PrintTpl { key: string; title: string; body: string; is_default: boolean }
 
@@ -33,6 +34,11 @@ export const PLACEHOLDERS: { key: string; label: string; sample: string }[] = [
   { key: 'ngay_in', label: 'Ngày in', sample: '19/11/2026' },
   { key: 'so_ngay_bao_luu', label: 'Số ngày bảo lưu', sample: '30' },
   { key: 'ly_do', label: 'Lý do', sample: 'Đi công tác' },
+  { key: 'bao_luu_tu', label: 'Bảo lưu từ ngày', sample: '04/08/2026' },
+  { key: 'bao_luu_den', label: 'Bảo lưu đến ngày', sample: '04/08/2027' },
+  { key: 'phi_bao_luu', label: 'Phí bảo lưu', sample: '500.000 ₫' },
+  { key: 'so_buoi_con', label: 'Số buổi còn lại', sample: '9' },
+  { key: 'so_ngay_con', label: 'Số ngày còn lại của gói', sample: '45' },
   { key: 'nguoi_nhan', label: 'Người nhận chuyển nhượng', sample: 'Trần Thị Bình' },
   { key: 'sdt_nguoi_nhan', label: 'SĐT người nhận', sample: '0987654321' },
   { key: 'phi_chuyen_nhuong', label: 'Phí chuyển nhượng', sample: '500.000 ₫' },
@@ -48,18 +54,21 @@ const escapeHtml = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<
 
 export default function PrintTemplates({ embedded = false }: { embedded?: boolean }) {
   const toast = useToast()
-  const area = useRef<HTMLTextAreaElement>(null)
+  const insertRef = useRef<((t: string) => void) | null>(null)
   const [rows, setRows] = useState<PrintTpl[]>([])
   const [tab, setTab] = useState(ORDER[0])
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
+  const [base, setBase] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
   const pick = useCallback((list: PrintTpl[], key: string) => {
     const t = list.find((r) => r.key === key)
     setTitle(t?.title ?? '')
-    setBody(t?.body ?? '')
+    const b = t ? (isHtmlBody(t.body) ? t.body : textToHtml(t.body)) : ''
+    setBody(b)
+    setBase(b)
   }, [])
 
   useEffect(() => {
@@ -69,18 +78,13 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
   }, [pick])
 
   const current = rows.find((r) => r.key === tab)
-  const dirty = !!current && (current.title !== title || current.body !== body)
+  const dirty = !!current && (current.title !== title || base !== body)
   const change = (k: string) => { setTab(k); pick(rows, k) }
   const replaceRow = (t: PrintTpl) => setRows((rs) => rs.map((r) => (r.key === t.key ? t : r)))
 
   const insert = (key: string) => {
-    const el = area.current
-    const token = `{{${key}}}`
-    if (!el) { setBody((b) => b + token); return }
-    const s = el.selectionStart
-    const e = el.selectionEnd
-    setBody(body.slice(0, s) + token + body.slice(e))
-    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(s + token.length, s + token.length) })
+    if (insertRef.current) insertRef.current(`{{${key}}}`)
+    else setBody((b) => b + `{{${key}}}`)
   }
 
   const save = async () => {
@@ -89,6 +93,7 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
     try {
       const { data } = await api.put<{ data: PrintTpl }>(`/settings/print-templates/${tab}`, { title: title.trim(), body })
       replaceRow(data.data)
+      setBase(body)
       toast('Đã lưu mẫu in')
     } catch (e) {
       setError(apiError(e).message)
@@ -104,7 +109,9 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
       const { data } = await api.delete<{ data: PrintTpl }>(`/settings/print-templates/${tab}`)
       replaceRow(data.data)
       setTitle(data.data.title)
-      setBody(data.data.body)
+      const b = isHtmlBody(data.data.body) ? data.data.body : textToHtml(data.data.body)
+      setBody(b)
+      setBase(b)
       toast('Đã khôi phục mẫu mặc định')
     } catch (e) {
       setError(apiError(e).message)
@@ -116,7 +123,7 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
   const printTest = () => {
     const w = window.open('', '_blank')
     if (!w) return
-    const html = `<!doctype html><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>body{font:14px/1.6 'Be Vietnam Pro',Arial,sans-serif;margin:40px}h1{text-align:center;font-size:20px}pre{white-space:pre-wrap;font:inherit}</style><h1>${escapeHtml(fillTemplate(title, sampleValues()))}</h1><pre>${escapeHtml(fillTemplate(body, sampleValues()))}</pre>`
+    const html = `<!doctype html><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>body{font:14px/1.6 'Be Vietnam Pro',Arial,sans-serif;margin:40px}table{width:100%;border-collapse:collapse}td,th{padding:4px 8px;vertical-align:top}img{max-width:100%}p{margin:0 0 6px}</style>${bodyHtml(body, sampleValues())}`
     w.document.write(html)
     w.document.close()
     w.focus()
@@ -132,9 +139,10 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
         <Panel title="Soạn mẫu" note={current?.is_default ? 'Đang dùng mặc định' : 'Đã tùy chỉnh'}>
           <div className="form-grid">
             <Field label="Tiêu đề" htmlFor="pt-title" full><Input id="pt-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} /></Field>
-            <Field label="Nội dung" htmlFor="pt-body" full>
-              <textarea id="pt-body" className="input" ref={area} rows={18} value={body} onChange={(e) => setBody(e.target.value)} />
-            </Field>
+            <div className="full">
+              <div className="hint-muted" style={{ marginBottom: 6 }}>Nội dung</div>
+              <RichTemplateEditor value={body} onChange={setBody} insertRef={insertRef} />
+            </div>
             <div className="full">
               <div className="hint-muted" style={{ marginBottom: 6 }}>Bấm để chèn thông tin tại vị trí con trỏ</div>
               <div className="chips" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -150,8 +158,7 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
         </Panel>
         <Panel title="Xem trước (dữ liệu mẫu)">
           <div className="contract-sheet">
-            <h3 style={{ textAlign: 'center' }}>{fillTemplate(title, sampleValues())}</h3>
-            <pre style={{ whiteSpace: 'pre-wrap', font: 'inherit', margin: 0 }}>{fillTemplate(body, sampleValues())}</pre>
+            <div className="doc-preview" dangerouslySetInnerHTML={{ __html: bodyHtml(body, sampleValues()) }} />
           </div>
         </Panel>
       </div>

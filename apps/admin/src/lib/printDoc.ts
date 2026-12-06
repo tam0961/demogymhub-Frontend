@@ -1,3 +1,4 @@
+import DOMPurify from 'dompurify'
 import { METHOD_LABEL, fmtDate, fmtDateTime, fmtMoney, todayISO } from './format'
 import { paymentCode } from './contracts'
 import { paperCss, type PrinterSettings } from './printSettings'
@@ -5,6 +6,13 @@ import type { Contract, Payment } from '../types'
 
 export const fillTemplate = (text: string, values: Record<string, string>) => text.replace(/\{\{(\w+)\}\}/g, (m, k: string) => values[k] ?? m)
 const escapeHtml = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] as string)
+
+export const isHtmlBody = (b: string) => /^\s*<(p|div|h[1-6]|table|img|ul|ol|section|blockquote)[\s>/]/i.test(b)
+export const textToHtml = (t: string) => t.split('\n').map((l) => `<p>${escapeHtml(l).replace(/ {2,}/g, (m) => '&nbsp;'.repeat(m.length))}</p>`).join('')
+export const bodyHtml = (body: string, values: Record<string, string>) =>
+  isHtmlBody(body)
+    ? DOMPurify.sanitize(body.replace(/\{\{(\w+)\}\}/g, (m, k: string) => (k in values ? escapeHtml(values[k]) : m)))
+    : `<pre>${escapeHtml(fillTemplate(body, values))}</pre>`
 
 export const templateKeyOf = (category: string | undefined) => (category === 'pt_1on1' || category === 'pt_1on2' || category === 'pt_group' ? 'contract_pt' : 'contract_member')
 
@@ -14,7 +22,7 @@ export function contractValues(c: Contract & { branch?: { name: string } | null 
     ma_hop_dong: c.code, goi_tap: c.package.name, ngay_bat_dau: c.start_date ? fmtDate(c.start_date) : '-', ngay_het_han: c.end_date ? fmtDate(c.end_date) : '-',
     tong_tien: fmtMoney(c.total_amount), da_thanh_toan: fmtMoney(c.paid_amount), con_thieu: fmtMoney(c.debt_amount),
     nhan_vien_sale: c.sale?.name ?? '-', pt_phu_trach: c.pt?.name ?? '-', ngay_in: fmtDate(todayISO()),
-    so_ngay_bao_luu: '-', ly_do: '-', nguoi_nhan: '-', sdt_nguoi_nhan: '-', phi_chuyen_nhuong: '-',
+    so_ngay_bao_luu: '-', bao_luu_tu: '-', bao_luu_den: '-', phi_bao_luu: '-', so_buoi_con: c.sessions_left != null ? String(c.sessions_left) : '-', so_ngay_con: '-', ly_do: '-', nguoi_nhan: '-', sdt_nguoi_nhan: '-', phi_chuyen_nhuong: '-',
   }
 }
 
@@ -33,5 +41,5 @@ export function trainingAppendixHtml(values: Record<string, string>, rows: Train
 
 export function renderDocHtml(title: string, body: string, values: Record<string, string>, withBar = true, printer?: PrinterSettings, appendix?: string): string {
   const t = escapeHtml(fillTemplate(title, values))
-  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${t}</title><style>body{font:14px/1.7 'Be Vietnam Pro',Arial,sans-serif;margin:0;color:#111}.bar{position:sticky;top:0;background:#f4f4f2;border-bottom:1px solid #ddd;padding:10px 40px;display:flex;justify-content:flex-end}.bar button{font:inherit;padding:6px 14px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer}main{max-width:780px;margin:24px auto;padding:0 40px 60px}h1{text-align:center;font-size:20px}pre{white-space:pre-wrap;font:inherit}.appendix{max-width:780px;margin:0 auto;padding:0 40px 60px;page-break-before:always}.appendix table{width:100%;border-collapse:collapse}.appendix th,.appendix td{border:1px solid #444;padding:6px 10px;text-align:left}.appendix td.sig{height:56px;width:160px}.appendix td.sig img{max-height:48px;max-width:150px}@media print{.bar{display:none}main{margin:0}}${printer ? paperCss(printer) : ''}</style></head><body>${withBar ? '<div class="bar"><button onclick="window.print()">In hoặc lưu thành PDF</button></div>' : ''}<main><h1>${t}</h1><pre>${escapeHtml(fillTemplate(body, values))}</pre></main>${appendix ? `<section class="appendix">${appendix}</section>` : ''}</body></html>`
+  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${t}</title><style>body{font:14px/1.7 'Be Vietnam Pro',Arial,sans-serif;margin:0;color:#111}.bar{position:sticky;top:0;background:#f4f4f2;border-bottom:1px solid #ddd;padding:10px 40px;display:flex;justify-content:flex-end}.bar button{font:inherit;padding:6px 14px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer}main{max-width:780px;margin:24px auto;padding:0 40px 60px}h1{text-align:center;font-size:20px}pre{white-space:pre-wrap;font:inherit}main table{width:100%;border-collapse:collapse}main td,main th{padding:4px 8px;vertical-align:top}main img{max-width:100%}main p{margin:0 0 6px}main h1,main h2,main h3{margin:10px 0 6px}.appendix{max-width:780px;margin:0 auto;padding:0 40px 60px;page-break-before:always}.appendix table{width:100%;border-collapse:collapse}.appendix th,.appendix td{border:1px solid #444;padding:6px 10px;text-align:left}.appendix td.sig{height:56px;width:160px}.appendix td.sig img{max-height:48px;max-width:150px}@media print{.bar{display:none}main{margin:0}}${printer ? paperCss(printer) : ''}</style></head><body>${withBar ? '<div class="bar"><button onclick="window.print()">In hoặc lưu thành PDF</button></div>' : ''}<main>${isHtmlBody(body) ? '' : `<h1>${t}</h1>`}${bodyHtml(body, values)}</main>${appendix ? `<section class="appendix">${appendix}</section>` : ''}</body></html>`
 }

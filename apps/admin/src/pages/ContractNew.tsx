@@ -10,6 +10,7 @@ import { QRImage } from '../components/QRImage'
 import { IpadPairBox } from '../components/IpadPairBox'
 import { PROMO_OPTIONS, addDays, defaultStart, promoAllowed, quote, renewedFromId, type Promo, type PromoType } from '../lib/promo'
 import type { ProcessedPhoto } from '../lib/photo'
+import { bodyHtml, templateKeyOf } from '../lib/printDoc'
 import { useAuth } from '../context/AuthContext'
 import { useBranch } from '../context/BranchContext'
 import { usePermission } from '../context/usePermission'
@@ -78,10 +79,9 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
   const [err, setErr] = useState('')
   const [partial, setPartial] = useState<CreateOutcome | null>(null)
   const [showErr, setShowErr] = useState(false)
-  const [termsUrl, setTermsUrl] = useState('')
-  const [termsText, setTermsText] = useState('')
+  const tpls = useRef<{ key: string; body: string }[]>([])
   useEffect(() => {
-    api.get<{ data: { url: string; text?: string } }>('/contracts/terms-url').then((r) => { setTermsUrl(r.data.data.url); setTermsText(r.data.data.text ?? '') }).catch(() => {})
+    api.get<{ data: { key: string; body: string }[] }>('/settings/print-templates').then((r) => { tpls.current = r.data.data }).catch(() => {})
   }, [])
 
   const existing = mode === 'existing'
@@ -286,13 +286,21 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
         ['Giá trị', fmtMoney(qt.total)], ['Đã thanh toán', fmtMoney(qt.paid)], ['Còn thiếu', fmtMoney(qt.remain)],
       ]
       setIpadSigned(false)
+      const tpl = tpls.current.find((t) => t.key === templateKeyOf(pkg.category))
+      const docHtml = tpl ? bodyHtml(tpl.body, {
+        chi_nhanh: branches.find((b) => b.id === branch)?.name ?? '', ten_hoi_vien: who, ma_hoi_vien: existing ? member?.code ?? '' : '(cấp khi lưu)', sdt: existing ? member?.phone ?? '' : phone,
+        ma_hop_dong: '(cấp khi lưu)', goi_tap: pkg.name, ngay_bat_dau: fmtDate(start), ngay_het_han: qt.endDate ? fmtDate(qt.endDate) : '-',
+        tong_tien: fmtMoney(qt.total), da_thanh_toan: fmtMoney(qt.paid), con_thieu: fmtMoney(qt.remain),
+        nhan_vien_sale: sales.find((u) => u.id === saleId)?.name ?? '-', pt_phu_trach: pts.find((u) => u.id === ptId)?.name ?? '-', ngay_in: fmtDate(todayISO()),
+        so_ngay_bao_luu: '-', ly_do: '-', nguoi_nhan: '-', sdt_nguoi_nhan: '-', phi_chuyen_nhuong: '-',
+      }) : undefined
       if (paidShown.current) {
         paidShown.current = false
         setIpadStage(ipadToken, 'paid', { title: 'Đã nhận thanh toán', rows: [['Họ và tên', who], ['Gói tập', pkg.name], ['Số tiền', fmtMoney(qt.paid)]] }).catch(() => {})
-        const t = window.setTimeout(() => { setIpadStage(ipadToken, 'sign', { title: 'Hợp đồng hội viên', rows, termsUrl: termsUrl || null, termsText: termsText || null }).catch(() => {}) }, 3000)
+        const t = window.setTimeout(() => { setIpadStage(ipadToken, 'sign', { title: 'Hợp đồng hội viên', rows, docHtml }).catch(() => {}) }, 3000)
         return () => window.clearTimeout(t)
       }
-      setIpadStage(ipadToken, 'sign', { title: 'Hợp đồng hội viên', rows, termsUrl: termsUrl || null, termsText: termsText || null }).catch(() => {})
+      setIpadStage(ipadToken, 'sign', { title: 'Hợp đồng hội viên', rows, docHtml }).catch(() => {})
     } else {
       setIpadStage(ipadToken, 'idle', null).catch(() => {})
     }
@@ -531,7 +539,7 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
             <div className="sig-label">Chữ ký của {who}</div>
             {ipadSigned && sig ? <div className="info-ok" role="status">Khách đã ký trên iPad. <img src={sig} alt="Chữ ký" style={{ height: 60, verticalAlign: 'middle' }} /></div> : <SignaturePad onChange={setSig} />}
           </div>
-          <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />Hội viên đã đọc và đồng ý với điều khoản hợp đồng và nội quy phòng tập.</label>
+          <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />Hội viên đã đọc và đồng ý với nội dung hợp đồng.</label>
         </div>
       )}
     </Modal>

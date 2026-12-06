@@ -1002,3 +1002,23 @@ html:has(.scan-app), html:has(.scan-app) body { background: transparent; overflo
 .note-view { display: inline-flex; align-items: center; gap: 8px; }
 .note-edit { display: flex; align-items: center; gap: 8px; min-width: 360px; }
 .note-edit .input { flex: 1; min-width: 200px; }
+
+.rte { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.rte-bar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 6px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+.rte-sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 2px; }
+.rte-sel { width: auto; min-width: 90px; padding: 2px 6px; }
+.rte-color { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; }
+.rte-color input { width: 26px; height: 22px; padding: 0; border: 1px solid var(--line); background: none; }
+.rte-area .ProseMirror, .doc-preview { min-height: 320px; max-height: 70vh; overflow: auto; padding: 14px 18px; background: #fff; color: #111; font: 14px/1.6 'Be Vietnam Pro', Arial, sans-serif; outline: none; }
+.rte-area .ProseMirror p, .doc-preview p { margin: 0 0 6px; }
+.rte-area .ProseMirror table, .doc-preview table { width: 100%; border-collapse: collapse; }
+.rte-area .ProseMirror td, .rte-area .ProseMirror th { padding: 4px 8px; vertical-align: top; border: 1px dashed #bbb; }
+.doc-preview td, .doc-preview th { padding: 4px 8px; vertical-align: top; }
+.rte-area .ProseMirror img, .doc-preview img { max-width: 100%; }
+.rte-area .ProseMirror img.ProseMirror-selectednode { outline: 2px solid var(--brand-deep); }
+.rte-code { border: 0; border-radius: 0; font: 12px/1.5 monospace; width: 100%; }
+.ipad-doc { max-height: 52vh; overflow: auto; margin: 12px 0; padding: 14px 18px; background: #fff; color: #111; border: 1px solid var(--line); border-radius: var(--r-md); font: 14px/1.6 'Be Vietnam Pro', Arial, sans-serif; }
+.ipad-doc table { width: 100%; border-collapse: collapse; }
+.ipad-doc td, .ipad-doc th { padding: 4px 8px; vertical-align: top; }
+.ipad-doc p { margin: 0 0 6px; }
+.ipad-doc img { max-width: 100%; }

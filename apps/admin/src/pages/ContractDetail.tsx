@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
-import { EVENT_LABEL, METHOD_LABEL, PAY_STATUS, contractActions, daysLeftText, fmtDate, fmtDateTime, fmtMoney, memberStatus } from '../lib/format'
+import { EVENT_LABEL, METHOD_LABEL, PAY_STATUS, contractActions, daysLeft, daysLeftText, isPtCategory, todayISO, fmtDate, fmtDateTime, fmtMoney, memberStatus } from '../lib/format'
 import { hasHsd, ptUsageMonths } from '../lib/pt'
 import { contractValues, renderDocHtml, templateKeyOf, trainingAppendixHtml } from '../lib/printDoc'
 import { usePermission } from '../context/usePermission'
@@ -101,7 +101,7 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
   const [busy, setBusy] = useState(false)
   const [dErr, setDErr] = useState('')
   const [sig, setSig] = useState<string | null>(null)
-  const [days, setDays] = useState('7')
+  const [until, setUntil] = useState('')
   const [mem, setMem] = useState<Member | null>(null)
   const [training, setTraining] = useState<TrainingHistory | null>(null)
   const hasTraining = !!c && ['pt_1on1', 'pt_1on2', 'pt_group'].includes(c.package.category)
@@ -181,6 +181,26 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
   }
   const variant = (k: 'sign' | 'activate' | 'pay') => (a.primary === k ? 'primary' : 'secondary')
 
+  const printFreeze = async () => {
+    const w = window.open('', '_blank')
+    if (!w) { toast('Trình duyệt đang chặn cửa sổ mới, hãy cho phép rồi thử lại', true); return }
+    try {
+      const { data } = await api.get<{ data: { key: string; title: string; body: string }[] }>('/settings/print-templates')
+      const tpl = data.data.find((t) => t.key === 'freeze_form')
+      if (!tpl) throw new Error('Chưa có mẫu in')
+      const ev = (c.events ?? []).slice().reverse().find((e) => e.type === 'frozen')
+      const from = ev ? ev.created_at.slice(0, 10) : todayISO()
+      const to = c.frozen_until ?? from
+      const span = Math.round((Date.parse(to) - Date.parse(from)) / 86400000)
+      const values = { ...contractValues(c), bao_luu_tu: fmtDate(from), bao_luu_den: fmtDate(to), so_ngay_bao_luu: String(span), so_ngay_con: String(c.frozen_remaining_days ?? '-'), phi_bao_luu: fmtMoney(isPtCategory(c.package.category) ? 500000 : 300000), ly_do: ev?.reason ?? '-' }
+      w.document.write(renderDocHtml(tpl.title, tpl.body, values, true))
+      w.document.close()
+    } catch (e) {
+      w.close()
+      toast(apiError(e).message, true)
+    }
+  }
+
   const pdf = async () => {
     const w = window.open('', '_blank')
     if (!w) { toast('Trình duyệt đang chặn cửa sổ mới, hãy cho phép rồi thử lại', true); return }
@@ -240,7 +260,7 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
         <Kpi value={<span className={c.debt_amount > 0 ? 'text-bad' : ''}>{fmtMoney(c.debt_amount)}</span>} label="Còn nợ" />
         {c.debt_amount > 0 && c.due_date && <Kpi value={<span className={(c.overdue_days ?? 0) > 0 ? 'text-bad' : ''}>{fmtDate(c.due_date)}{(c.overdue_days ?? 0) > 0 && <> <Chip tone="bad">quá hạn {c.overdue_days} ngày</Chip></>}</span>} label="Hạn đóng" />}
         {hasHsd(c.package.category) && <Kpi value={c.usage_deadline ? fmtDate(c.usage_deadline) : '-'} label="Hạn sử dụng gói PT" />}
-        <Kpi value={c.sessions_total != null ? <>{c.sessions_left ?? 0}/{c.sessions_total} <span className="cell-sub">còn lại</span></> : daysLeftText(c.end_date) || '-'} label={c.sessions_total != null ? 'Số buổi' : 'Thời hạn còn lại'} />
+        <Kpi value={c.status === 'frozen' && c.frozen_remaining_days != null ? `${c.frozen_remaining_days} ngày (đang bảo lưu)` : c.sessions_total != null ? <>{c.sessions_left ?? 0}/{c.sessions_total} <span className="cell-sub">còn lại</span></> : daysLeftText(c.end_date) || '-'} label={c.sessions_total != null ? 'Số buổi' : 'Thời hạn còn lại'} />
       </KpiRow>
 
       <div className="detail-grid">
@@ -279,9 +299,10 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
               ? <Button variant={variant('pay')} onClick={() => setDlg('pay')}>Thu tiền</Button>
               : <IconAction icon="payments" label="Thu tiền" variant={variant('pay')} onClick={() => setDlg('pay')} />)}
             {a.freeze && <IconAction icon="pause" label="Bảo lưu" onClick={() => setDlg('freeze')} />}
-            {a.unfreeze && <IconAction icon="play" label="Hủy bảo lưu" onClick={() => run(() => post('unfreeze'), 'Đã kết thúc bảo lưu')} />}
+            {a.unfreeze && <IconAction icon="play" label="Kích hoạt lại" onClick={() => run(() => post('unfreeze'), 'Đã kích hoạt lại, hợp đồng chạy tiếp các ngày còn lại')} />}
             {can('contracts.edit') && c.status !== 'cancelled' && <IconAction icon="edit" label="Sửa hợp đồng" onClick={() => setDlg('edit')} />}
             {a.pdf && <IconAction icon="eye" label="Xem hợp đồng" onClick={pdf} />}
+            {c.status === 'frozen' && <IconAction icon="eye" label="In phiếu bảo lưu" onClick={printFreeze} />}
             {can('payments.create') && c.status !== 'cancelled' && c.paid_amount > 0 && <IconAction icon="invoice" label="Lập hóa đơn VAT" onClick={() => setDlg('invoice')} />}
             {a.cancel && <IconAction icon="ban" label="Hủy hợp đồng" variant="danger" onClick={() => setDlg('cancel')} />}
             {can('contracts.edit') && <IconAction icon="trash" label="Xóa hợp đồng" variant="danger" onClick={() => setDlg('delete')} />}
@@ -387,11 +408,11 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
           busy={busy}
           onClose={close}
           extra={
-            <Field label="Số ngày bảo lưu" htmlFor="fz-days">
-              <Input id="fz-days" type="number" min={1} required value={days} onChange={(e) => setDays(e.target.value)} />
+            <Field label="Bảo lưu đến ngày (ngày khách tập lại)" htmlFor="fz-until" hint={`Hợp đồng còn ${Math.max(0, daysLeft(c.end_date) ?? 0)} ngày, giữ nguyên trong thời gian bảo lưu. Đến ngày tập lại, bấm Kích hoạt lại để chạy tiếp.`}>
+              <Input id="fz-until" type="date" min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)} required value={until} onChange={(e) => setUntil(e.target.value)} />
             </Field>
           }
-          onSubmit={(reason) => run(() => post('freeze', { days: Number(days), reason }), 'Đã bảo lưu')}
+          onSubmit={(reason) => run(() => post('freeze', { until, reason }), 'Đã bảo lưu')}
         />
       )}
 

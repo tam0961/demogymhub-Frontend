@@ -34,6 +34,10 @@ export function buildTasks(t: TodayTasks | null | undefined): TaskRow[] {
   if (e.count > 0) {
     out.push({ key: 'expiring', tone: 'warn', title: `${e.count} hợp đồng hết hạn trong 2 ngày`, detail: names(e.items.map((i) => i.member_name)), actionLabel: 'Xem hợp đồng', to: '/contracts' })
   }
+  const z = t.freeze_due
+  if (z && z.count > 0) {
+    out.push({ key: 'freeze', tone: 'warn', title: `${z.count} hợp đồng đến ngày tập lại, cần kích hoạt`, detail: names(z.items.map((i) => i.member_name)), actionLabel: 'Kích hoạt lại', to: z.count === 1 && z.items[0] ? `/contracts/${z.items[0].id}` : '/contracts' })
+  }
   const r = t.pending_refunds
   if (r.count > 0) {
     out.push({ key: 'refund', tone: 'yellow', title: `${r.count} yêu cầu hoàn tiền chờ duyệt`, detail: r.items.map((i) => `${i.contract_code} ${fmtMoney(i.amount)}`).slice(0, 3).join(', '), actionLabel: 'Xem phiếu thu', to: '/payments' })

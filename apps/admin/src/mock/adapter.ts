@@ -1445,8 +1445,8 @@ export const mockAdapter: AxiosAdapter = async (config) => {
         need('contracts.freeze')
         if (k.status !== 'active') bad('Chỉ bảo lưu hợp đồng đang hiệu lực')
         k.status = 'frozen'
-        k.frozen_until = day(Number(body.days))
-        addEvent(k, 'frozen', me.name, body.reason, { days: body.days })
+        k.frozen_until = String(body.until)
+        addEvent(k, 'frozen', me.name, body.reason, { until: body.until })
       } else if (act === 'unfreeze') {
         need('contracts.freeze')
         if (k.status !== 'frozen') bad('Hợp đồng không đang bảo lưu')
@@ -1823,6 +1823,7 @@ export const mockAdapter: AxiosAdapter = async (config) => {
       awaiting_signature: { count: awaiting.length, items: awaiting.slice(0, 5).map((c) => ({ id: c.id, code: c.code, member_name: c.member.name })) },
       unpaid: { count: unpaid.length, total_debt: unpaid.reduce((s, c) => s + c.debt_amount, 0), items: unpaid.slice(0, 5).map((c) => ({ id: c.id, code: c.code, member_name: c.member.name, debt_amount: c.debt_amount, due_date: c.due_date ?? null, overdue_days: c.overdue_days ?? 0 })) },
       expiring_in_2_days: { count: expiring.length, items: expiring.slice(0, 5).map((c) => ({ id: c.id, code: c.code, member_name: c.member.name, end_date: c.end_date as string })) },
+      freeze_due: { count: 0, items: [] },
       pending_refunds: { count: refunds.length, items: refunds.slice(0, 5).map((p) => ({ id: p.id, contract_code: contracts.find((c) => c.id === p.contract_id)?.code ?? '', amount: p.amount })) },
     })
   }
