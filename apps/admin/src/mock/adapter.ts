@@ -64,6 +64,7 @@ const printDefaults: Record<string, { title: string; body: string }> = {
   transfer_form: { title: 'PHIẾU CHUYỂN NHƯỢNG HỢP ĐỒNG', body: 'Người chuyển: {{ten_hoi_vien}}\nNgười nhận: {{nguoi_nhan}}\nHợp đồng: {{ma_hop_dong}}\nPhí: {{phi_chuyen_nhuong}}' },
 }
 const printTpls: Record<string, { title: string; body: string }> = JSON.parse(JSON.stringify(printDefaults))
+const customerMailCfg = { auto_send: true, subject: '{{loai_phieu}} {{ma_hop_dong}} - TH Gym', intro: 'Chào {{ten_hoi_vien}},\n\nTH Gym gửi bạn {{loai_phieu_thuong}} đã ký, được đính kèm trong email này.', footer: 'Hẹn gặp bạn tại TH Gym.' }
 const printEdited = new Set<string>()
 const sheetsCfg = { leads: { name: '', url: '' }, payroll: { name: '', url: '' }, pt_group: { name: '', url: '' } }
 const mktAds = { facebook: { account_id: '', has_token: false }, google_ads: { account_id: '', has_token: false }, maps: { account_id: '', has_token: false } }
@@ -399,6 +400,14 @@ function memberOut(m: Member): Member {
   }
 }
 const mockTickets: Ticket[] = []
+function mockApplyFreeze(tk: Ticket) {
+  const k = contracts.find((x) => x.id === tk.contract_id)
+  const until = (tk.payload as { until?: string } | null)?.until
+  if (tk.type !== 'freeze' || !k || !until) return
+  k.status = 'frozen'
+  k.frozen_until = until
+  addEvent(k, 'frozen', tk.requested_by_name ?? '', tk.reason, { until })
+}
 function mockTicketQuote(c: Contract, type: string, packageId: string, canApprove: boolean) {
   const old = packages.find((x) => x.id === c.package_id)
   const nw = packages.find((x) => x.id === packageId)
@@ -415,9 +424,10 @@ function mockTicketQuote(c: Contract, type: string, packageId: string, canApprov
     fee = nw ? -r1000(Math.max(0, (old?.price ?? 0) - nw.price) * ratio) : 0
     note = 'Hạ cấp tính theo phần còn lại của gói cũ'
   } else if (type === 'transfer') {
-    approval = true
     fee = 500000
     note = 'Phí chuyển nhượng cố định'
+  } else if (type === 'freeze') {
+    note = c.status === 'active' ? 'Bảo lưu không phát sinh tiền' : 'Chỉ bảo lưu hợp đồng đang hiệu lực'
   } else if (type === 'cancel') {
     approval = true
     fee = -r1000(c.paid_amount * ratio * 0.9)
@@ -433,7 +443,7 @@ function contractOut(c: Contract): Contract {
   const mockSale = { id: 'u-sale2', name: 'Vũ Bảo Khánh' }
   const ptPick = ptTrainers[[...c.id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % ptTrainers.length]
   const mockPt = { id: ptPick.id, name: ptPick.name }
-  return { ...c, sale: c.sale ?? mockSale, pt: c.pt ?? (isPt(c) ? mockPt : null), bundle_of_id: c.bundle_of_id ?? null, bundled_contracts: isPt(c) ? bundled : undefined, usage_deadline: c.package.category === 'pt_1on1' ? usageDeadlineOf(c) : undefined, last_payment_method: last?.method ?? null, last_paid_at: last?.created_at ?? null, branch: branches.find((b) => b.id === c.branch_id) ?? null }
+  return { ...c, member: { ...c.member, email: members.find((m) => m.id === c.member_id)?.email ?? null }, sale: c.sale ?? mockSale, pt: c.pt ?? (isPt(c) ? mockPt : null), bundle_of_id: c.bundle_of_id ?? null, bundled_contracts: isPt(c) ? bundled : undefined, usage_deadline: c.package.category === 'pt_1on1' ? usageDeadlineOf(c) : undefined, last_payment_method: last?.method ?? null, last_paid_at: last?.created_at ?? null, branch: branches.find((b) => b.id === c.branch_id) ?? null }
 }
 function log(actor: string, action: string, resource: string, result = 'ALLOW', ago = 0) {
   audit.unshift({ id: nid('a'), actor_email: actor, actor, action, resource, result, ip: '127.0.0.1', created_at: new Date(Date.now() - ago).toISOString() })
@@ -858,20 +868,49 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     const c = contracts.find((x) => x.id === tkc[1])
     if (!c) fail(config, 404, 'NOT_FOUND', 'Không tìm thấy hợp đồng')
     const q = mockTicketQuote(c as Contract, String(body.type), String(body.package_id ?? ''), me.permissions.includes('contracts.approve') || isSuper)
+    if (body.type === 'freeze' && c!.status !== 'active') fail(config, 409, 'INVALID_STATE', 'Chỉ bảo lưu hợp đồng đang hiệu lực')
     const t: Ticket = {
       id: nid('tk'), contract_id: c!.id, contract_code: c!.code, member_name: c!.member.name, member_code: c!.member.code,
       type: body.type as Ticket['type'], status: q.requires_approval ? 'pending' : 'applied', fee: q.fee, payload: body,
       reason: (body.reason as string) ?? null, requested_by: me.id, requested_by_name: me.name, decided_by: null, decided_by_name: null,
       decided_at: null, created_at: new Date().toISOString(),
     }
+    if (t.status === 'applied') mockApplyFreeze(t)
     mockTickets.unshift(t)
     log(me.email, 'ticket.' + t.type, c!.code)
     return { ...ok({ ticket: t, contract: contractOut(c as Contract) }), status: 201 }
   }
   if (url === '/tickets' && method === 'get') {
-    need('contracts.approve')
-    const rows = mockTickets.filter((t) => !params.status || t.status === params.status)
+    need('contracts.read')
+    const rows = mockTickets.filter((t) => (!params.status || t.status === params.status))
     return paged(rows)
+  }
+  const tke = /^\/tickets\/([^/]+)\/email$/.exec(url)
+  if (tke && method === 'post') {
+    need('contracts.create')
+    const t = mockTickets.find((x) => x.id === tke[1])
+    if (!t) fail(config, 404, 'NOT_FOUND', 'Không tìm thấy phiếu')
+    const k = contracts.find((x) => x.id === t!.contract_id)
+    const to = members.find((m) => m.id === k?.member_id)?.email
+    if (!to) fail(config, 400, 'NO_EMAIL', 'Khách chưa có email')
+    return ok({ sent: true, to })
+  }
+  const tks = /^\/tickets\/([^/]+)\/(sign|pdf)$/.exec(url)
+  if (tks) {
+    const t = mockTickets.find((x) => x.id === tks[1])
+    if (!t) fail(config, 404, 'NOT_FOUND', 'Không tìm thấy phiếu')
+    if (tks[2] === 'pdf' && method === 'get') {
+      if (!t!.signed_at) fail(config, 404, 'NOT_FOUND', 'Phiếu chưa ký')
+      return { data: new Blob(['%PDF-1.4 mock'], { type: 'application/pdf' }), status: 200, statusText: 'OK', headers: {}, config }
+    }
+    if (tks[2] === 'sign' && method === 'post') {
+      if (t!.signed_at) fail(config, 409, 'ALREADY_SIGNED', 'Phiếu đã ký')
+      const k = contracts.find((x) => x.id === t!.contract_id)
+      const to = members.find((m) => m.id === k?.member_id)?.email ?? null
+      t!.signed_at = new Date().toISOString()
+      if (to) { t!.emailed_at = t!.signed_at; t!.emailed_to = to }
+      return ok({ signed: true, emailed: !!to, to })
+    }
   }
   const tka = /^\/tickets\/([^/]+)\/(approve|reject)$/.exec(url)
   if (tka && method === 'post') {
@@ -883,6 +922,7 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     t!.decided_by = me.id
     t!.decided_by_name = me.name
     t!.decided_at = new Date().toISOString()
+    if (tka[2] === 'approve') mockApplyFreeze(t!)
     if (tka[2] === 'reject') t!.reason = (body.reason as string) ?? t!.reason
     return ok({ ticket: t, contract: contracts.find((x) => x.id === t!.contract_id) ? contractOut(contracts.find((x) => x.id === t!.contract_id) as Contract) : null })
   }
@@ -1282,9 +1322,13 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     const o = ipadStore(); o[token] = { stage: 'idle', payload: null, signature: null }; ipadSave(o)
     return ok({ token, code: '123456' })
   }
-  if (url === '/ipad/branch' && method === 'get') return ok({ token: null })
-  if (url === '/ipad/pair' && method === 'post') return ok({ token: 'mock' })
-  if (url === '/ipad/branch' && method === 'delete') return ok({ ok: true })
+  if (url === '/ipad/branch' && method === 'get') {
+    if (localStorage.getItem('gymhub.mock.ipadPaired') !== '1') return ok({ token: null })
+    const o = ipadStore(); if (!o['mock-ipad']) { o['mock-ipad'] = { stage: 'idle', payload: null, signature: null }; ipadSave(o) }
+    return ok({ token: 'mock-ipad' })
+  }
+  if (url === '/ipad/pair' && method === 'post') { try { localStorage.setItem('gymhub.mock.ipadPaired', '1') } catch { /* ignore */ } return ok({ token: 'mock' }) }
+  if (url === '/ipad/branch' && method === 'delete') { try { localStorage.removeItem('gymhub.mock.ipadPaired') } catch { /* ignore */ } return ok({ ok: true }) }
   const ipm = /^\/(ipad\/sessions|public\/ipad)\/([^/]+)(\/sign)?$/.exec(url)
   if (ipm) {
     const o = ipadStore(); const sess = o[ipm[2]]
@@ -1854,6 +1898,10 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     if (!key) return ok(Object.keys(printTpls).map((k) => ({ key: k, ...printTpls[k], is_default: !printEdited.has(k) })))
     if (method === 'put') { printTpls[key] = { title: body.title, body: body.body }; printEdited.add(key); return ok({ key, ...printTpls[key], is_default: false }) }
     if (method === 'delete') { printTpls[key] = { ...printDefaults[key] }; printEdited.delete(key); return ok({ key, ...printTpls[key], is_default: true }) }
+  }
+  if (url === '/settings/customer-mail') {
+    if (method === 'put') Object.assign(customerMailCfg, body)
+    return ok(customerMailCfg)
   }
   if (url === '/settings/sheets') {
     if (method === 'put') Object.assign(sheetsCfg, body)

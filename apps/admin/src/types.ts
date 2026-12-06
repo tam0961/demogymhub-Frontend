@@ -299,7 +299,7 @@ export interface Ticket {
   contract_code: string
   member_name: string
   member_code: string
-  type: 'upgrade' | 'downgrade' | 'convert' | 'transfer' | 'branch_change' | 'cancel'
+  type: 'upgrade' | 'downgrade' | 'convert' | 'transfer' | 'branch_change' | 'cancel' | 'freeze'
   status: 'applied' | 'pending' | 'rejected'
   fee: number
   payload: Record<string, unknown> | null
@@ -310,6 +310,9 @@ export interface Ticket {
   decided_by_name: string | null
   decided_at: string | null
   created_at: string
+  signed_at?: string | null
+  emailed_at?: string | null
+  emailed_to?: string | null
 }
 
 

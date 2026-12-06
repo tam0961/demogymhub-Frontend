@@ -2,26 +2,62 @@ import { useEffect, useMemo, useState } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { METHODS, METHOD_LABEL, fmtDate } from '../lib/format'
-import { TICKET_LABEL, TICKET_TYPES, buildTicketBody, canSubmitTicket, createUrl, feeText, needsPackage, quoteParams, quoteUrl, type TicketQuote, type TicketType } from '../lib/tickets'
+import { TICKET_LABEL, addDaysISO, buildTicketBody, canSubmitTicket, createUrl, daysBetween, feeText, needsPackage, quoteParams, quoteUrl, todayVN, type TicketQuote, type TicketType } from '../lib/tickets'
 import { useAuth } from '../context/AuthContext'
+import { useBranch } from '../context/BranchContext'
 import { useToast } from './Toast'
 import { Modal } from './Modal'
 import { Button, Chip, Field, Input, MoneyInput, Select, Textarea } from './ui'
 import { PackageOptions } from './PackageOptions'
-import type { Contract, ListResp, PayMethod, Pkg } from '../types'
+import type { Contract, ListResp, PayMethod, Pkg, Ticket } from '../types'
 
-interface Props { contract: Contract; onClose: () => void; onDone: () => void }
+interface Props { type: TicketType; onClose: () => void; onDone: (t: Ticket) => void }
 
-export function TicketModal({ contract, onClose, onDone }: Props) {
+function PickCustomer({ onPick }: { onPick: (c: Contract) => void }) {
+  const { branchId } = useBranch()
+  const [q, setQ] = useState('')
+  const [rows, setRows] = useState<Contract[]>([])
+  const [loading, setLoading] = useState(false)
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    let alive = true
+    const t = setTimeout(() => {
+      setLoading(true)
+      const get = (status: string) => api.get<ListResp<Contract>>('/contracts', { params: { q: q.trim() || undefined, status, branch_id: branchId ?? undefined, limit: 20 } })
+      Promise.all([get('active'), get('frozen')])
+        .then(([a, f]) => { if (alive) { setRows([...a.data.data, ...f.data.data]); setErr('') } })
+        .catch((e) => { if (alive) setErr(apiError(e).message) })
+        .finally(() => { if (alive) setLoading(false) })
+    }, 250)
+    return () => { alive = false; clearTimeout(t) }
+  }, [q, branchId])
+  return (
+    <Field label="Khách hàng" htmlFor="tk-cust" hint="Tìm theo tên, mã hội viên hoặc mã hợp đồng." full>
+      <Input id="tk-cust" type="search" autoFocus placeholder="Tìm khách" value={q} onChange={(e) => setQ(e.target.value)} />
+      {err && <div className="form-error" role="alert" style={{ marginTop: 8 }}>{err}</div>}
+      <div style={{ marginTop: 8, maxHeight: 260, overflowY: 'auto' }}>
+        {loading && rows.length === 0 ? <div className="hint-muted">Đang tải...</div> : rows.length === 0 ? <div className="hint-muted">Không có hợp đồng đang diễn ra</div> : rows.map((c) => (
+          <button key={c.id} type="button" className="cell-link" style={{ display: 'block', width: '100%', textAlign: 'left', padding: '8px 4px' }} onClick={() => onPick(c)}>
+            <b>{c.member.name}</b> <span className="hint-muted">{c.member.code}</span>
+            <div className="cell-sub">{c.package.name} - {c.code}{c.status === 'frozen' ? ' (đang bảo lưu)' : ''}</div>
+          </button>
+        ))}
+      </div>
+    </Field>
+  )
+}
+
+export function TicketModal({ type, onClose, onDone }: Props) {
   const toast = useToast()
   const { user } = useAuth()
-  const [type, setType] = useState<TicketType>('upgrade')
+  const [contract, setContract] = useState<Contract | null>(null)
   const [pkgs, setPkgs] = useState<Pkg[]>([])
   const [pkgId, setPkgId] = useState('')
   const [phone, setPhone] = useState('')
   const [name, setName] = useState('')
   const [branchId, setBranchId] = useState('')
   const [reason, setReason] = useState('')
+  const [until, setUntil] = useState('')
   const [paid, setPaid] = useState('')
   const [method, setMethod] = useState<PayMethod>('cash')
   const [quote, setQuote] = useState<TicketQuote | null>(null)
@@ -29,9 +65,22 @@ export function TicketModal({ contract, onClose, onDone }: Props) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
 
-  const otherBranches = useMemo(() => (user?.branches ?? []).filter((b) => b.id !== contract.branch_id), [user, contract.branch_id])
+  const today = todayVN()
+  const days = until ? daysBetween(today, until) : 0
+  const daysLeft = contract?.end_date ? Math.max(0, daysBetween(today, contract.end_date)) : null
+  const otherBranches = useMemo(() => (user?.branches ?? []).filter((b) => b.id !== contract?.branch_id), [user, contract?.branch_id])
+
+  const pick = (c: Contract) => {
+    setContract(c)
+    setPkgId('')
+    setUntil('')
+    setQuote(null)
+    setQErr('')
+    setErr('')
+  }
 
   useEffect(() => {
+    if (!contract || type !== 'upgrade') return
     let alive = true
     api.get<ListResp<Pkg>>('/packages', { params: { branch_id: contract.branch_id, active: true, limit: 200 } })
       .then((r) => {
@@ -41,31 +90,26 @@ export function TicketModal({ contract, onClose, onDone }: Props) {
       })
       .catch(() => { if (alive) setPkgs([]) })
     return () => { alive = false }
-  }, [contract.branch_id, contract.package_id, contract.package.category])
+  }, [contract, type])
 
   useEffect(() => {
-    setPkgId('')
-    setQuote(null)
-    setQErr('')
-    setErr('')
-  }, [type])
-
-  useEffect(() => {
+    if (!contract) return
     if (needsPackage(type) && !pkgId) return
+    if (type === 'freeze' && (days < 1 || days > 365)) { setQuote(null); return }
     let alive = true
     const t = setTimeout(() => {
-      api.get<{ data: TicketQuote }>(quoteUrl(contract.id), { params: quoteParams(type, pkgId) })
+      api.get<{ data: TicketQuote }>(quoteUrl(contract.id), { params: quoteParams(type, pkgId, until) })
         .then((r) => { if (alive) { setQuote(r.data.data); setQErr('') } })
         .catch((e) => { if (alive) { setQuote(null); setQErr(apiError(e).message) } })
     }, 250)
     return () => { alive = false; clearTimeout(t) }
-  }, [contract.id, type, pkgId])
+  }, [contract, type, pkgId, until, days])
 
-  const ready = canSubmitTicket(type, { package_id: pkgId, phone, name, branch_id: branchId, reason }, quote)
+  const ready = !!contract && canSubmitTicket(type, { package_id: pkgId, phone, name, branch_id: branchId, reason, until: days >= 1 && days <= 365 ? until : '' }, quote)
   const fee = quote?.fee ?? 0
 
   const submit = async () => {
-    if (!quote) return
+    if (!contract || !quote) return
     setBusy(true)
     setErr('')
     try {
@@ -74,13 +118,14 @@ export function TicketModal({ contract, onClose, onDone }: Props) {
         package_id: pkgId,
         to_member: { phone: phone.trim(), name: name.trim() },
         branch_id: branchId,
+        until: until || undefined,
         reason,
         paid: fee > 0 ? Number(paid.replace(/\D/g, '')) || 0 : 0,
         method,
       })
-      const { data } = await api.post<{ data: { ticket: { status: string } } }>(createUrl(contract.id), body)
-      toast(data.data.ticket.status === 'pending' ? 'Đã gửi chờ duyệt' : `Đã lập phiếu ${TICKET_LABEL[type].toLowerCase()}`)
-      onDone()
+      const { data } = await api.post<{ data: { ticket: Ticket } }>(createUrl(contract.id), body)
+      toast(`Đã lập phiếu ${TICKET_LABEL[type].toLowerCase()}`)
+      onDone(data.data.ticket)
     } catch (e) {
       setErr(apiError(e).message)
     } finally {
@@ -90,7 +135,7 @@ export function TicketModal({ contract, onClose, onDone }: Props) {
 
   return (
     <Modal
-      title="Lập phiếu"
+      title={`Lập phiếu ${TICKET_LABEL[type].toLowerCase()}`}
       onClose={onClose}
       footer={
         <>
@@ -100,13 +145,31 @@ export function TicketModal({ contract, onClose, onDone }: Props) {
       }
     >
       <div className="form-grid">
-        <Field label="Loại phiếu" htmlFor="tk-type" full>
-          <Select id="tk-type" value={type} onChange={(e) => setType(e.target.value as TicketType)}>
-            {TICKET_TYPES.map((t) => <option key={t} value={t}>{TICKET_LABEL[t]}</option>)}
-          </Select>
-        </Field>
+        {!contract ? <PickCustomer onPick={pick} /> : (
+          <div className="full" style={{ gridColumn: '1 / -1', background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 10, padding: '10px 12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
+              <div>
+                <b>{contract.member.name}</b> <span className="hint-muted">{contract.member.code}{contract.member.phone ? ` - ${contract.member.phone}` : ''}</span>
+                <div>{contract.package.name} <Chip tone={contract.status === 'frozen' ? 'warn' : 'ok'}>{contract.status === 'frozen' ? 'Đang bảo lưu' : 'Đang diễn ra'}</Chip></div>
+                <div className="cell-sub">{contract.code} - {fmtDate(contract.start_date)} đến {fmtDate(contract.end_date)}</div>
+              </div>
+              <Button small onClick={() => setContract(null)} disabled={busy}>Đổi khách</Button>
+            </div>
+          </div>
+        )}
 
-        {needsPackage(type) && (
+        {contract && type === 'freeze' && (
+          <>
+            <Field label="Bảo lưu đến ngày" htmlFor="tk-until" hint={days > 0 ? `Bảo lưu ${days} ngày.` : 'Chọn ngày bảo lưu đến.'}>
+              <Input id="tk-until" type="date" min={addDaysISO(today, 1)} max={addDaysISO(today, 365)} value={until} onChange={(e) => setUntil(e.target.value)} />
+            </Field>
+            <Field label="Số ngày còn lại" htmlFor="tk-left" hint="Từ hôm nay đến ngày kết thúc hợp đồng.">
+              <div id="tk-left" style={{ minHeight: 40, display: 'flex', alignItems: 'center', fontSize: 18, fontWeight: 700 }}>{daysLeft == null ? '-' : `${daysLeft} ngày`}</div>
+            </Field>
+          </>
+        )}
+
+        {contract && type === 'upgrade' && (
           <Field label="Gói mới" htmlFor="tk-pkg" full>
             <Select id="tk-pkg" value={pkgId} onChange={(e) => setPkgId(e.target.value)}>
               <option value="">Chọn gói</option>
@@ -115,7 +178,7 @@ export function TicketModal({ contract, onClose, onDone }: Props) {
           </Field>
         )}
 
-        {type === 'transfer' && (
+        {contract && type === 'transfer' && (
           <>
             <Field label="Số điện thoại người nhận" htmlFor="tk-phone" hint="Chưa có hồ sơ thì hệ thống tạo hội viên mới.">
               <Input id="tk-phone" inputMode="tel" placeholder="0903123456" value={phone} onChange={(e) => setPhone(e.target.value)} />
@@ -126,7 +189,7 @@ export function TicketModal({ contract, onClose, onDone }: Props) {
           </>
         )}
 
-        {type === 'branch_change' && (
+        {contract && type === 'branch_change' && (
           <Field label="Chi nhánh mới" htmlFor="tk-branch" full>
             <Select id="tk-branch" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
               <option value="">Chọn chi nhánh</option>
@@ -135,22 +198,28 @@ export function TicketModal({ contract, onClose, onDone }: Props) {
           </Field>
         )}
 
-        <Field label={type === 'cancel' ? 'Lý do hủy' : 'Ghi chú'} htmlFor="tk-reason" full>
-          <Textarea id="tk-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
-        </Field>
+        {contract && (
+          <Field label={type === 'freeze' ? 'Lý do bảo lưu' : type === 'cancel' ? 'Lý do hủy' : 'Ghi chú'} htmlFor="tk-reason" full>
+            <Textarea id="tk-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+        )}
       </div>
 
       {qErr && <div className="form-error" role="alert" style={{ marginTop: 12 }}>{qErr}</div>}
 
-      {quote && (
+      {quote && type !== 'freeze' && (
         <div className="pending-box" role="status" style={{ marginTop: 12 }}>
           <b className={quote.fee < 0 ? 'text-bad' : ''}>{feeText(quote.fee)}</b>
-          {quote.requires_approval && <> <Chip tone="warn">Cần chủ duyệt</Chip></>}
           <div className="cell-sub">
             {quote.new_end_date && <>Hết hạn mới: {fmtDate(quote.new_end_date)}. </>}
             {quote.new_sessions_total != null && <>Số buổi: {quote.new_sessions_left ?? quote.new_sessions_total}/{quote.new_sessions_total}. </>}
             {quote.note}
           </div>
+        </div>
+      )}
+      {quote && type === 'freeze' && (
+        <div className="pending-box" role="status" style={{ marginTop: 12 }}>
+          Hợp đồng dừng tính ngày đến {fmtDate(until)}. Sau đó nhân viên bấm "Kích hoạt lại" trong hợp đồng thì mới chạy tiếp {daysLeft ?? 0} ngày còn lại. Chưa kích hoạt thì hợp đồng vẫn bảo lưu.
         </div>
       )}
 

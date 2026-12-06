@@ -317,6 +317,7 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
               <li key={e.id}>
                 <b>{EVENT_LABEL[e.type] ?? e.type}</b>
                 <div className="cell-sub">{fmtDateTime(e.created_at)}{e.by_user_name ? `, ${e.by_user_name}` : ''}</div>
+                {e.type === 'frozen' && (e.diff as { until?: string } | null)?.until && <div>Bảo lưu đến {fmtDate((e.diff as { until: string }).until)}</div>}
                 {e.reason && <div>{e.type.startsWith('payment') ? `Hình thức: ${(METHOD_LABEL as Record<string, string>)[e.reason] ?? e.reason}` : `Lý do: ${e.reason}`}</div>}
               </li>
             ))}

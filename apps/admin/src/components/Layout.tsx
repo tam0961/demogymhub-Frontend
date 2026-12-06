@@ -37,6 +37,7 @@ export const NAV_GROUPS: NavGroup[] = [
     { to: '/members', label: 'Hội viên', icon: 'members', perm: ['members.read'] },
     { to: '/contracts', label: 'Hợp đồng', icon: 'contracts', perm: ['contracts.read'] },
     { to: '/payments', label: 'Phiếu thu', icon: 'payments', perm: ['payments.read'] },
+    { to: '/tickets', label: 'Phiếu bảo lưu,...', icon: 'contracts', perm: ['contracts.read'] },
   ] },
   { title: 'Lịch PT', items: [
     { to: '/pt/one', label: 'PT 1:1', icon: 'calendar', perm: ['pt_sessions.read'] },
@@ -45,7 +46,6 @@ export const NAV_GROUPS: NavGroup[] = [
   { title: 'Tài chính', items: [
     { to: '/packages', label: 'Gói dịch vụ', icon: 'packages', perm: ['packages.read'] },
     { to: '/debt', label: 'Công nợ', icon: 'debt', perm: ['contracts.read'] },
-    { to: '/tickets', label: 'Phiếu chờ duyệt', icon: 'contracts', perm: ['contracts.approve'] },
     { to: '/reports/closing', label: 'Đối soát', icon: 'closing', perm: ['reports.view'] },
   ] },
   { title: 'Marketing', items: [
