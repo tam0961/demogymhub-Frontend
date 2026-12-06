@@ -40,7 +40,7 @@ const users: Record<string, { pw: string; me: Me }> = {
   },
   'letan@gymhub.vn': {
     pw: 'letan123',
-    me: { id: 'u2', email: 'letan@gymhub.vn', name: 'Lê Thu Hà', roles: ['receptionist'], permissions: [...Object.values(P).flat()], branches: [branches[2]], can_checkin: true, checkin_branch: branches[2] },
+    me: { id: 'u2', email: 'letan@gymhub.vn', name: 'Lê Thu Hà', roles: ['receptionist'], permissions: [...Object.values(P).flat(), 'system.manage_settings', 'system.view_audit_log', 'devices.manage'], branches: [branches[2]], can_checkin: true, checkin_branch: branches[2] },
   },
 }
 
@@ -1809,8 +1809,10 @@ export const mockAdapter: AxiosAdapter = async (config) => {
   }
   if (url === '/reports/checkin-heatmap') {
     need('checkins.read')
-    const heatmap = Array.from({ length: 7 }, (_, d) => Array.from({ length: 24 }, (_, h) => (h >= 6 && h <= 21 ? ((d + 1) * (h % 5) * 2) % 17 : 0)))
-    return ok({ days: 30, total_checkins: heatmap.flat().reduce((s, x) => s + x, 0), heatmap })
+    const wk = 1 + Number(config.params?.weeks_ago ?? 0)
+    const heatmap = Array.from({ length: 7 }, (_, d) => Array.from({ length: 24 }, (_, h) => (h >= 6 && h <= 21 ? Math.floor((((d + 1) * (h % 5) * 2) % 17) / wk) : 0)))
+    const t0 = new Date(); t0.setDate(t0.getDate() - ((t0.getDay() + 6) % 7) - 7 * Number(config.params?.weeks_ago ?? 0)); const t1 = new Date(t0); t1.setDate(t1.getDate() + 6); const iso = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+    return ok({ days: 7, week_start: iso(t0), week_end: iso(t1), total_checkins: heatmap.flat().reduce((s, x) => s + x, 0), heatmap })
   }
   if (url === '/reports/capacity') {
     need('reports.view')
@@ -1869,7 +1871,13 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     const unpaid = cs.filter((c) => !['cancelled', 'draft'].includes(c.status) && c.debt_amount > 0)
     const expiring = cs.filter((c) => c.status === 'active' && c.end_date && c.end_date >= t && c.end_date <= day(2))
     const refunds = payments.filter((p) => p.refund_requested && p.status === 'confirmed' && myBranch(contracts.find((c) => c.id === p.contract_id)?.branch_id ?? ''))
+    const dueToday = cs.filter((c) => !['cancelled', 'draft'].includes(c.status) && c.debt_amount > 0 && (c as { payment_due_date?: string | null }).payment_due_date === t)
     return ok({
+      due_today: { count: dueToday.length, total: dueToday.reduce((a, c) => a + c.debt_amount, 0) },
+      pt_overdue: { count: 1, items: [{ id: 'pt1', start_at: new Date().toISOString(), trainer_name: 'PT Khánh', member_name: 'Lê Anh Vy' }] },
+      leads_todo: { count: 2, items: [{ id: 'l1', name: 'Nguyễn Văn A', status: 'new' }, { id: 'l2', name: 'Trần Thị B', status: 'trial_booked' }] },
+      pending_tickets: { count: 1, items: [{ id: 't1', contract_id: 'c1', type: 'freeze', status: 'applied', member_name: 'Đặng Thanh Mai' }] },
+      zns_failed: { count: 1 },
       awaiting_signature: { count: awaiting.length, items: awaiting.slice(0, 5).map((c) => ({ id: c.id, code: c.code, member_name: c.member.name })) },
       unpaid: { count: unpaid.length, total_debt: unpaid.reduce((s, c) => s + c.debt_amount, 0), items: unpaid.slice(0, 5).map((c) => ({ id: c.id, code: c.code, member_name: c.member.name, debt_amount: c.debt_amount, due_date: c.due_date ?? null, overdue_days: c.overdue_days ?? 0 })) },
       expiring_in_2_days: { count: expiring.length, items: expiring.slice(0, 5).map((c) => ({ id: c.id, code: c.code, member_name: c.member.name, end_date: c.end_date as string })) },

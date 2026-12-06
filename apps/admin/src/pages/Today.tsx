@@ -53,7 +53,7 @@ export default function Today() {
   const now = new Date()
   const scope = branchId || branches.length === 1 ? (branches.find((b) => b.id === branchId) ?? branches[0])?.name : `Tất cả chi nhánh: ${branches.map((b) => b.name).join(', ')}`
   const sub = `${WEEKDAYS[now.getDay()]}, ${fmtDate(now.toISOString())}. ${scope ?? ''}`
-  const rows = buildTasks(tasks)
+  const rows = buildTasks(tasks, { pt: can('pt_sessions.read'), leads: can('leads.read'), zns: can('system.manage_settings') })
 
   return (
     <>
@@ -66,6 +66,7 @@ export default function Today() {
         <Kpi value={collected != null ? fmtMoney(collected) : '-'} label="Thực thu" />
         <Kpi value={canDash ? dash?.new_contracts_today ?? '-' : '-'} label="Hợp đồng mới" />
         <Kpi value={canTasks && tasks ? fmtMoney(tasks.unpaid.total_debt) : '-'} label="Công nợ cần thu" />
+        <Kpi value={canTasks && tasks?.due_today ? fmtMoney(tasks.due_today.total) : '-'} label={`Đến hạn hôm nay${tasks?.due_today?.count ? ` (${tasks.due_today.count})` : ''}`} />
         <Kpi value={canTasks && tasks ? tasks.expiring_in_2_days.count : '-'} label="Khách hết hạn" />
         {canTickets && <Kpi value={tickets ? fmtMoney(tickets.total) : '-'} label="Vé lẻ đã bán" />}
       </KpiRow>

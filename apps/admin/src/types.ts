@@ -198,6 +198,11 @@ export interface TodayTasks {
   unpaid: { count: number; total_debt: number; items: { id: string; code: string; member_name: string; debt_amount: number; due_date?: string | null; overdue_days?: number }[] }
   expiring_in_2_days: { count: number; items: { id: string; code: string; member_name: string; end_date: string }[] }
   pending_refunds: { count: number; items: { id: string; contract_code: string; amount: number }[] }
+  due_today?: { count: number; total: number }
+  pt_overdue?: { count: number; items: { id: string; start_at: string; trainer_name: string; member_name: string }[] }
+  leads_todo?: { count: number; items: { id: string; name: string; status: string }[] }
+  pending_tickets?: { count: number; items: { id: string; contract_id: string; type: string; status: string; member_name: string }[] }
+  zns_failed?: { count: number }
   freeze_due?: { count: number; items: { id: string; code: string; member_name: string; frozen_until: string | null }[] }
 }
 

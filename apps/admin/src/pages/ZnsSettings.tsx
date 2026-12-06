@@ -69,6 +69,7 @@ export default function ZnsSettings({ embedded = false }: { embedded?: boolean }
   const [logs, setLogs] = useState<LogRow[]>([])
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [savingKey, setSavingKey] = useState<string | null>(null)
   const [meta, setMeta] = useState({ linked: false, authError: '', redirectUri: '' })
   const [unlinking, setUnlinking] = useState(false)
   const [tpls, setTpls] = useState<Tpl[] | null>(null)
@@ -132,11 +133,11 @@ export default function ZnsSettings({ embedded = false }: { embedded?: boolean }
     return ''
   }
 
-  const save = async () => {
+  const save = async (key = "oa") => {
     const bad = validate()
     setErr(bad)
     if (bad) return
-    setBusy(true)
+    setSavingKey(key)
     try {
       await api.put('/zalo/config', payload())
       toast('Đã lưu cấu hình Zalo ZNS')
@@ -144,7 +145,7 @@ export default function ZnsSettings({ embedded = false }: { embedded?: boolean }
     } catch (e) {
       setErr(apiError(e).message)
     } finally {
-      setBusy(false)
+      setSavingKey(null)
     }
   }
 
@@ -241,7 +242,7 @@ export default function ZnsSettings({ embedded = false }: { embedded?: boolean }
             </Field>
             <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-end', gap: 8 }}>
               {meta.linked && <Button variant="danger" disabled={busy} onClick={() => setUnlinking(true)}>Hủy liên kết</Button>}
-              <Button disabled={busy} onClick={() => save()}>Lưu</Button>
+              <Button disabled={savingKey === "oa"} onClick={() => save("oa")}>Lưu</Button>
               <Button variant="primary" disabled={busy} onClick={link}>{busy ? 'Đang xử lý...' : meta.linked ? 'Liên kết lại Zalo' : 'Liên kết Zalo'}</Button>
             </div>
           </div>
@@ -299,7 +300,7 @@ export default function ZnsSettings({ embedded = false }: { embedded?: boolean }
                 <div style={{ display: 'flex', gap: 6, marginTop: 'auto', justifyContent: 'flex-end' }}>
                   <Button small type="button" aria-label="Xem trước mẫu tin" title="Xem trước mẫu tin" disabled={!ev.templateId.trim() || !meta.linked} onClick={() => previewTemplate(ev.templateId.trim())}><Icon name="eye" size={16} /></Button>
                   <Button small type="button" aria-label="Gửi thử" title="Gửi thử" onClick={() => test(d.key)}><Icon name="send" size={16} /></Button>
-                  <Button small type="button" variant="primary" disabled={busy} onClick={() => save()}>Lưu</Button>
+                  <Button small type="button" variant="primary" disabled={savingKey === d.key} onClick={() => save(d.key)}>Lưu</Button>
                 </div>
               </div>
             )

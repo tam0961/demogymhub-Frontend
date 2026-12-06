@@ -137,9 +137,9 @@ function AccessLog() {
   }))
   const columns: Column<CheckinItem>[] = [
     { key: 'at', header: 'Giờ vào', sortValue: (c) => c.checked_in_at ?? c.created_at, render: (c) => fmtDateTime(c.checked_in_at ?? c.created_at) },
-    { key: 'member', header: 'Hội viên', sortValue: (c) => c.member.name, render: (c) => <><MemberLink id={c.member.id}>{c.member.name}</MemberLink><div className="cell-sub">{c.member.code}</div></> },
+    { key: 'member', header: 'Hội viên', sortValue: (c) => c.member.name, render: (c) => <MemberLink id={c.member.id}>{c.member.name}</MemberLink> },
     { key: 'result', header: 'Kết quả', sortValue: (c) => c.result, render: (c) => <Chip tone={c.result === 'allowed' ? 'ok' : 'bad'}>{c.result === 'allowed' ? 'Cho vào' : 'Từ chối'}</Chip> },
-    { key: 'reason', header: 'Lý do', render: (c) => (c.result === 'denied' ? reasonText(c.reason) : <span className="hint-muted">-</span>) },
+    { key: 'reason', header: 'Lý do', render: (c) => (c.result === 'denied' ? (HD_SHORT[c.reason ?? ""] ?? reasonText(c.reason)) : 'HĐ hiệu lực') },
   ]
 
   return (
@@ -218,28 +218,32 @@ function AccessLog() {
       )}
       </div>
 
-      <div style={{ marginTop: 16 }}>
-        <CheckinHeatmap branchId={bid} />
-      </div>
+      <div className="ci-row">
+      <div><CheckinHeatmap branchId={bid} /></div>
 
-      <h2 className="sec">Lịch sử</h2>
-      <div className="toolbar">
-        <input className="input" type="date" aria-label="Ngày" value={date} onChange={(e) => setDate(e.target.value)} />
-        <Select aria-label="Kết quả" value={result} onChange={(e) => setResult(e.target.value)}>
-          <option value="">Mọi kết quả</option>
-          <option value="allowed">Cho vào</option>
-          <option value="denied">Từ chối</option>
-        </Select>
-        {branches.length > 1 && (
-          <Select aria-label="Chi nhánh" value={fBranch} onChange={(e) => setFBranch(e.target.value)}>
-            <option value="">Mọi chi nhánh</option>
-            {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+      <div className="ci-right card ci-hist">
+      <div className="ci-head">
+        <h2 className="sec">Lịch sử</h2>
+        <span className="hint-muted">{rows.length} lượt</span>
+        <div className="ci-filters">
+          <input className="input" type="date" aria-label="Ngày" value={date} onChange={(e) => setDate(e.target.value)} />
+          <Select aria-label="Kết quả" value={result} onChange={(e) => setResult(e.target.value)}>
+            <option value="">Mọi kết quả</option>
+            <option value="allowed">Cho vào</option>
+            <option value="denied">Từ chối</option>
           </Select>
-        )}
-        <div className="grow"><span className="hint-muted">{rows.length} lượt</span></div>
+          {branches.length > 1 && (
+            <Select aria-label="Chi nhánh" value={fBranch} onChange={(e) => setFBranch(e.target.value)}>
+              <option value="">Mọi chi nhánh</option>
+              {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </Select>
+          )}
+        </div>
       </div>
-      <div className="card">
-        <DataTable columns={columns} rows={rows} rowKey={(c) => c.id} defaultSort={{ key: 'at', dir: 'desc' }} loading={loading} error={error} emptyText="Không có lượt ra vào" itemLabel="lượt" />
+      <div>
+        <DataTable columns={columns} rows={rows} rowKey={(c) => c.id} pageSize={8} pageSizes={[8, 25, 50]} defaultSort={{ key: 'at', dir: 'desc' }} loading={loading} error={error} emptyText="Không có lượt ra vào" itemLabel="lượt" />
+      </div>
+      </div>
       </div>
     </>
   )
@@ -247,4 +251,6 @@ function AccessLog() {
 
 export default function Access() {
   return <AccessLog />
-}
+}const HD_SHORT: Record<string, string> = { NO_ACTIVE_CONTRACT: 'Chưa có HĐ', EXPIRED: 'HĐ hết hạn', FROZEN: 'HĐ bảo lưu', NO_SESSIONS: 'HĐ hết buổi' }
+
+

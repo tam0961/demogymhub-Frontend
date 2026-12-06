@@ -16,7 +16,11 @@ const names = (xs: string[]) => {
   return xs.length > 3 ? `${head} và ${xs.length - 3} người khác` : head
 }
 
-export function buildTasks(t: TodayTasks | null | undefined): TaskRow[] {
+export interface TaskAllow { pt?: boolean; leads?: boolean; zns?: boolean }
+
+const TICKET_NAME: Record<string, string> = { freeze: 'bảo lưu', transfer: 'chuyển nhượng', upgrade: 'nâng cấp', cancel: 'hủy' }
+
+export function buildTasks(t: TodayTasks | null | undefined, allow: TaskAllow = { pt: true, leads: true, zns: true }): TaskRow[] {
   if (!t) return []
   const out: Omit<TaskRow, 'rank'>[] = []
   const a = t.awaiting_signature
@@ -37,6 +41,23 @@ export function buildTasks(t: TodayTasks | null | undefined): TaskRow[] {
   const z = t.freeze_due
   if (z && z.count > 0) {
     out.push({ key: 'freeze', tone: 'warn', title: `${z.count} hợp đồng đến ngày tập lại, cần kích hoạt`, detail: names(z.items.map((i) => i.member_name)), actionLabel: 'Kích hoạt lại', to: z.count === 1 && z.items[0] ? `/contracts/${z.items[0].id}` : '/contracts' })
+  }
+  const tk = t.pending_tickets
+  if (tk && tk.count > 0) {
+    const wait = tk.items.filter((i) => i.status === 'pending').length
+    out.push({ key: 'tickets', tone: 'yellow', title: `${tk.count} phiếu ${wait > 0 ? 'chờ duyệt hoặc ' : ''}chưa ký`, detail: tk.items.map((i) => `${i.member_name} (${TICKET_NAME[i.type] ?? i.type}${i.status === 'pending' ? ', chờ duyệt' : ', chưa ký'})`).slice(0, 3).join(', '), actionLabel: 'Xem phiếu', to: '/tickets' })
+  }
+  const pt = t.pt_overdue
+  if (allow.pt && pt && pt.count > 0) {
+    out.push({ key: 'pt', tone: 'warn', title: `${pt.count} buổi PT đã qua giờ chưa hoàn thành`, detail: pt.items.map((i) => `${i.trainer_name}${i.member_name ? ' - ' + i.member_name : ''}`).slice(0, 3).join(', '), actionLabel: 'Mở lịch PT', to: '/pt/one' })
+  }
+  const ld = t.leads_todo
+  if (allow.leads && ld && ld.count > 0) {
+    out.push({ key: 'leads', tone: 'warn', title: `${ld.count} khách tiềm năng cần liên hệ`, detail: names(ld.items.map((i) => i.name)), actionLabel: 'Xem khách tiềm năng', to: '/leads' })
+  }
+  const zf = t.zns_failed
+  if (allow.zns && zf && zf.count > 0) {
+    out.push({ key: 'zns', tone: 'bad', title: `${zf.count} tin Zalo gửi lỗi hôm nay`, detail: 'Kiểm tra số điện thoại hoặc mẫu tin trong lịch sử gửi', actionLabel: 'Xem lịch sử', to: '/settings/zns' })
   }
   const r = t.pending_refunds
   if (r.count > 0) {
