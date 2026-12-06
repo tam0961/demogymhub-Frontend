@@ -485,7 +485,7 @@ export function MemberProfile({ member, canEdit, onEdit, onUpdated, onClose, onD
         <dl className="kv">
           <dt>Mã hội viên</dt><dd>{member.code}</dd>
           <dt>Điện thoại</dt><dd>{member.phone}</dd>
-          <dt>Giới tính</dt><dd>{member.gender ? GENDER_LABEL[member.gender] : '-'}{member.dob ? ` (sinh ${yearOfDob(member.dob)}, ${new Date().getFullYear() - Number(yearOfDob(member.dob))} tuổi)` : ''}</dd>
+          <dt>Giới tính</dt><dd>{member.gender ? GENDER_LABEL[member.gender] : '-'}{member.dob ? ` (${yearOfDob(member.dob)}, ${new Date().getFullYear() - Number(yearOfDob(member.dob))} tuổi)` : ''}</dd>
           <dt>Ngày tham gia</dt><dd>{fmtDate(member.created_at)}</dd>
           {member.email && <><dt>Email</dt><dd>{member.email}</dd></>}
           <dt>Mã Face ID</dt><dd>{member.face_id || '-'}</dd>

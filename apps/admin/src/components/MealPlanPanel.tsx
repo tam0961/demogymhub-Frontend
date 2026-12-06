@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
-import { fmtDate } from '../lib/format'
+import { fmtDate, fmtDateTime } from '../lib/format'
 import type { InbodyRecord } from '../types'
 import {
   ACTIVITY_LABEL, GOAL_LABEL, HABIT_LABEL, bmiOf, calcMealPlan, validInputs,
@@ -24,7 +24,7 @@ const withBold = (t: string) => {
 
 export interface StratEdit { editing: boolean; boxes: { title: string; text: string }[]; dirty: boolean; onToggle: () => void; onChange: (i: number, k: 'title' | 'text', v: string) => void; onReset: () => void; save?: { label: string; disabled: boolean; onClick: () => void }; onPrint?: () => void; onDownload?: () => void; onEmail?: () => void; emailing?: boolean }
 
-export function MealSheet({ name, inputs: i, result: r, strat }: { name: string; inputs: MealInputs; result: MealResult; at?: string; strat?: StratEdit }) {
+export function MealSheet({ name, inputs: i, result: r, at, strat }: { name: string; inputs: MealInputs; result: MealResult; at?: string; strat?: StratEdit }) {
   const perKg = (g: number) => (g / i.weight).toFixed(2).replace(/0$/, '')
   const gap = r.tdee - r.target_high
   const gap2 = r.tdee - r.target_low
@@ -35,6 +35,7 @@ export function MealSheet({ name, inputs: i, result: r, strat }: { name: string;
   return (
     <article className="mp-sheet mp-print" aria-label="Bảng thiết kế dinh dưỡng cá nhân hóa">
       <header className="mp-banner">
+        <div className="mp-at">{fmtDateTime(at ?? new Date().toISOString())}</div>
         <h3>BẢNG THIẾT KẾ DINH DƯỠNG CÁ NHÂN HÓA</h3>
         <p>
           Dưới đây là Bảng Thiết Kế Dinh Dưỡng Cá Nhân Hóa Chuyên Nghiệp được xây dựng chuẩn khoa học dành riêng cho<br /><b>{name}</b> ({i.age} tuổi, {heightText(i.height)}, {i.weight}kg, {HABIT_LABEL[i.habit]}) với mục tiêu <b>{GOAL_LABEL[i.goal].toUpperCase()}</b>.
@@ -193,6 +194,7 @@ const EMPTY = { habit: 'eat_out', allergies: '', body_type: '', goal: 'lose', ac
 export function MealPlanFormModal({ base, name, record, plan, prefill, onClose, onSaved }: { base: string; name: string; record: InbodyRecord; plan?: MealPlan; prefill: MealPrefill | null; onClose: () => void; onSaved: () => void }) {
   const toast = useToast()
   const [f, setF] = useState(plan ? { habit: plan.inputs.habit, allergies: plan.inputs.allergies, body_type: plan.inputs.body_type as string, goal: plan.inputs.goal, activity: plan.inputs.activity } : EMPTY)
+  const [openedAt] = useState(() => new Date().toISOString())
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState(false)
   const [asking, setAsking] = useState(false)
@@ -256,7 +258,7 @@ export function MealPlanFormModal({ base, name, record, plan, prefill, onClose, 
           <div className="mp-seg"><span>Tạng người *</span><Segmented<string> fill ariaLabel="Tạng người" value={f.body_type} options={[{ value: 'I', label: 'I' }, { value: 'O', label: 'O' }, { value: 'V', label: 'V' }]} onChange={(v) => setF((c) => ({ ...c, body_type: v }))} /></div>
           <label className="full">Thực phẩm dị ứng (cách nhau bằng dấu phẩy)<input maxLength={300} placeholder="Ví dụ: tôm, trứng" value={f.allergies} onChange={set('allergies')} /></label>
         </div>
-        {result ? <MealSheet name={name} inputs={inputs as MealInputs} result={result} strat={{ editing, boxes, dirty: !!custom, onToggle: () => setEditing((v) => !v), onChange: editBox, onReset: () => { setCustom(null); setEditing(false) }, save: { label: saving ? 'Đang lưu...' : 'Lưu', disabled: !ok || saving, onClick: save }, onPrint: () => setAsking(true), onDownload: () => { setEditing(false); setTimeout(() => void downloadSheet(name).catch((e) => toast(e instanceof Error ? e.message : 'Không tải được PDF', true)), 0) }, emailing, onEmail: () => { setEditing(false); setEmailing(true); setTimeout(() => void emailSheet(base, name).then(() => toast('Đã gửi mail cho khách')).catch((e) => toast(apiError(e).message || 'Không gửi được mail', true)).finally(() => setEmailing(false)), 0) } }} /> : <div className="mp-empty"><b>Bảng xem trước</b><span>{missing.length ? 'Hồ sơ khách chưa đủ thông tin để lập bảng.' : 'Chọn tạng người (I, O hoặc V) để xem bảng thiết kế tại đây.'}</span></div>}
+        {result ? <MealSheet name={name} inputs={inputs as MealInputs} result={result} at={plan?.created_at ?? openedAt} strat={{ editing, boxes, dirty: !!custom, onToggle: () => setEditing((v) => !v), onChange: editBox, onReset: () => { setCustom(null); setEditing(false) }, save: { label: saving ? 'Đang lưu...' : 'Lưu', disabled: !ok || saving, onClick: save }, onPrint: () => setAsking(true), onDownload: () => { setEditing(false); setTimeout(() => void downloadSheet(name).catch((e) => toast(e instanceof Error ? e.message : 'Không tải được PDF', true)), 0) }, emailing, onEmail: () => { setEditing(false); setEmailing(true); setTimeout(() => void emailSheet(base, name).then(() => toast('Đã gửi mail cho khách')).catch((e) => toast(apiError(e).message || 'Không gửi được mail', true)).finally(() => setEmailing(false)), 0) } }} /> : <div className="mp-empty"><b>Bảng xem trước</b><span>{missing.length ? 'Hồ sơ khách chưa đủ thông tin để lập bảng.' : 'Chọn tạng người (I, O hoặc V) để xem bảng thiết kế tại đây.'}</span></div>}
       </div>
     </Modal>
       {asking && (
@@ -283,7 +285,7 @@ export function MealPlanViewModal({ name, plan, measuredOn, canEdit, onEdit, onC
         footer={<Button onClick={onClose}>Đóng</Button>}
       >
         <div className="mp">
-          <MealSheet name={name} inputs={plan.inputs} result={plan.result} />
+          <MealSheet name={name} inputs={plan.inputs} result={plan.result} at={plan.created_at} />
           <div className="mp-noprint mp-edit-bar">
             {canEdit && <Button small onClick={onEdit}>Sửa</Button>}
             <Button small onClick={() => void downloadSheet(name)}>Tải xuống</Button>

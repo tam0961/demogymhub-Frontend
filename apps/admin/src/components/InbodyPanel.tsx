@@ -206,7 +206,7 @@ export function InbodyPanel({ memberId, inbodyPath, mealBase, name = '', canCrea
           <p>Gửi bảng dinh dưỡng của {name}, InBody ngày {fmtDate(confirmMail.on)}, tới email của khách (file PDF đính kèm)?</p>
         </Modal>
       )}
-      {mailing && <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, width: 794 }}><MealSheet name={name} inputs={mailing.inputs} result={mailing.result} /></div>}
+      {mailing && <div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, width: 794 }}><MealSheet name={name} inputs={mailing.inputs} result={mailing.result} at={mailing.created_at} /></div>}
       {form && mealBase && <MealPlanFormModal base={mealBase} name={name} record={form.record} plan={form.plan} prefill={prefill} onClose={() => setForm(null)} onSaved={() => { setForm(null); setViewing(null); void load() }} />}
       {viewing && <MealPlanViewModal name={name} plan={viewing.plan} measuredOn={viewing.on} canEdit={canEditPlan} onEdit={() => { setForm({ record: viewing.rec, plan: viewing.plan }); setViewing(null) }} onClose={() => setViewing(null)} />}
     </section>
