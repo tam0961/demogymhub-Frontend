@@ -186,6 +186,42 @@ export default function RichTemplateEditor({ value, onChange, insertRef }: { val
     return () => { insertRef.current = null }
   }, [insertRef, editor, code])
 
+  useEffect(() => {
+    if (!editor) return
+    const dom = editor.view.dom as HTMLElement
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as HTMLElement
+      if (t.tagName !== 'IMG') return
+      const hit = editor.view.posAtCoords({ left: e.clientX, top: e.clientY })
+      const pos = hit?.inside ?? -1
+      const node = pos >= 0 ? editor.state.doc.nodeAt(pos) : null
+      if (!node || node.type.name !== 'image') return
+      e.preventDefault()
+      editor.chain().setNodeSelection(pos).run()
+      const start = { x: e.clientX, y: e.clientY, dx: Number(node.attrs.dx) || 0, dy: Number(node.attrs.dy) || 0 }
+      const move = (ev: PointerEvent) => {
+        const cur = editor.state.doc.nodeAt(pos)
+        if (!cur || cur.type.name !== 'image') return
+        const dx = start.dx + Math.round(ev.clientX - start.x)
+        const dy = start.dy + Math.round(ev.clientY - start.y)
+        editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { ...cur.attrs, dx, dy }))
+      }
+      const up = () => {
+        document.removeEventListener('pointermove', move)
+        document.removeEventListener('pointerup', up)
+      }
+      document.addEventListener('pointermove', move)
+      document.addEventListener('pointerup', up)
+    }
+    const noNativeDrag = (e: DragEvent) => { if ((e.target as HTMLElement).tagName === 'IMG') e.preventDefault() }
+    dom.addEventListener('pointerdown', onDown)
+    dom.addEventListener('dragstart', noNativeDrag)
+    return () => {
+      dom.removeEventListener('pointerdown', onDown)
+      dom.removeEventListener('dragstart', noNativeDrag)
+    }
+  }, [editor])
+
   if (!editor) return null
   return (
     <div className="rte">

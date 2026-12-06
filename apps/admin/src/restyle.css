@@ -1023,3 +1023,4 @@ html:has(.scan-app), html:has(.scan-app) body { background: transparent; overflo
 .ipad-doc p { margin: 0 0 6px; }
 .ipad-doc img { max-width: 100%; }
 .rte-area .ProseMirror, .doc-preview { max-width: 794px; margin: 0 auto; }
+.rte-area .ProseMirror img { cursor: move; touch-action: none; user-select: none; }
