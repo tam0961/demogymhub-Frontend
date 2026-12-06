@@ -714,7 +714,7 @@ export function MemberModal({ member, onClose, onSaved }: { member: Member | nul
               <Select id="m-status" value={f.status} onChange={(e) => set('status', e.target.value as MemberStatus)}>
                 <option value="active">Đang hiệu lực</option>
                 <option value="expired">Hết hạn</option>
-                <option value="frozen">Tạm dừng</option>
+                <option value="frozen">Bảo lưu</option>
               </Select>
             </Field>
             <Field label="Chi nhánh" htmlFor="m-branch" required>

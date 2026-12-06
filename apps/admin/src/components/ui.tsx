@@ -137,7 +137,7 @@ export function Chip({ tone = 'neutral', children }: { tone?: ChipTone; children
 const STATUS: Record<MemberStatus, { tone: 'ok' | 'warn' | 'bad'; label: string }> = {
   active: { tone: 'ok', label: 'Đang hiệu lực' },
   expired: { tone: 'bad', label: 'Hết hạn' },
-  frozen: { tone: 'warn', label: 'Tạm dừng' },
+  frozen: { tone: 'warn', label: 'Bảo lưu' },
 }
 export function StatusBadge({ status }: { status: MemberStatus }) {
   const s = STATUS[status]
