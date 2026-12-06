@@ -39,12 +39,12 @@ const SizedImage = Image.extend({
       dx: {
         default: 0,
         parseHTML: (el: HTMLElement) => px(el.style.left),
-        renderHTML: (a: { dx?: number }) => (a.dx ? { style: `position:relative;left:${a.dx}px` } : {}),
+        renderHTML: (a: { dx?: number }) => (a.dx ? { style: `position:relative;z-index:5;left:${a.dx}px` } : {}),
       },
       dy: {
         default: 0,
         parseHTML: (el: HTMLElement) => px(el.style.top),
-        renderHTML: (a: { dy?: number }) => (a.dy ? { style: `position:relative;top:${a.dy}px` } : {}),
+        renderHTML: (a: { dy?: number }) => (a.dy ? { style: `position:relative;z-index:5;top:${a.dy}px` } : {}),
       },
       overlap: {
         default: false,
