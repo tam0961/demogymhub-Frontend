@@ -98,7 +98,7 @@ export const METHODS = Object.keys(METHOD_LABEL) as PayMethod[]
 export const EVENT_LABEL: Record<string, string> = {
   created: 'Tạo hợp đồng', edited: 'Sửa hợp đồng', signed: 'Đã ký', activated: 'Kích hoạt', renewed: 'Gia hạn', frozen: 'Bảo lưu',
   unfrozen: 'Kích hoạt lại', ticket_upgrade: 'Nâng cấp', ticket_transfer: 'Chuyển nhượng', ticket_signed: 'Khách ký phiếu', cancelled: 'Hủy hợp đồng', payment: 'Thanh toán', expired: 'Hết hạn',
-  payment_created: 'Ghi nhận thu tiền', payment_confirmed: 'Đã thu tiền', payment_refunded: 'Đã hoàn tiền', refund_requested: 'Đề nghị hoàn tiền',
+  payment_created: 'Ghi nhận thu tiền', payment_confirmed: 'Đã thu tiền', payment_edited: 'Đã sửa phiếu thu', payment_deleted: 'Đã xóa phiếu thu', payment_refunded: 'Đã hoàn tiền', refund_requested: 'Đề nghị hoàn tiền',
 }
 
 export const CHECKIN_REASON: Record<string, string> = {

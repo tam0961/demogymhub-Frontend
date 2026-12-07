@@ -1,15 +1,17 @@
 import { PACKAGE_CATEGORIES } from './format'
 import { apiError } from './errors'
 import type { PackageCategory, Pkg } from '../types'
+import { makeMatcher } from './search'
 
 export const IN_USE_TITLE = 'Gói đã có hợp đồng, không sửa được. Hãy tạo phiên bản mới.'
 
 export function groupPackages(rows: Pkg[], showInactive: boolean, q = ''): Record<PackageCategory, Pkg[]> {
-  const k = q.trim().toLowerCase()
+  const k = q.trim()
+  const match = makeMatcher(k)
   const out = { member: [], pt_1on1: [], pt_1on2: [], pt_group: [] } as Record<PackageCategory, Pkg[]>
   rows.forEach((p) => {
     if (!showInactive && !p.active) return
-    if (k && !p.name.toLowerCase().includes(k)) return
+    if (k && !match([p.name])) return
     out[p.display_group ?? p.category ?? 'member'].push(p)
   })
   return out
@@ -40,11 +42,12 @@ export const packageBox = (p: Pick<Pkg, 'name' | 'category' | 'display_group' | 
 export const sellBox = (p: Pick<Pkg, 'name' | 'category' | 'display_group' | 'bundle_only' | 'price'>): BoxKey => (p.display_group === 'pt_group' && !p.bundle_only ? 'pt_group' : packageBox(p))
 
 export function boxPackages(rows: Pkg[], showInactive: boolean, q = ''): Record<BoxKey, Pkg[]> {
-  const k = q.trim().toLowerCase()
+  const k = q.trim()
+  const match = makeMatcher(k)
   const out = { resident: [], eco: [], member: [], pt_1on1: [], pt_1on2: [], pt_group: [], bundle: [] } as Record<BoxKey, Pkg[]>
   rows.forEach((p) => {
     if (!showInactive && !p.active) return
-    if (k && !p.name.toLowerCase().includes(k)) return
+    if (k && !match([p.name])) return
     out[packageBox(p)].push(p)
   })
   return out

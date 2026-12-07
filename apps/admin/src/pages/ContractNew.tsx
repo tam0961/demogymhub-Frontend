@@ -98,15 +98,16 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
 
   useEffect(() => {
     if (!existing || memberId) return
+    let stale = false
     const t = setTimeout(async () => {
       try {
         const { data } = await api.get<ListResp<Member>>('/members', { params: { q: q || undefined, branch_id: branchId ?? undefined, limit: 6 } })
-        setResults(data.data)
+        if (!stale) setResults(data.data)
       } catch {
-        setResults([])
+        if (!stale) setResults([])
       }
-    }, 250)
-    return () => clearTimeout(t)
+    }, 150)
+    return () => { stale = true; clearTimeout(t) }
   }, [q, existing, memberId, branchId])
 
   useEffect(() => {

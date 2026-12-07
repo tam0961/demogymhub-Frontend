@@ -8,6 +8,7 @@ import { MemberProfilePopup } from './Members'
 import { ContractLink, MemberLink } from '../components/EntityLinks'
 import { Chip, DataTable, Kpi, KpiRow, PageHeader, type Column } from '../components/ui'
 import type { Contract } from '../types'
+import { makeMatcher } from '../lib/search'
 
 export default function Debt() {
   const { branchId } = useBranch()
@@ -34,8 +35,9 @@ export default function Debt() {
   }, [load])
 
   const filtered = useMemo(() => {
-    const k = q.trim().toLowerCase()
-    return k ? rows.filter((c) => c.code.toLowerCase().includes(k) || c.member.name.toLowerCase().includes(k) || c.member.phone.includes(k)) : rows
+    const k = q.trim()
+    const match = makeMatcher(k)
+    return k ? rows.filter((c) => match([c.code, c.member.name], [c.member.phone])) : rows
   }, [rows, q])
 
   const columns: Column<Contract>[] = [

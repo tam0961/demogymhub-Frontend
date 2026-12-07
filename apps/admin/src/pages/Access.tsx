@@ -87,13 +87,14 @@ function AccessLog() {
     const k = code.trim()
     if (k.length < 2) { setMatches([]); return }
     setSearching(true)
+    let stale = false
     const t = setTimeout(() => {
       api.get('/members', { params: { q: k, branch_id: bid, limit: 6 } })
-        .then((r) => setMatches(r.data.data as Member[]))
-        .catch(() => setMatches([]))
-        .finally(() => setSearching(false))
-    }, 250)
-    return () => clearTimeout(t)
+        .then((r) => { if (!stale) setMatches(r.data.data as Member[]) })
+        .catch(() => { if (!stale) setMatches([]) })
+        .finally(() => { if (!stale) setSearching(false) })
+    }, 150)
+    return () => { stale = true; clearTimeout(t) }
   }, [code, bid])
 
   const checkin = async (memberId: string) => {

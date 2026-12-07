@@ -11,6 +11,7 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../components/Toast'
 import { InbodyPanel } from '../components/InbodyPanel'
 import './ptApp.css'
+import { makeMatcher } from '../lib/search'
 
 type Tab = 'home' | 'schedule' | 'clients' | 'leads' | 'settings'
 type Sub = null | 'stats' | 'off'
@@ -485,7 +486,8 @@ function Clients({ d, preset }: { d: Shared; preset: Sub }) {
   const [open, setOpen] = useState<Ctr | null>(null)
   const rows = d.contracts.rows
   const count = (s: string) => rows.filter((c) => c.status === s).length
-  const shown = rows.filter((c) => (f === 'all' || (f === 'off' ? c.off_track : c.status === f)) && (!q || c.member.name.toLowerCase().includes(q.toLowerCase()) || c.member.phone.includes(q)))
+  const matchQ = makeMatcher(q)
+  const shown = rows.filter((c) => (f === 'all' || (f === 'off' ? c.off_track : c.status === f)) && (!q || matchQ([c.member.name], [c.member.phone])))
   if (open) return <ClientDetail c={open} d={d} onBack={() => setOpen(null)} />
   return (
     <Page title="Khách hàng">

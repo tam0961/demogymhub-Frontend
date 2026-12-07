@@ -7,6 +7,7 @@ import { usePermission } from '../context/usePermission'
 import { Modal } from '../components/Modal'
 import { Avatar, Button, Chip, DataTable, Field, PageHeader, Select, useToast, type Column } from '../components/ui'
 import type { AdminUser, ListResp, RoleRow } from '../types'
+import { makeMatcher } from '../lib/search'
 
 const LOGIN_ROLES = ['super_admin', 'owner', 'receptionist']
 const ROLE_NAME: Record<string, string> = { super_admin: 'Chủ phòng gym', owner: 'Chủ phòng gym', receptionist: 'Lễ tân' }
@@ -38,8 +39,9 @@ export default function Users() {
   }, [load])
 
   const filtered = useMemo(() => {
-    const k = q.trim().toLowerCase()
-    return k ? rows.filter((u) => u.name.toLowerCase().includes(k) || u.email.toLowerCase().includes(k)) : rows
+    const k = q.trim()
+    const match = makeMatcher(k)
+    return k ? rows.filter((u) => match([u.name, u.email])) : rows
   }, [rows, q])
 
   const columns: Column<AdminUser>[] = [

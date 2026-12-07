@@ -9,11 +9,13 @@ import { ConfirmDialog } from '../components/Dialogs'
 import { usePermission } from '../context/usePermission'
 import { PendingPanel } from '../components/PayModal'
 import { PaymentReceiptModal } from '../components/PaymentReceiptModal'
+import { EditPaymentModal } from '../components/EditPaymentModal'
 import { MemberProfilePopup } from './Members'
 import { ContractLink } from '../components/EntityLinks'
 import { api } from '../lib/api'
 import { Button, Chip, DataTable, Field, Icon, Kpi, KpiRow, Select, useToast, type Column } from '../components/ui'
 import type { Contract, PayMethod, Payment } from '../types'
+import { makeMatcher } from '../lib/search'
 
 export function paymentsToCSV(rows: Payment[]) {
   return toCSV([
@@ -91,6 +93,7 @@ export default function Payments() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [pending, setPending] = useState<Payment | null>(null)
+  const [editing, setEditing] = useState<Payment | null>(null)
   const [receipt, setReceipt] = useState<{ payment: Payment; contract: Contract } | null>(null)
   const [memberId, setMemberId] = useState<string | null>(null)
 
@@ -119,10 +122,11 @@ export default function Payments() {
   }, [load])
 
   const filtered = useMemo(() => {
-    const k = q.trim().toLowerCase()
+    const k = q.trim()
+    const match = makeMatcher(k)
     const byStaff = staff ? rows.filter((p) => (p.created_by_name ?? '') === staff) : rows
     if (!k) return byStaff
-    return byStaff.filter((p) => paymentCode(p).toLowerCase().includes(k) || (p.contract?.code ?? '').toLowerCase().includes(k) || (p.contract?.member?.name ?? '').toLowerCase().includes(k))
+    return byStaff.filter((p) => match([paymentCode(p), p.contract?.code, p.contract?.member?.name]))
   }, [rows, q, staff])
   const staffNames = useMemo(() => [...new Set([...rows.map((p) => p.created_by_name ?? '').filter(Boolean), ...(staff ? [staff] : [])])].sort((a, b) => a.localeCompare(b, 'vi')), [rows, staff])
   const selectedRows = filtered.filter((p) => selected.includes(p.id))
@@ -174,6 +178,7 @@ export default function Payments() {
         <span className="row-tools">
           <Chip tone={PAY_STATUS[p.status].tone ?? 'neutral'}>{PAY_STATUS[p.status].label}</Chip>
           {p.status === 'pending' && <Button small onClick={() => setPending(p)}>{p.method === 'vietqr' ? 'Xem QR' : 'Xác nhận'}</Button>}
+          {can('payments.update') && (p.status === 'pending' || p.status === 'confirmed') && <Button small onClick={() => setEditing(p)}>Sửa</Button>}
         </span>
       ),
     },
@@ -238,6 +243,7 @@ export default function Payments() {
           onConfirm={delPayments}
         />
       )}
+      {editing && <EditPaymentModal payment={editing} onClose={() => setEditing(null)} onSaved={load} />}
       {receipt && <PaymentReceiptModal payment={receipt.payment} contract={receipt.contract} onClose={() => setReceipt(null)} />}
       {memberId && <MemberProfilePopup id={memberId} onClose={() => setMemberId(null)} />}
     </>

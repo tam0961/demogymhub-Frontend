@@ -16,6 +16,7 @@ import { ContractPopup } from './ContractDetail'
 import { MemberLink } from '../components/EntityLinks'
 import { PackageNameOptions } from '../components/PackageOptions'
 import type { Contract } from '../types'
+import { makeMatcher } from '../lib/search'
 
 interface ContractFilters {
   pkg: string; kind: string; signFrom: string; signTo: string; startFrom: string; startTo: string; endFrom: string; endTo: string
@@ -149,11 +150,12 @@ export default function Contracts() {
   }, [running])
 
   const filtered = useMemo(() => {
-    const k = q.trim().toLowerCase()
+    const k = q.trim()
+    const match = makeMatcher(k)
     return applyContractFilters(rows, filters).filter((c) => {
       if (status && statusOf(c).label !== status) return false
       if (!k) return true
-      return c.code.toLowerCase().includes(k) || c.member.name.toLowerCase().includes(k) || c.member.code.toLowerCase().includes(k) || c.member.phone.includes(k)
+      return match([c.code, c.member.name, c.member.code], [c.member.phone])
     })
   }, [rows, q, status, filters, statusOf])
   const packageNames = useMemo(() => [...new Set(rows.map((c) => c.package.name))].sort(), [rows])

@@ -13,7 +13,7 @@ const P = {
   members: ['members.read', 'members.create', 'members.update'],
   packages: ['packages.read', 'packages.create', 'packages.update'],
   contracts: ['contracts.create', 'contracts.read', 'contracts.sign', 'contracts.activate', 'contracts.edit'],
-  payments: ['payments.create', 'payments.read', 'payments.refund_request', 'payments.delete'],
+  payments: ['payments.create', 'payments.read', 'payments.refund_request', 'payments.delete', 'payments.update'],
   shifts: ['shifts.open', 'shifts.close'],
   checkins: ['checkins.create', 'checkins.read'],
   pt: ['pt_sessions.read', 'pt_sessions.create', 'pt_sessions.complete', 'pt_sessions.cancel'],
@@ -1583,6 +1583,19 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     return ok(p)
   }
   const pyd = url.match(/^\/payments\/([^/]+)$/)
+  if (pyd && method === 'patch') {
+    need('payments.update')
+    const py = payments.find((x) => x.id === pyd[1])
+    if (!py) fail(config, 404, 'NOT_FOUND', 'Không tìm thấy giao dịch')
+    const b = JSON.parse(config.data ?? '{}') as { method?: Payment['method']; amount?: number; note?: string | null; date?: string }
+    if (b.method) py.method = b.method
+    if (b.amount) py.amount = b.amount
+    if (b.note !== undefined) py.note = b.note
+    if (b.date) { const t = (py.confirmed_at ?? py.created_at).slice(10); py.created_at = b.date + t; if (py.confirmed_at) py.confirmed_at = b.date + t }
+    const c = contracts.find((x) => x.id === py.contract_id)
+    if (c) { recalc(c); addEvent(c, 'payment_edited', me.name, null, { amount: py.amount, method: py.method }) }
+    return ok(py)
+  }
   if (pyd && method === 'delete') {
     need('payments.delete')
     const i = payments.findIndex((x) => x.id === pyd[1])

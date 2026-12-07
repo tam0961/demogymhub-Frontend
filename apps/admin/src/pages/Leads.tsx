@@ -10,6 +10,7 @@ import { Modal } from '../components/Modal'
 import { DateRangePicker, type DateRange } from '../components/DateRangePicker'
 import { Button, DataTable, Field, Input, Kpi, KpiRow, Panel, Select, Textarea, useToast, type Column } from '../components/ui'
 import type { Branch, Lead, LeadStatus, ListResp } from '../types'
+import { makeMatcher } from '../lib/search'
 
 type Tab = 'all' | LeadStatus
 const TABS: { value: Tab; label: string }[] = [{ value: 'all', label: 'Tất cả' }, ...(Object.keys(LEAD_STATUS) as LeadStatus[]).map((s) => ({ value: s as Tab, label: LEAD_STATUS[s].label }))]
@@ -126,8 +127,9 @@ export default function Leads() {
     return o
   }, [rows])
   const filtered = useMemo(() => {
-    const k = q.trim().toLowerCase()
-    return rows.filter((l) => (tab === 'all' || l.status === tab) && FILTERS.every((f) => !fl[f.key] || (l[f.key] ?? '').trim() === fl[f.key]) && (!k || l.name.toLowerCase().includes(k) || l.phone.includes(k)) && inRange(l.created_at, range.from, range.to))
+    const k = q.trim()
+    const match = makeMatcher(k)
+    return rows.filter((l) => (tab === 'all' || l.status === tab) && FILTERS.every((f) => !fl[f.key] || (l[f.key] ?? '').trim() === fl[f.key]) && (!k || match([l.name], [l.phone])) && inRange(l.created_at, range.from, range.to))
   }, [rows, tab, q, fl, range])
   const [pts, setPts] = useState<{ id: string; name: string }[]>([])
   useEffect(() => {
