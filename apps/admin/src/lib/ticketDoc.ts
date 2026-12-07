@@ -36,8 +36,11 @@ export function ticketValues(c: Contract & { branch?: { name: string } | null },
 
 function ticketRows(c: Contract, t: Ticket): [string, string][] {
   const p = (t.payload ?? {}) as Payload
+  if (t.type === 'freeze') {
+    const left = ticketValues(c, t).so_ngay_con
+    return [['Họ và tên Khách', c.member.name], ['Gói tập', left === '-' ? c.package.name : `${c.package.name} - còn lại ${left} ngày`], ['Bảo lưu đến', fmtDate(p.until)]]
+  }
   const rows: [string, string][] = [['Hội viên', c.member.name], ['Hợp đồng', `${c.code} - ${c.package.name}`]]
-  if (t.type === 'freeze') rows.push(['Bảo lưu đến ngày', fmtDate(p.until)])
   if (t.type === 'transfer') rows.push(['Người nhận', [p.to_member?.name, p.to_member?.phone].filter(Boolean).join(' - ')], ['Phí chuyển nhượng', fmtMoney(t.fee)])
   if (t.type === 'upgrade') rows.push(['Khách đóng thêm', fmtMoney(Math.max(0, t.fee))])
   return rows

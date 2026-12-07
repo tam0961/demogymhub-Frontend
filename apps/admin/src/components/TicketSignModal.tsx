@@ -31,7 +31,7 @@ export function TicketSignModal({ ticket, onClose, onSigned }: { ticket: Ticket;
 
   useEffect(() => {
     if (!token || !doc) return
-    setIpadStage(token, 'sign', { title: `Phiếu ${label}`, rows: doc.rows, docHtml: doc.main, consent: 'Tôi đã đọc và xác nhận nội dung phiếu' }).catch(() => {})
+    setIpadStage(token, 'sign', { title: ticket.type === 'freeze' ? 'PHIẾU BẢO LƯU HỢP ĐỒNG' : `Phiếu ${label}`, rows: doc.rows, docHtml: doc.main, consent: 'Tôi đã đọc và xác nhận nội dung phiếu' }).catch(() => {})
     const id = window.setInterval(() => {
       getIpadSession(token).then(async (r) => {
         if (r.stage !== 'signed' || !r.signature || done.current) return
