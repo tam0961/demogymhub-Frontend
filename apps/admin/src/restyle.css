@@ -455,6 +455,9 @@
 .pt-bar { width: 100%; min-width: 140px; height: 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
 .pt-bar-fill { height: 100%; background: var(--ok); border-radius: 999px; }
 
+.ipad-card > h2 { padding-bottom: 12px; border-bottom: 2px solid rgba(0, 0, 0, .28); }
+.ipad-logo { display: block; height: 64px; width: auto; max-width: 100%; margin: 0 auto; }
+.ipad-logo-lg { height: 96px; }
 .ipad-brand { color: #e8590c; font-weight: 700; font-size: 22px; margin-bottom: 8px; }
 .ipad-welcome { min-height: calc(70 * var(--vh)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
 .ipad-welcome .ipad-brand { margin-bottom: 4px; }
@@ -893,6 +896,7 @@ table.table thead th { font-size: 14.5px; font-weight: 700; letter-spacing: 0.1p
 .face-cam { max-height: 460px; min-height: 280px; font-size: 17px; }
 @media (max-width: 640px) { .face-grid { grid-template-columns: 1fr; } .face-photo { width: 140px; height: 140px; } .face-cam { min-height: 200px; } }
 .ipad-consent { font-size: 18px; font-weight: 500; line-height: 1.35; align-items: center; gap: 12px; margin-bottom: 16px; }
+.ipad-signbar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; margin: 0 -20px -20px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); border-radius: 0 0 var(--r-lg) var(--r-lg); }
 .ipad-consent input { width: 26px; height: 26px; flex: 0 0 26px; }
 .ipad-terms-box { max-height: 38vh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; white-space: pre-wrap; font-size: 20px; line-height: 1.5; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); margin-bottom: 8px; }
 .ipad-terms-hint { color: var(--brand-deep); font-weight: 600; font-size: 18px; margin: 0 0 16px; }
@@ -1017,7 +1021,7 @@ html:has(.scan-app), html:has(.scan-app) body { background: transparent; overflo
 .rte-area .ProseMirror img, .doc-preview img { max-width: 100%; position: relative; z-index: 5; filter: url(#img-ink); }
 .rte-area .ProseMirror img.ProseMirror-selectednode { outline: 2px solid var(--brand-deep); }
 .rte-code { border: 0; border-radius: 0; font: 12px/1.5 monospace; width: 100%; }
-.ipad-doc { max-height: 52vh; overflow: auto; margin: 12px 0; padding: 14px 18px; background: #fff; color: #111; border: 1px solid var(--line); border-radius: var(--r-md); font: 14px/1.6 'Be Vietnam Pro', Arial, sans-serif; }
+.ipad-doc { margin: 12px 0; padding: 14px 18px; background: #fff; color: #111; border: 1px solid var(--line); border-radius: var(--r-md); font: 14px/1.6 'Be Vietnam Pro', Arial, sans-serif; }
 .ipad-doc table { width: 100%; border-collapse: collapse; }
 .ipad-doc td, .ipad-doc th { padding: 4px 8px; vertical-align: top; }
 .ipad-doc p { margin: 0 0 6px; }

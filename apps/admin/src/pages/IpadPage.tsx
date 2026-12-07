@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { fmtMoney } from '../lib/format'
 import { getIpadPublic, sendIpadSignature, startIpadPairing, type IpadStage, type PayPayload, type SignPayload } from '../lib/ipad'
+import logo from '../assets/logo-thgym.png'
 import { SignaturePad } from '../components/SignaturePad'
 import { Button } from '../components/ui'
 
@@ -87,7 +88,7 @@ export default function IpadPage() {
 
   return (
     <main className="ipad-page">
-      {!(stage === 'idle' && !error) && <div className="ipad-brand">TH Gym &amp; Fitness</div>}
+      {!(paired && stage === 'idle' && !error) && <div className="ipad-brand"><img className="ipad-logo" src={logo} alt="TH Gym & Spa" /></div>}
       {error && <div className="form-error" role="alert">{error}</div>}
       {!error && !paired && code && (
         <section className="ipad-card">
@@ -98,7 +99,7 @@ export default function IpadPage() {
       )}
       {!error && paired && stage === 'idle' && (
         <section className="ipad-welcome">
-          <div className="ipad-brand">TH Gym &amp; Fitness</div>
+          <div className="ipad-brand"><img className="ipad-logo ipad-logo-lg" src={logo} alt="TH Gym & Spa" /></div>
           <h1>Xin chào quý khách</h1>
           <p>Màn hình này sẽ hiện nội dung khi nhân viên gửi hợp đồng hoặc buổi tập cần quý khách xác nhận.</p>
         </section>
@@ -137,7 +138,9 @@ export default function IpadPage() {
           <label className="check ipad-consent"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{payload.consent ?? 'Tôi đã đọc và đồng ý với nội dung hợp đồng'}</label>
           <div className="sig-label">Ký tên tại đây</div>
           <SignaturePad onChange={setSig} />
-          <Button variant="primary" disabled={busy || !sig || !consent} onClick={submit}>{busy ? 'Đang gửi...' : 'Xác nhận ký'}</Button>
+          <div className="ipad-signbar">
+            <Button variant="primary" disabled={busy || !sig || !consent} onClick={submit}>{busy ? 'Đang gửi...' : 'Xác nhận ký'}</Button>
+          </div>
         </section>
       )}
       {!error && stage === 'signed' && <p className="ipad-wait">Đã nhận chữ ký. Cảm ơn quý khách!</p>}

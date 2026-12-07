@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { fmtDate, fmtTime } from '../lib/format'
+import { fmtTime } from '../lib/format'
 import { getIpadSession, setIpadStage } from '../lib/ipad'
 import { useBranch } from '../context/BranchContext'
 import { Modal } from './Modal'
@@ -24,13 +24,18 @@ export function PtSignModal({ session, onClose, onConfirmed, onCancel }: { sessi
     if (!token) return
     const s = sessionRef.current
     const left = s.sessions_left != null ? Math.max(0, s.sessions_left - 1) : null
+    const inAt = s.checked_in_at ?? s.start_at
+    const outAt = new Date().toISOString()
     const rows: [string, string][] = [
-      ['Khách', s.member?.name ?? '-'],
-      ['PT', s.trainer.name],
-      ['Giờ', `${fmtDate(s.start_at)} ${fmtTime(s.start_at)} - ${fmtTime(s.end_at)}`],
+      ['Họ và tên Khách', s.member?.name ?? '-'],
+      ['Gói tập', s.package_name ?? '-'],
+      ['Huấn luyện viên', s.trainer.name],
+      ['Thời gian', `${fmtTime(inAt)} - ${fmtTime(outAt)} ${new Date(outAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: '2-digit' })}`],
     ]
     if (left != null) rows.push(['Số buổi còn lại sau buổi này', `${left} buổi`])
-    setIpadStage(token, 'sign', { title: 'Xác nhận buổi tập PT', rows, consent: 'Tôi xác nhận đã tập xong buổi PT này' }).catch(() => {})
+    const nth = s.sessions_total != null && s.sessions_left != null ? s.sessions_total - s.sessions_left + 1 : null
+    const title = nth != null ? `XÁC NHẬN BUỔI TẬP PT THỨ ${nth}/${s.sessions_total}` : 'XÁC NHẬN BUỔI TẬP PT'
+    setIpadStage(token, 'sign', { title, rows, consent: 'Tôi xác nhận đã tập xong buổi PT này' }).catch(() => {})
     const id = window.setInterval(() => {
       getIpadSession(token).then((r) => {
         if (r.stage === 'signed' && !done.current) {

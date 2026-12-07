@@ -218,6 +218,9 @@ export interface PtSession {
   contract_id: string | null
   contract_code: string | null
   sessions_left: number | null
+  sessions_total?: number | null
+  checked_in_at?: string | null
+  package_name?: string | null
   start_at: string
   end_at: string
   status: PtStatus
