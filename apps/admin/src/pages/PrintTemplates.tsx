@@ -16,6 +16,7 @@ export const TEMPLATE_LABEL: Record<string, string> = {
   contract_deposit: 'Hợp đồng cọc',
   freeze_form: 'Phiếu bảo lưu',
   transfer_form: 'Phiếu chuyển nhượng',
+  upgrade_form: 'Phiếu nâng cấp',
   receipt: 'Phiếu thu',
 }
 const ORDER = Object.keys(TEMPLATE_LABEL)
@@ -56,6 +57,8 @@ export const PLACEHOLDERS: { key: string; label: string; sample: string }[] = [
   { key: 'nguoi_nhan', label: 'Người nhận chuyển nhượng', sample: 'Trần Thị Bình' },
   { key: 'sdt_nguoi_nhan', label: 'SĐT người nhận', sample: '0987654321' },
   { key: 'phi_chuyen_nhuong', label: 'Phí chuyển nhượng', sample: '500.000 ₫' },
+  { key: 'phi_nang_cap', label: 'Phí nâng cấp (khách đóng thêm)', sample: '1.500.000 ₫' },
+  { key: 'ngay_nang_cap', label: 'Ngày nâng cấp', sample: '19/11/2026' },
   { key: 'ma_phieu_thu', label: 'Mã phiếu thu', sample: 'PTPAY744' },
   { key: 'ngay_thu', label: 'Ngày thu', sample: '19/11/2026 14:30' },
   { key: 'so_tien', label: 'Số tiền thu', sample: '2.000.000 ₫' },

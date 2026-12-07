@@ -9,11 +9,12 @@ import { fillMail, type EventMailCfg } from './mailEvents'
 interface Tpl { key: string; title: string; body: string }
 interface Payload { until?: string; to_member?: { name?: string; phone?: string }; applied?: { from?: { name?: string; code?: string; phone?: string } } }
 
-const TEMPLATE_KEY: Partial<Record<TicketType, string>> = { freeze: 'freeze_form', transfer: 'transfer_form' }
+const TEMPLATE_KEY: Partial<Record<TicketType, string>> = { freeze: 'freeze_form', transfer: 'transfer_form', upgrade: 'upgrade_form' }
 const FALLBACK: Record<string, Tpl> = {
   freeze_form: { key: 'freeze_form', title: 'PHIẾU BẢO LƯU HỢP ĐỒNG', body: 'TH GYM & FITNESS - {{chi_nhanh}}\n\nHợp đồng: {{ma_hop_dong}} - {{goi_tap}}\nHội viên: {{ten_hoi_vien}} (Mã: {{ma_hoi_vien}})\nBảo lưu từ: {{bao_luu_tu}}   đến: {{bao_luu_den}}\nSố ngày bảo lưu: {{so_ngay_bao_luu}}\nSố ngày còn lại của hợp đồng: {{so_ngay_con}}\nLý do: {{ly_do}}' },
   transfer_form: { key: 'transfer_form', title: 'PHIẾU CHUYỂN NHƯỢNG HỢP ĐỒNG', body: 'TH GYM & FITNESS - {{chi_nhanh}}\n\nHợp đồng: {{ma_hop_dong}} - {{goi_tap}}\nNgười chuyển: {{ten_hoi_vien}} (Mã: {{ma_hoi_vien}})\nNgười nhận: {{nguoi_nhan}} - {{sdt_nguoi_nhan}}\nPhí chuyển nhượng: {{phi_chuyen_nhuong}}\nLý do: {{ly_do}}' },
   upgrade: { key: 'upgrade', title: 'PHIẾU NÂNG CẤP GÓI TẬP', body: 'TH GYM & FITNESS - {{chi_nhanh}}\n\nHợp đồng: {{ma_hop_dong}} - {{goi_tap}}\nHội viên: {{ten_hoi_vien}} (Mã: {{ma_hoi_vien}})\nKhách đóng thêm: {{phi_nang_cap}}\nGhi chú: {{ly_do}}' },
+  upgrade_form: { key: 'upgrade_form', title: 'PHIẾU NÂNG CẤP GÓI TẬP', body: 'TH GYM & FITNESS - {{chi_nhanh}}\n\nHợp đồng: {{ma_hop_dong}} - {{goi_tap}}\nHội viên: {{ten_hoi_vien}} (Mã: {{ma_hoi_vien}})\nKhách đóng thêm: {{phi_nang_cap}}\nGhi chú: {{ly_do}}' },
 }
 
 export function ticketValues(c: Contract & { branch?: { name: string } | null }, t: Ticket): Record<string, string> {
@@ -31,7 +32,7 @@ export function ticketValues(c: Contract & { branch?: { name: string } | null },
     const f = p.applied?.from
     return { ...base, ten_hoi_vien: f?.name ?? base.ten_hoi_vien, ma_hoi_vien: f?.code ?? base.ma_hoi_vien, sdt: f?.phone ?? base.sdt, nguoi_nhan: p.to_member?.name ?? c.member.name, sdt_nguoi_nhan: p.to_member?.phone ?? c.member.phone, phi_chuyen_nhuong: fmtMoney(t.fee), ly_do: reason }
   }
-  return { ...base, phi_nang_cap: fmtMoney(Math.max(0, t.fee)), ly_do: reason }
+  return { ...base, phi_nang_cap: fmtMoney(Math.max(0, t.fee)), ngay_nang_cap: fmtDate(t.created_at.slice(0, 10)), ly_do: reason }
 }
 
 function ticketRows(c: Contract, t: Ticket): [string, string][] {
