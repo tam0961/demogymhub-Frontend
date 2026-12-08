@@ -23,6 +23,7 @@ const REASON: Record<string, { label: string; tone: 'warn' | 'bad' }> = {
   OUTSIDE_HOURS: { label: 'Quá giờ', tone: 'warn' },
   NO_ACTIVE_CONTRACT: { label: 'Chưa có gói', tone: 'bad' },
   WRONG_BRANCH: { label: 'Sai chi nhánh', tone: 'bad' },
+  OVERDUE_DEBT: { label: 'Quá hạn thanh toán', tone: 'bad' },
 }
 
 type Tone = 'ok' | 'warn' | 'bad'
