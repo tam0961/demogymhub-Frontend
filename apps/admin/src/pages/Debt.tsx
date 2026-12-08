@@ -43,8 +43,7 @@ export default function Debt() {
   const columns: Column<Contract>[] = [
     { key: 'member', header: 'Hội viên', sortValue: (c) => c.member.name, render: (c) => <><MemberLink id={c.member_id} onChanged={load}>{c.member.name}</MemberLink><div className="cell-sub">{c.member.code} - {c.member.phone}</div></> },
     { key: 'code', header: 'Hợp đồng', sortValue: (c) => c.code, render: (c) => <ContractLink id={c.id} className="cell-link cell-main" onChanged={load}>{c.code}</ContractLink> },
-    { key: 'pkg', header: 'Gói tập', sortValue: (c) => c.package.name, render: (c) => c.package.name },
-    { key: 'pt', header: 'PT phụ trách', sortValue: (c) => c.pt?.name ?? '', render: (c) => c.pt?.name ?? <span className="hint-muted">-</span> },
+    { key: 'pkg', header: 'Gói tập', sortValue: (c) => c.package.name, render: (c) => <>{c.package.name}{c.pt?.name && <div className="cell-sub">PT {c.pt.name.trim().split(/\s+/).pop()}</div>}</> },
     { key: 'total', header: 'Giá trị', numeric: true, sortValue: (c) => c.total_amount, render: (c) => fmtMoney(c.total_amount) },
     { key: 'paid', header: 'Đã thu', numeric: true, sortValue: (c) => c.paid_amount, render: (c) => fmtMoney(c.paid_amount) },
     { key: 'due', header: 'Hạn đóng', numeric: true, sortValue: (c) => c.due_date ?? '', render: (c) => c.due_date ? <>{fmtDate(c.due_date)}{(c.overdue_days ?? 0) > 0 && <> <Chip tone="bad">quá hạn {c.overdue_days} ngày</Chip></>}</> : '-' },
