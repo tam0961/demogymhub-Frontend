@@ -861,11 +861,11 @@ table.table thead th { font-size: 14.5px; font-weight: 700; letter-spacing: 0.1p
 .scan-pt { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
 .scan-bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; max-width: 320px; }
 .scan-bar span { display: block; height: 100%; background: var(--ok); }
-.scan-row { grid-template-columns: 200px 1fr; }
+.scan-row { grid-template-columns: 96px 1fr; gap: 8px; padding: 11px 0; }
 .scan-row dt { font-size: 19px; font-weight: 800; white-space: nowrap; color: var(--ink); }
 @media (max-width: 600px) { .scan-row { grid-template-columns: 150px 1fr; } .scan-row dt { font-size: 17px; } }
 .scan-title { text-transform: uppercase; letter-spacing: 0.02em; }
-.scan-foot { justify-content: flex-end; }
+.scan-foot { justify-content: flex-end; padding: 14px 20px 20px; }
 
 /* Tạo hợp đồng: các hộp theo tác vụ, nhãn đồng bộ, ô tiền nổi bật */
 .modal .field > label { font-size: 15px; font-weight: 700; color: var(--ink); }
@@ -1122,3 +1122,51 @@ html:has(.scan-app), html:has(.scan-app) body { background: transparent; overflo
 }
 @media (min-width: 901px) { .ci-row { height: 480px; } .ci-right .dt-foot { flex-wrap: nowrap; gap: 8px; padding: 8px 12px; } .ci-right .dt-pages { gap: 3px; } .ci-right .dt-pages .pg { min-width: 30px; padding: 0 6px; } }
 @media (min-width: 901px) { .ci-row { height: 540px; } .ci-right .dt-foot { flex-wrap: wrap; } .ci-right .dt-pages { margin-left: auto; } }
+.scan-app .scan-grid { position: relative; box-sizing: border-box; overflow: hidden; }
+.scan-app .scan-grid.multi { padding: 10px; background: #1b1f23; }
+.scan-app .scan-slot { position: absolute; left: 0; top: 0; width: 720px; transform-origin: 0 0; transition: transform 0.55s cubic-bezier(0.22, 0.8, 0.24, 1); }
+.scan-app .scan-grid.multi .scan-card { border-radius: 12px; overflow: hidden; }
+.scan-app .scan-card { position: relative; }
+.scan-app .scan-slot-in { animation: scan-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.scan-app .scan-slot-in.leaving { animation: scan-out 0.2s ease-in both; pointer-events: none; }
+.scan-timer { position: absolute; left: 0; bottom: 0; width: 100%; height: 4px; transform-origin: left; animation: scan-timer 10s linear forwards; }
+.scan-ok .scan-timer { background: var(--ok); }
+.scan-warn .scan-timer { background: var(--warn); }
+.scan-bad .scan-timer { background: var(--bad); }
+@keyframes scan-in { from { opacity: 0; transform: translateY(-10px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes scan-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-6px) scale(0.97); } }
+@keyframes scan-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .scan-app .scan-slot { transition-duration: 0.01s; } .scan-app .scan-slot-in, .scan-app .scan-slot-in.leaving { animation-duration: 0.01s; } }
+.scan-extra { margin-top: 8px; display: grid; gap: 3px; font-size: 16px; color: var(--ink); }
+.scan-extra b { font-weight: 800; margin-right: 2px; }
+.scan-pkgs { display: flex; gap: 24px; align-items: flex-start; }
+.scan-pkgs > div + div { padding-left: 24px; border-left: 1px solid var(--line); }
+.scan-pkgs.plus { gap: 0; }
+.scan-pkgs.plus > div + div { position: relative; padding-left: 56px; border-left: 0; }
+.scan-pkgs.plus > div + div::before { content: "+"; position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 40px; font-weight: 300; line-height: 1; color: var(--muted); }
+.scan-app .scan-card { height: 452px; display: flex; flex-direction: column; overflow: hidden; }
+.scan-app .scan-banner, .scan-app .scan-person, .scan-app .scan-rows { flex: none; }
+.scan-app .scan-meta { white-space: nowrap; }
+.scan-app .scan-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.scan-app .scan-row { height: 74px; box-sizing: border-box; overflow: hidden; }
+.scan-app .scan-row dd { white-space: nowrap; min-width: 0; }
+.scan-app .scan-row dd div { overflow: hidden; text-overflow: ellipsis; }
+.scan-app .scan-foot { margin-top: auto; box-sizing: border-box; height: 72px; align-items: flex-start; flex: none; }
+.scan-app .scan-plain { flex: 1; overflow: hidden; }
+.scan-pkgs:not(.plus) > div:first-child { flex: 1 1 0; min-width: 0; }
+.scan-pkgs:not(.plus) > div + div { flex: none; margin-right: 24px; }
+.scan-app .scan-row dt { overflow: visible; }
+.scan-dt-hint { width: 420px; margin-top: 2px; font-size: 16px; font-weight: 400; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.scan-app .scan-l1 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.scan-app .scan-l1 b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scan-app .scan-l1 .scan-chip { flex: none; }
+.scan-pkgs.plus > div:first-child { flex: 0 1 auto; max-width: 40%; min-width: 0; }
+.scan-pkgs.plus > div + div { flex: 1 1 0; min-width: 0; }
+.scan-app .scan-name { overflow-wrap: anywhere; }
+.scan-app .scan-grid { overflow: hidden; }
+.scan-app .scan-slot { transition: transform 0.6s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.45s ease; }
+.scan-app .scan-slot-in { animation: none; }
+.scan-app .scan-slot-in.leaving { animation: scan-out 0.25s ease-in both; }
+.scan-app .scan-card { border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+@keyframes scan-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.8); } }
+.scan-app .scan-slot-in.leaving { animation: scan-out 0.3s cubic-bezier(0.4, 0, 1, 1) both; }

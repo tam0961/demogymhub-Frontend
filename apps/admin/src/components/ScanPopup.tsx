@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
-import { daysLeftText, fmtDate, fmtMoney } from '../lib/format'
+import { daysLeft, daysLeftText, fmtDate as fmtDateFull, fmtMoney } from '../lib/format'
 import { usePermission } from '../context/usePermission'
 import { MemberAvatar } from './MemberAvatar'
 import { Button, Chip } from './ui'
 
 interface ScanMember {
-  id: string; code: string; name: string; phone: string; has_photo: boolean; photo_version: number | null
+  id: string; code: string; name: string; phone: string; joined_at?: string | null; has_photo: boolean; photo_version: number | null
   package_name: string | null; end_date: string | null; state: 'ok' | 'expired' | 'frozen' | 'not_started' | 'no_package'
   sessions_left: number | null; debt: number
   branch?: { code: string; name: string } | null; contract_id?: string | null; checkin_before?: string | null; last_checkin_at?: string | null; outside_count?: number; outside_at?: string[]
@@ -29,6 +29,7 @@ type Tone = 'ok' | 'warn' | 'bad'
 
 function verdict(it: ScanItem): { label: string; tone: Tone } {
   if (!it.member) return { label: 'Không nhận ra khách', tone: 'bad' }
+  if ((it.member.debt_contract?.overdue_days ?? 0) > 0) return { label: 'Quá hạn thanh toán', tone: 'bad' }
   if (it.result === 'allowed') return { label: 'Cho vào', tone: 'ok' }
   return REASON[it.reason ?? ''] ?? { label: 'Không cho vào', tone: 'bad' }
 }
@@ -40,9 +41,10 @@ function packageChip(m: ScanMember): { label: string; tone: Tone } {
   if (m.state === 'no_package') return { label: 'Chưa có gói', tone: 'bad' }
   const left = m.end_date ? Math.ceil((Date.parse(m.end_date) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000) : null
   if (left != null && left <= 7) return { label: 'Sắp hết hạn', tone: 'warn' }
-  return { label: 'Đang hoạt động', tone: 'ok' }
+  return { label: 'Còn hạn', tone: 'ok' }
 }
 
+const fmtDate = (d: string) => fmtDateFull(d).replace(/(\d{2})(\d{2})$/, '$2')
 const vnHM = (iso: string) => new Date(iso).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' })
 function beep(ok: boolean) {
   try {
@@ -79,7 +81,18 @@ function notify(it: ScanItem, label: string) {
   } catch { /* trình duyệt không cho tạo thông báo: bỏ qua */ }
 }
 
-declare global { interface Window { gymhubPopup?: { setVisible(v: boolean, h?: number): void; openPage?(path: string): void } } }
+const CARD_W = 720
+const CARD_H = 452
+const SLIDE_GAP = 16
+const SHADOW_PAD = 18
+function slideLayout(): { max: number; width: number; height: number } {
+  const max = Math.max(1, Math.floor((window.screen.availWidth - 40 - 2 * SHADOW_PAD + SLIDE_GAP) / (CARD_W + SLIDE_GAP)))
+  return { max, width: max * CARD_W + (max - 1) * SLIDE_GAP + 2 * SHADOW_PAD, height: CARD_H + 2 * SHADOW_PAD }
+}
+
+declare global { interface Window { gymhubPopup?: { setVisible(v: boolean, h?: number, w?: number): void; openPage?(path: string): void } } }
+
+const dueText = (d: string) => { const n = daysLeft(d); return n == null ? "" : n > 0 ? ` (còn ${n} ngày)` : n === 0 ? " (hôm nay)" : "" }
 
 const properName = (n: string) => n.trim().split(/\s+/).map((w) => w.charAt(0).toLocaleUpperCase('vi-VN') + w.slice(1).toLocaleLowerCase('vi-VN')).join(' ')
 
@@ -151,115 +164,231 @@ export default function ScanPopup({ appMode = false }: { appMode?: boolean }) {
     }
     window.addEventListener('gh-scan-popup', on)
     return () => window.removeEventListener('gh-scan-popup', on)
-  }, [fresh])
+  }, [fresh, appMode])
 
   const next = useCallback(() => { setQueue((q) => q.slice(1)) }, [])
 
   useEffect(() => {
-    if (!cur) return
+    if (!cur || appMode) return
     if (!appMode) beep(cur.result === 'allowed')
     const t = setTimeout(next, appMode || cur.result === 'allowed' ? 10000 : 25000)
     return () => clearTimeout(t)
   }, [cur, next, appMode])
 
+  const shown = appMode ? queue : []
+  const lay = slideLayout()
+  const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
+  const [leaving, setLeaving] = useState<Set<string>>(new Set())
+  const [pushed, setPushed] = useState<Set<string>>(new Set())
+  const [entered, setEntered] = useState<Set<string>>(new Set())
+  const lastPos = useRef<Map<string, { x: number; y: number; s: number }>>(new Map())
+  const active = shown.filter((x) => !leaving.has(x.id) && !pushed.has(x.id))
+  const activeKey = active.map((x) => x.id).join('|')
+  const dismiss = useCallback((id: string) => {
+    setLeaving((l) => new Set(l).add(id))
+    setTimeout(() => {
+      setQueue((q) => q.filter((x) => x.id !== id))
+      setLeaving((l) => { const n = new Set(l); n.delete(id); return n })
+    }, 330)
+  }, [])
+
   useEffect(() => {
-    if (appMode) window.gymhubPopup?.setVisible(!!cur)
-  }, [appMode, cur])
+    if (!appMode) return
+    const ids = new Set(activeKey ? activeKey.split('|') : [])
+    timers.current.forEach((t, id) => { if (!ids.has(id)) { clearTimeout(t); timers.current.delete(id) } })
+    ids.forEach((id) => {
+      if (!timers.current.has(id)) timers.current.set(id, setTimeout(() => { timers.current.delete(id); dismiss(id) }, 10000))
+    })
+  }, [appMode, activeKey, dismiss])
+
+  useEffect(() => () => { timers.current.forEach((t) => clearTimeout(t)) }, [])
+
+  useEffect(() => {
+    if (!appMode) return
+    const act = queue.filter((x) => !leaving.has(x.id) && !pushed.has(x.id))
+    const extra = act.slice(0, Math.max(0, act.length - lay.max))
+    if (!extra.length) return
+    const ids = new Set(extra.map((x) => x.id))
+    setPushed((p) => { const n = new Set(p); ids.forEach((i) => n.add(i)); return n })
+    setTimeout(() => {
+      setQueue((q) => q.filter((x) => !ids.has(x.id)))
+      setPushed((p) => { const n = new Set(p); ids.forEach((i) => n.delete(i)); return n })
+    }, 650)
+  }, [appMode, queue, leaving, pushed, lay.max])
+
+  useEffect(() => {
+    if (!appMode) return
+    const fresh = queue.filter((x) => !entered.has(x.id))
+    if (!fresh.length) return
+    const raf = requestAnimationFrame(() => requestAnimationFrame(() => setEntered((e) => { const n = new Set(e); fresh.forEach((x) => n.add(x.id)); return n })))
+    return () => cancelAnimationFrame(raf)
+  }, [appMode, queue, entered])
+
+  const hasShown = shown.length > 0
+  useEffect(() => {
+    if (!appMode) return
+    if (!hasShown) { window.gymhubPopup?.setVisible(false); return }
+    window.gymhubPopup?.setVisible(true, lay.height, lay.width)
+  }, [appMode, hasShown, lay.height, lay.width])
 
   const warn = !appMode && bridgeOk === false && !paused ? <div className="scan-offline" role="alert">Cầu nối máy chấm công đang tắt. Khách quét mặt sẽ không hiện popup và không tự check-in. Hãy mở lại chay-quet.bat trên máy này.</div> : null
   if (!cur) return <>{warn}</>
-  const m = cur.member
-  const v = verdict(cur)
-  const daysLeft = m?.end_date ? Math.ceil((new Date(m.end_date).getTime() - Date.now()) / 86400000) : null
-  const needRenew = !!m && (cur.result !== 'allowed' || m.state === 'expired' || m.state === 'no_package' || (daysLeft !== null && daysLeft <= 7))
-  const days = m?.end_date ? daysLeftText(m.end_date) : ''
-  const at = new Date(cur.scanned_at)
-  const hm = at.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false })
-  const chip = m ? packageChip(m) : null
-  const away = m?.last_checkin_at ? Math.max(1, Math.round((Date.now() - Date.parse(m.last_checkin_at)) / 86400000)) : null
   const go = (to: string) => {
     if (appMode) { window.gymhubPopup?.openPage?.(to); setQueue([]); return }
     next(); nav(to)
   }
+  const renderCard = (it: ScanItem, close: () => void) => {
+    const m = it.member
+    const v = verdict(it)
+    const daysLeft = m?.end_date ? Math.ceil((new Date(m.end_date).getTime() - Date.now()) / 86400000) : null
+    const needRenew = !!m && (it.result !== 'allowed' || m.state === 'expired' || m.state === 'no_package' || (daysLeft !== null && daysLeft <= 7))
+    const days = m?.end_date ? daysLeftText(m.end_date) : ''
+    const at = new Date(it.scanned_at)
+    const hm = at.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false })
+    const chip = m ? packageChip(m) : null
+    const away = m?.last_checkin_at ? Math.max(1, Math.round((Date.now() - Date.parse(m.last_checkin_at)) / 86400000)) : null
+    const lastTxt = m ? (m.last_checkin_at ? `Lần trước: ${fmtDate(m.last_checkin_at)} (${away} ngày trước)${appMode && (m.outside_count ?? 0) > 0 ? ` · quá giờ ${m.outside_count} lần` : ''}` : 'Chưa có lần check-in trước') : ''
+    return (
+          <div className={`scan-card scan-${v.tone}`}>
+        {appMode && <div className="scan-timer" />}
+            <div className="scan-banner">
+              <div className="scan-title">{v.label}</div>
+              {m && <span className="scan-meta">{hm}{m.branch ? ` ${m.branch.name}` : ''}</span>}
+              {appMode && <button type="button" className="scan-x" aria-label="Thu nhỏ" title="Thu nhỏ" onClick={() => setQueue([])}>&minus;</button>}
+              <button type="button" className="scan-x" aria-label="Đóng" onClick={close}>&times;</button>
+            </div>
+            {m ? (
+              <>
+                <div className="scan-person">
+                  <MemberAvatar member={{ id: m.id, name: m.name, has_photo: m.has_photo, photo_version: m.photo_version }} size={136} />
+                  <div>
+                    <div className="scan-name">{properName(m.name)}</div>
+                    <div className="scan-sub">{m.code} · {m.phone}</div>
+                    {m.joined_at && <div className="scan-hint">Đăng ký lần đầu: {fmtDate(m.joined_at)}</div>}
+                  </div>
+                </div>
+                <dl className="scan-rows">
+                  <div className="scan-row">
+                    <dt>Giờ vào{appMode && <div className="scan-dt-hint">{lastTxt}</div>}</dt>
+                    <dd>
+                      {appMode && m.debt > 0 ? (
+                        <div className="scan-pkgs">
+                          <div>
+                          <b>{hm}</b>
+                          <span className={`scan-chip ${it.result === 'allowed' ? 'ok' : v.tone}`}>{it.result === 'allowed' ? 'Đúng giờ' : (REASON[it.reason ?? '']?.label ?? v.label)}</span>
+                          {!appMode && (m.outside_count ?? 0) > 0 && <span className="scan-hint">Quá giờ {m.outside_count} lần{m.outside_at?.length ? ` (${m.outside_at.map(vnHM).join(', ')})` : ''}</span>}
+                          {away != null && away > 14 && <span className="scan-chip warn">Lâu chưa đến</span>}
+                          {!appMode && <div className="scan-hint">{lastTxt}</div>}
+                          </div>
+                          <div>
+                          <b>Nợ</b> <span className="scan-debt">{fmtMoney(m.debt)}</span>
+                          {m.debt_contract?.due_date && <div className="scan-hint">Hạn {fmtDate(m.debt_contract.due_date)}{dueText(m.debt_contract.due_date)}{(m.debt_contract.overdue_days ?? 0) > 0 && <span className="scan-debt"> · quá {m.debt_contract.overdue_days} ngày</span>}</div>}
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                      <b>{hm}</b>
+                      <span className={`scan-chip ${it.result === 'allowed' ? 'ok' : v.tone}`}>{it.result === 'allowed' ? 'Đúng giờ' : v.label}</span>
+                      {(m.outside_count ?? 0) > 0 && <span className="scan-hint">Quá giờ {m.outside_count} lần{m.outside_at?.length ? ` (${m.outside_at.map(vnHM).join(', ')})` : ''}</span>}
+                      {away != null && away > 14 && <span className="scan-chip warn">Lâu chưa đến</span>}
+                      {!appMode && <div className="scan-hint">{lastTxt}</div>}
+                        </>
+                      )}
+                    </dd>
+                  </div>
+                  <div className="scan-row">
+                    <dt>Gói tập</dt>
+                    <dd>
+                      {appMode && m.pt ? (
+                        <div className="scan-pkgs plus">
+                          <div>
+                          <div className="scan-l1"><b>{m.pt.package_name}</b></div>
+                          {m.pt.sessions_left != null && m.pt.sessions_total ? <div className={m.pt.sessions_left <= 3 || (m.state === 'expired' && m.pt.sessions_left > 0) ? 'scan-debt' : 'scan-hint'}>Còn {m.pt.sessions_left}/{m.pt.sessions_total}{m.state === 'expired' && m.pt.sessions_left > 0 ? ' · cần gia hạn' : m.pt.pt_name ? ` · ${m.pt.pt_name}` : ''}</div> : m.pt.pt_name ? <div className="scan-hint">{m.pt.pt_name}</div> : null}
+                          </div>
+                          <div>
+                          <div className="scan-l1"><b>{m.package_name ?? 'Chưa có gói member'}</b>{chip && <span className={`scan-chip ${chip.tone}`}>{chip.label}</span>}</div>
+                          {m.end_date && <div className="scan-hint">Đến {fmtDate(m.end_date)}{days ? `, ${days}` : ''}</div>}
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                      <div className="scan-l1"><b>{m.package_name ?? 'Chưa có gói member'}</b>{chip && <span className={`scan-chip ${chip.tone}`}>{chip.label}</span>}</div>
+                      {m.end_date && <div className="scan-hint">Đến {fmtDate(m.end_date)}{days ? `, ${days}` : ''}</div>}
+                        </>
+                      )}
+                    </dd>
+                  </div>
+                  {!appMode && m.pt && (
+                    <div className="scan-row">
+                      <dt>Gói PT</dt>
+                      <dd>
+                        <b>{m.pt.package_name}</b>
+                        {m.pt.pt_name && <span className="scan-hint"> · PT {m.pt.pt_name}</span>}
+                        {m.pt.sessions_left != null && m.pt.sessions_total ? (
+                          <div className="scan-pt">
+                            <div className="scan-bar"><span style={{ width: `${Math.max(0, Math.min(100, ((m.pt.sessions_total - m.pt.sessions_left) / m.pt.sessions_total) * 100))}%` }} /></div>
+                            <span className={m.pt.sessions_left <= 3 ? 'scan-debt' : ''}>Còn {m.pt.sessions_left}/{m.pt.sessions_total} buổi{m.pt.sessions_left <= 3 ? ', sắp hết, nhắc gia hạn' : ''}</span>
+                          </div>
+                        ) : null}
+                        {m.state === 'expired' && (m.pt.sessions_left ?? 0) > 0 && <div className="scan-debt" style={{ marginTop: 4 }}>Còn {m.pt.sessions_left} buổi PT, cần gia hạn member để tập tiếp</div>}
+                      </dd>
+                    </div>
+                  )}
+                  {!appMode && m.debt > 0 && (
+                  <div className="scan-row">
+                    <dt>Công nợ</dt>
+                    <dd>{m.debt > 0 ? <><span className="scan-debt">{fmtMoney(m.debt)}</span>{m.debt_contract?.due_date && <div className="scan-hint">Hạn đóng {fmtDate(m.debt_contract.due_date)}{dueText(m.debt_contract.due_date)}</div>}{(m.debt_contract?.overdue_days ?? 0) > 0 && <> <Chip tone="bad">quá hạn {m.debt_contract!.overdue_days} ngày</Chip></>}</> : 'Không có'}</dd>
+                  </div>
+                  )}
+                </dl>
+                {<div className="scan-foot">
+                  {!appMode && <Button onClick={() => go(`/members?q=${encodeURIComponent(m.code)}`)}>Mở hồ sơ</Button>}
+                  {m.debt_contract && <Button variant="primary" onClick={() => go(`/contracts/${m.debt_contract!.id}`)}>Thu tiền</Button>}
+                  {needRenew && <Button variant={m.debt_contract ? 'secondary' : 'primary'} onClick={() => go(`/contracts/new?member_id=${m.id}`)}>Gia hạn</Button>}
+                </div>}
+              </>
+            ) : (
+              <>
+                <div className="scan-plain">
+                  Máy chấm công báo mã <b>{it.employee_no}</b>, chưa khớp hội viên nào.
+                  <div className="scan-hint">Nhập mã này vào ô Face ID của hội viên (Hồ sơ hội viên) để lần sau nhận ra.</div>
+                </div>
+                <div className="scan-foot"><Button onClick={close}>Đóng</Button></div>
+              </>
+            )}
+            {!appMode && queue.length > 1 && <div className="scan-more">Còn {queue.length - 1} lượt quét nữa</div>}
+          </div>
+    )
+  }
+  if (appMode) {
+    const n = active.length
+    const posFor = (i: number) => ({ x: (lay.width - (n * CARD_W + (n - 1) * SLIDE_GAP)) / 2 + i * (CARD_W + SLIDE_GAP), y: SHADOW_PAD, s: 1 })
+    return (
+      <div className="scan-overlay scan-app" role="alertdialog" aria-live="assertive" aria-label="Khách vừa quét mặt">
+        <div className="scan-grid" style={{ width: lay.width, height: lay.height }}>
+          {shown.map((it) => {
+            const ai = active.findIndex((a) => a.id === it.id)
+            const p = ai >= 0 ? posFor(ai) : lastPos.current.get(it.id) ?? posFor(0)
+            if (ai >= 0) lastPos.current.set(it.id, p)
+            let tx = p.x
+            let op = 1
+            if (!entered.has(it.id)) tx = lay.width + 24
+            if (pushed.has(it.id)) { tx = -(CARD_W * p.s) - 40; op = 0 }
+            return (
+              <div key={it.id} className="scan-slot" style={{ transform: `translate(${tx}px, ${p.y}px) scale(${p.s})`, opacity: op }}>
+                <div className={`scan-slot-in${leaving.has(it.id) ? ' leaving' : ''}`}>{renderCard(it, () => dismiss(it.id))}</div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
   return (
     <>
     {warn}
-    <div className={`scan-overlay${appMode ? ' scan-app' : ''}`} role="alertdialog" aria-live="assertive" aria-label="Khách vừa quét mặt">
-      <div className={`scan-card scan-${v.tone}`}>
-        <div className="scan-banner">
-          <div className="scan-title">{v.label}</div>
-          {m && <span className="scan-meta">{hm}{m.branch ? ` ${m.branch.name}` : ''}</span>}
-          {appMode && <button type="button" className="scan-x" aria-label="Thu nhỏ" title="Thu nhỏ" onClick={() => setQueue([])}>&minus;</button>}
-          <button type="button" className="scan-x" aria-label="Đóng" onClick={next}>&times;</button>
-        </div>
-        {m ? (
-          <>
-            <div className="scan-person">
-              <MemberAvatar member={{ id: m.id, name: m.name, has_photo: m.has_photo, photo_version: m.photo_version }} size={192} />
-              <div>
-                <div className="scan-name">{properName(m.name)}</div>
-                <div className="scan-sub">{m.code} · {m.phone}</div>
-              </div>
-            </div>
-            <dl className="scan-rows">
-              <div className="scan-row">
-                <dt>Giờ vào</dt>
-                <dd>
-                  <b>{hm}</b>
-                  <span className={`scan-chip ${cur.result === 'allowed' ? 'ok' : v.tone}`}>{cur.result === 'allowed' ? 'Đúng giờ' : v.label}</span>
-                  {(m.outside_count ?? 0) > 0 && <span className="scan-hint">Quá giờ {m.outside_count} lần{m.outside_at?.length ? ` (${m.outside_at.map(vnHM).join(', ')})` : ''}</span>}
-                  {away != null && away > 14 && <span className="scan-chip warn">Lâu chưa đến</span>}
-                  <div className="scan-hint">{m.last_checkin_at ? `Lần trước: ${fmtDate(m.last_checkin_at)} (${away} ngày trước)` : 'Chưa có lần check-in trước'}</div>
-                </dd>
-              </div>
-              <div className="scan-row">
-                <dt>Gói tập</dt>
-                <dd>
-                  <b>{m.package_name ?? 'Chưa có gói member'}</b>
-                  {chip && <span className={`scan-chip ${chip.tone}`}>{chip.label}</span>}
-                  {m.end_date && <div className="scan-hint">Đến {fmtDate(m.end_date)}{days ? `, ${days}` : ''}</div>}
-                </dd>
-              </div>
-              {m.pt && (
-                <div className="scan-row">
-                  <dt>Gói PT</dt>
-                  <dd>
-                    <b>{m.pt.package_name}</b>
-                    {m.pt.pt_name && <span className="scan-hint"> · PT {m.pt.pt_name}</span>}
-                    {m.pt.sessions_left != null && m.pt.sessions_total ? (
-                      <div className="scan-pt">
-                        <div className="scan-bar"><span style={{ width: `${Math.max(0, Math.min(100, ((m.pt.sessions_total - m.pt.sessions_left) / m.pt.sessions_total) * 100))}%` }} /></div>
-                        <span className={m.pt.sessions_left <= 3 ? 'scan-debt' : ''}>Còn {m.pt.sessions_left}/{m.pt.sessions_total} buổi{m.pt.sessions_left <= 3 ? ', sắp hết, nhắc gia hạn' : ''}</span>
-                      </div>
-                    ) : null}
-                    {m.state === 'expired' && (m.pt.sessions_left ?? 0) > 0 && <div className="scan-debt" style={{ marginTop: 4 }}>Còn {m.pt.sessions_left} buổi PT, cần gia hạn member để tập tiếp</div>}
-                  </dd>
-                </div>
-              )}
-              {m.debt > 0 && (
-              <div className="scan-row">
-                <dt>Công nợ</dt>
-                <dd>{m.debt > 0 ? <><span className="scan-debt">{fmtMoney(m.debt)}</span>{m.debt_contract ? ` (${m.debt_contract.code})` : ''}{m.debt_contract?.due_date ? ` hạn đóng ${fmtDate(m.debt_contract.due_date)}` : ''}{(m.debt_contract?.overdue_days ?? 0) > 0 && <> <Chip tone="bad">quá hạn {m.debt_contract!.overdue_days} ngày</Chip></>}</> : 'Không có'}</dd>
-              </div>
-              )}
-            </dl>
-            {(!appMode || m.debt_contract || needRenew) && <div className="scan-foot">
-              {!appMode && <Button onClick={() => go(`/members?q=${encodeURIComponent(m.code)}`)}>Mở hồ sơ</Button>}
-              {m.debt_contract && <Button variant="primary" onClick={() => go(`/contracts/${m.debt_contract!.id}`)}>Thu tiền</Button>}
-              {needRenew && <Button variant={m.debt_contract ? 'secondary' : 'primary'} onClick={() => go(`/contracts/new?member_id=${m.id}`)}>Gia hạn</Button>}
-            </div>}
-          </>
-        ) : (
-          <>
-            <div className="scan-plain">
-              Máy chấm công báo mã <b>{cur.employee_no}</b>, chưa khớp hội viên nào.
-              <div className="scan-hint">Nhập mã này vào ô Face ID của hội viên (Hồ sơ hội viên) để lần sau nhận ra.</div>
-            </div>
-            <div className="scan-foot"><Button onClick={next}>Đóng</Button></div>
-          </>
-        )}
-        {queue.length > 1 && <div className="scan-more">Còn {queue.length - 1} lượt quét nữa</div>}
-      </div>
+    <div className="scan-overlay" role="alertdialog" aria-live="assertive" aria-label="Khách vừa quét mặt">
+      {renderCard(cur, next)}
     </div>
     </>
   )
