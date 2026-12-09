@@ -95,30 +95,38 @@ export default function Today() {
       <PageHeader title="Hôm nay" sub={sub} action={can('reports.view') && <Button onClick={() => nav('/reports')}>Hiệu suất kinh doanh</Button>} />
 
       <div className="kpi-groups" ref={kpiRef}>
-        <div className="kpi-group kpi-group-sm">
-          <span className="kpi-group-t">Khách vào phòng</span>
+        <fieldset className="kpi-group kpi-group-sm">
+          <legend className="kpi-group-t">Khách vào phòng</legend>
+          <div className="kpi-group-in">
           <Kpi value={stats ? stats.totals.checkins_today : '-'} label="Khách check-in" />
           {stats && !canCheckin && <Kpi value={stats.totals.denied_today} label="Từ chối" />}
           {canTickets && <Kpi value={tickets ? fmtMoney(tickets.total) : '-'} label="Vé lẻ đã bán" />}
-        </div>
-        <div className="kpi-group">
-          <span className="kpi-group-t">Doanh thu hôm nay</span>
+          </div>
+        </fieldset>
+        <fieldset className="kpi-group">
+          <legend className="kpi-group-t">Doanh thu hôm nay</legend>
+          <div className="kpi-group-in">
           <Kpi value={revenue != null ? fmtMoney(revenue) : '-'} label="Doanh thu" />
           <Kpi value={collected != null ? fmtMoney(collected) : '-'} label="Thực thu" />
           <Kpi value={newContracts ?? '-'} label="Hợp đồng mới" />
-        </div>
-        <div className="kpi-group">
-          <span className="kpi-group-t">Cần theo dõi</span>
+          </div>
+        </fieldset>
+        <fieldset className="kpi-group">
+          <legend className="kpi-group-t">Cần theo dõi</legend>
+          <div className="kpi-group-in">
           <Kpi value={canTasks && tasks ? fmtMoney(tasks.unpaid.total_debt) : '-'} label="Công nợ cần thu" />
           <Kpi value={canTasks && tasks?.due_today ? fmtMoney(tasks.due_today.total) : '-'} label={`Đến hạn hôm nay${tasks?.due_today?.count ? ` (${tasks.due_today.count})` : ''}`} />
           <Kpi value={canTasks && tasks ? tasks.expiring_in_2_days.count : '-'} label="Khách hết hạn" />
-        </div>
+          </div>
+        </fieldset>
         {(canDash || canTasks) && (
-          <div className="kpi-group">
-            <span className="kpi-group-t">Tổng quan</span>
+          <fieldset className="kpi-group">
+            <legend className="kpi-group-t">Tổng quan</legend>
+            <div className="kpi-group-in">
             <Kpi value={summary ? summary.active_members : '-'} label="Member active" />
             <Kpi value={summary ? fmtMoney(summary.revenue_month) : '-'} label={`Doanh thu tháng ${now.getMonth() + 1}`} />
-          </div>
+            </div>
+          </fieldset>
         )}
       </div>
 

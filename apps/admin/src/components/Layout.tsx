@@ -77,6 +77,7 @@ export const NAV_GROUPS: NavGroup[] = [
 
 const SETTINGS_GROUP = 'Thiết lập'
 
+const COLLAPSED_GROUPS = ['Tài chính', 'Marketing', 'Thống kê']
 const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items.map((i) => ({ ...i, group: g.title })))
 
 export function activeNavTo(path: string): string | null {
@@ -98,8 +99,11 @@ function Shell() {
   const loc = useLocation()
   const active = activeNavTo(loc.pathname)
   const activeGroup = ALL_ITEMS.find((i) => i.to === active)?.group
-  const [closed, setClosed] = useState<Record<string, boolean>>({})
+  const [closed, setClosed] = useState<Record<string, boolean>>(() => Object.fromEntries(COLLAPSED_GROUPS.filter((t) => t !== activeGroup).map((t) => [t, true])))
 
+  useEffect(() => {
+    if (activeGroup) setClosed((c) => (c[activeGroup] ? { ...c, [activeGroup]: false } : c))
+  }, [activeGroup])
   useEffect(() => setOpen(false), [loc.pathname])
 
   const trainerOnly = !!user && isTrainerOnly(user.roles)

@@ -463,7 +463,7 @@
 .ipad-brand { color: #e8590c; font-weight: 700; font-size: 22px; margin-bottom: 8px; }
 .ipad-welcome { min-height: calc(70 * var(--vh)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
 .ipad-welcome .ipad-brand { margin-bottom: 4px; }
-.ipad-welcome h1 { margin: 8px 0; font-size: clamp(20px, 6.4vw, 40px); white-space: nowrap; color: var(--ink); }
+.ipad-welcome h1 { margin: 8px 0; font-size: 40px; color: var(--ink); }
 .ipad-welcome p { max-width: 520px; margin: 0; color: var(--muted); font-size: 20px; line-height: 1.5; }
 .ipad-foot { position: fixed; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 12px; font-size: 15px; color: var(--muted); }
 .ipad-foot-link { all: unset; cursor: pointer; color: #1f5fbf; text-decoration: underline; }
@@ -1173,13 +1173,14 @@ html:has(.scan-app), html:has(.scan-app) body { background: transparent; overflo
 @keyframes scan-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.8); } }
 .scan-app .scan-slot-in.leaving { animation: scan-out 0.3s cubic-bezier(0.4, 0, 1, 1) both; }
 
-.kpi-groups { display: flex; flex-wrap: wrap; gap: 24px 14px; margin: 16px 0; }
-.kpi-group { flex: 1 1 auto; position: relative; display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 0 4px; }
-.kpi-group-t { position: absolute; top: -11px; left: 14px; padding: 0 8px; background: var(--bg); color: var(--ink); font-size: 13px; font-weight: 700; line-height: 22px; }
+.kpi-groups { display: flex; flex-wrap: nowrap; gap: 24px 10px; margin: 22px 0 16px; }
+.kpi-group { flex: 1 1 auto; position: relative; display: block; min-width: 0; margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0 0 4px; }
+.kpi-group-t { margin-left: 8px; padding: 0 8px; color: var(--ink); font-size: 13px; font-weight: 700; line-height: 22px; }
+.kpi-group-in { display: flex; padding-top: 2px; }
 .kpi-group.kpi-group-sm { flex: 0 0 auto; }
-.kpi-group-sm .kpi2 { flex: 0 0 auto; padding-left: 12px; padding-right: 20px; }
+.kpi-group-sm .kpi2 { flex: 0 0 auto; padding-left: 12px; padding-right: 12px; }
 .kpi-group-sm .kpi2-label { white-space: nowrap; }
-.kpi-group .kpi2 { flex: 1 1 auto; min-width: max-content; white-space: nowrap; padding-right: 22px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.kpi-group .kpi2 { flex: 1 1 auto; min-width: max-content; white-space: nowrap; padding-right: 12px; padding-left: 12px; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .kpi-group .kpi2 + .kpi2 { border-left: 1px solid var(--line); }
 .kpi-group .kpi2-value { font-size: 20px; }
 .tasks-narrow { max-width: 760px; }
