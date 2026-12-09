@@ -463,7 +463,7 @@
 .ipad-brand { color: #e8590c; font-weight: 700; font-size: 22px; margin-bottom: 8px; }
 .ipad-welcome { min-height: calc(70 * var(--vh)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
 .ipad-welcome .ipad-brand { margin-bottom: 4px; }
-.ipad-welcome h1 { margin: 8px 0; font-size: 40px; color: var(--ink); }
+.ipad-welcome h1 { margin: 8px 0; font-size: clamp(20px, 6.4vw, 40px); white-space: nowrap; color: var(--ink); }
 .ipad-welcome p { max-width: 520px; margin: 0; color: var(--muted); font-size: 20px; line-height: 1.5; }
 .ipad-foot { position: fixed; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 12px; font-size: 15px; color: var(--muted); }
 .ipad-foot-link { all: unset; cursor: pointer; color: #1f5fbf; text-decoration: underline; }
