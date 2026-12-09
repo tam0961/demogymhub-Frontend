@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { api } from '../lib/api'
 import { fetchAll } from '../lib/fetchAll'
 import { apiError } from '../lib/errors'
-import { fmtDateTime, fmtMoney, reasonText } from '../lib/format'
+import { fmtMoney, reasonText } from '../lib/format'
 import { useAuth } from '../context/AuthContext'
 import { useBranch } from '../context/BranchContext'
 import { usePermission } from '../context/usePermission'
@@ -137,7 +137,7 @@ function AccessLog() {
     count: (stats?.branches ?? []).filter((b) => !ownBranch || b.branch.id === ownBranch).reduce((t, b) => t + (b.by_hour.find((h) => h.hour === 6 + i)?.count ?? 0), 0),
   }))
   const columns: Column<CheckinItem>[] = [
-    { key: 'at', header: 'Giờ vào', sortValue: (c) => c.checked_in_at ?? c.created_at, render: (c) => fmtDateTime(c.checked_in_at ?? c.created_at) },
+    { key: 'at', header: 'Giờ vào', sortValue: (c) => c.checked_in_at ?? c.created_at, render: (c) => new Date(c.checked_in_at ?? c.created_at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: '2-digit' }) },
     { key: 'member', header: 'Hội viên', sortValue: (c) => c.member.name, render: (c) => <MemberLink id={c.member.id}>{c.member.name}</MemberLink> },
     { key: 'result', header: 'Kết quả', sortValue: (c) => c.result, render: (c) => <Chip tone={c.result === 'allowed' ? 'ok' : 'bad'}>{c.result === 'allowed' ? 'Cho vào' : 'Từ chối'}</Chip> },
     { key: 'reason', header: 'Lý do', render: (c) => (c.result === 'denied' ? (HD_SHORT[c.reason ?? ""] ?? reasonText(c.reason)) : 'HĐ hiệu lực') },

@@ -527,7 +527,7 @@ table.table thead th[aria-sort] { background: var(--brand); }
 
 .gcal-chips { flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 4px; }
 .gcal-chip { white-space: nowrap; }
-.gcal-cell { height: 184px; overflow-y: auto; }
+.gcal-cell { min-height: 184px; height: auto; overflow: visible; }
 .gcal-cell .gcal-empty { margin: auto; }
 
 .reg-when { font-size: 16px; font-weight: 800; letter-spacing: 0.01em; }

@@ -98,11 +98,8 @@ function Shell() {
   const loc = useLocation()
   const active = activeNavTo(loc.pathname)
   const activeGroup = ALL_ITEMS.find((i) => i.to === active)?.group
-  const [opened, setOpened] = useState<Record<string, boolean>>({})
+  const [closed, setClosed] = useState<Record<string, boolean>>({})
 
-  useEffect(() => {
-    if (activeGroup) setOpened((o) => (o[activeGroup] ? o : { ...o, [activeGroup]: true }))
-  }, [activeGroup])
   useEffect(() => setOpen(false), [loc.pathname])
 
   const trainerOnly = !!user && isTrainerOnly(user.roles)
@@ -136,10 +133,10 @@ function Shell() {
                 </div>
               )
             }
-            const isOpen = !!opened[g.title]
+            const isOpen = !closed[g.title]
             return (
-              <div key={g.title} className="nav-group">
-                <button type="button" className={`nav-title ${g.title === activeGroup ? 'has-active' : ''}`} aria-expanded={isOpen} onClick={() => setOpened((o) => ({ ...o, [g.title]: !isOpen }))}>
+              <div key={g.title} className={`nav-group ${isOpen ? 'open' : ''}`}>
+                <button type="button" className={`nav-title ${g.title === activeGroup ? 'has-active' : ''}`} aria-expanded={isOpen} onClick={() => setClosed((c) => ({ ...c, [g.title]: isOpen }))}>
                   {g.title}
                   <Icon name={isOpen ? 'down' : 'right'} size={14} />
                 </button>

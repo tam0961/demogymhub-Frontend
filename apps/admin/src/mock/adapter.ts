@@ -1894,6 +1894,17 @@ export const mockAdapter: AxiosAdapter = async (config) => {
       revenue_7d: r7,
     })
   }
+  if (url === '/reports/today-summary') {
+    const t = day(0)
+    const cs = contracts.filter((c) => myBranch(c.branch_id) && c.status !== 'cancelled')
+    return ok({
+      revenue_today: cs.filter((c) => c.created_at.slice(0, 10) === t).reduce((s, c) => s + c.total_amount, 0),
+      collected_today: payments.filter((p) => p.status === 'confirmed' && p.confirmed_at?.slice(0, 10) === t).reduce((s, p) => s + p.amount, 0),
+      new_contracts_today: cs.filter((c) => c.created_at.slice(0, 10) === t).length,
+      active_members: new Set(cs.filter((c) => c.status === 'active').map((c) => c.member_id)).size,
+      revenue_month: cs.filter((c) => c.created_at.slice(0, 7) === t.slice(0, 7)).reduce((s, c) => s + c.total_amount, 0),
+    })
+  }
   if (url === '/reports/today-tasks') {
     need('contracts.read')
     const t = day(0)
