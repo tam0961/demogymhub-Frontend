@@ -21,6 +21,19 @@ export default function IpadPage() {
   const [busy, setBusy] = useState(false)
   const lastStage = useRef<IpadStage>('idle')
   const lastPayload = useRef('')
+  const termsRef = useRef<HTMLDivElement>(null)
+  const [termsRead, setTermsRead] = useState(true)
+  const checkTermsRead = () => {
+    const el = termsRef.current
+    if (el && el.scrollTop + el.clientHeight >= el.scrollHeight - 8) setTermsRead(true)
+  }
+  const termsText = stage === 'sign' ? payload?.termsText : null
+  useEffect(() => {
+    if (!termsText) { setTermsRead(true); return }
+    setTermsRead(false)
+    const t = window.setTimeout(checkTermsRead, 50)
+    return () => window.clearTimeout(t)
+  }, [termsText])
   const docHtml = payload?.docHtml
   const safeDoc = useMemo(() => (docHtml ? DOMPurify.sanitize(docHtml) : ''), [docHtml])
 
@@ -139,7 +152,16 @@ export default function IpadPage() {
           <h2>{payload.title}</h2>
           <dl className="kv">{payload.rows.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
           {payload.docHtml && <div className="ipad-doc" dangerouslySetInnerHTML={{ __html: safeDoc }} />}
-          <label className="check ipad-consent"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{payload.consent ?? 'Tôi đã đọc và đồng ý với nội dung hợp đồng'}</label>
+          {payload.termsText && (
+            <>
+              <div className="sig-label">Điều khoản hợp đồng</div>
+              <div className="ipad-terms-box" tabIndex={0} ref={termsRef} onScroll={checkTermsRead}>{payload.termsText}</div>
+              {!termsRead && <p className="ipad-terms-hint">Vui lòng kéo xuống đọc hết điều khoản để đồng ý</p>}
+            </>
+          )}
+          <label className={`check ipad-consent${termsRead ? '' : ' is-locked'}`}><input type="checkbox" checked={consent} disabled={!termsRead} onChange={(e) => setConsent(e.target.checked)} />{payload.consent ?? (payload.termsUrl && !payload.termsText
+            ? <span>Tôi đã đọc và đồng ý với <a href={payload.termsUrl} target="_blank" rel="noopener noreferrer" className="ipad-terms">điều khoản hợp đồng</a></span>
+            : 'Tôi đã đọc và đồng ý với điều khoản hợp đồng')}</label>
           <div className="sig-label">Ký tên tại đây</div>
           <SignaturePad onChange={setSig} />
           <div className="ipad-signbar">

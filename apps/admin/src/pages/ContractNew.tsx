@@ -77,6 +77,11 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [partial, setPartial] = useState<CreateOutcome | null>(null)
+  const [termsUrl, setTermsUrl] = useState('')
+  const [termsText, setTermsText] = useState('')
+  useEffect(() => {
+    api.get<{ data: { url: string; text?: string } }>('/contracts/terms-url').then((r) => { setTermsUrl(r.data.data.url); setTermsText(r.data.data.text ?? '') }).catch(() => {})
+  }, [])
   const [showErr, setShowErr] = useState(false)
 
   const existing = mode === 'existing'
@@ -286,15 +291,15 @@ export default function ContractNew({ memberId, onClose, onCreated }: { memberId
       if (paidShown.current) {
         paidShown.current = false
         setIpadStage(ipadToken, 'paid', { title: 'Đã nhận thanh toán', rows: [['Họ và tên', who], ['Gói tập', pkg.name], ['Số tiền', fmtMoney(qt.paid)]] }).catch(() => {})
-        const t = window.setTimeout(() => { setIpadStage(ipadToken, 'sign', { title: 'Hợp đồng hội viên', rows }).catch(() => {}) }, 3000)
+        const t = window.setTimeout(() => { setIpadStage(ipadToken, 'sign', { title: 'Hợp đồng hội viên', rows, termsUrl: termsUrl || null, termsText: termsText || null }).catch(() => {}) }, 3000)
         return () => window.clearTimeout(t)
       }
-      setIpadStage(ipadToken, 'sign', { title: 'Hợp đồng hội viên', rows }).catch(() => {})
+      setIpadStage(ipadToken, 'sign', { title: 'Hợp đồng hội viên', rows, termsUrl: termsUrl || null, termsText: termsText || null }).catch(() => {})
     } else {
       setIpadStage(ipadToken, 'idle', null).catch(() => {})
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, ipadToken])
+  }, [step, ipadToken, termsText])
 
   useEffect(() => {
     if (!ipadToken || !ipadPaired) return
