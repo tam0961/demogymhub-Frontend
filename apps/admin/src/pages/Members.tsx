@@ -22,7 +22,7 @@ import { FaceJobsLine, useFaceJobs } from '../components/FaceDeviceSend'
 import { BranchTag, Button, Chip, DataTable, Field, Icon, Input, Segmented, Select, Tabs, useToast, type Column } from '../components/ui'
 import type { Branch, CheckinItem, Contract, Gender, ListResp, Me, Member, MemberStatus, Payment, PtEligibility } from '../types'
 
-const STATUS_OPTIONS = ['Còn hạn', 'Sắp hết hạn', 'Hết hạn', 'Bảo lưu', 'Chưa bắt đầu', 'Chưa kích hoạt', 'Chờ ký', 'Đã hủy']
+const STATUS_OPTIONS = ['Còn hạn', 'Sắp hết hạn', 'Đã gia hạn', 'Hết hạn', 'Bảo lưu', 'Chưa bắt đầu', 'Chưa kích hoạt', 'Chờ ký', 'Đã hủy']
 
 export const nextPackageNote = (n: { package_name: string; start_date: string | null } | null | undefined) => (n ? `Gói mới ${n.package_name}${n.start_date ? ` - bắt đầu ${fmtDate(n.start_date)}` : ''}` : '')
 

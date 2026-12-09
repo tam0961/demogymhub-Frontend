@@ -38,7 +38,7 @@ export const dobFromYear = (y: string, prev?: string | null) => {
 
 export type ChipTone = 'ok' | 'warn' | 'bad' | 'neutral'
 export function memberStatus(
-  c: { status: ContractStatus; end_date?: string | null; start_date?: string | null } | null | undefined,
+  c: { status: ContractStatus; end_date?: string | null; start_date?: string | null; own_end_date?: string | null } | null | undefined,
   today: string = todayISO(),
 ): { label: string; tone: ChipTone } {
   if (!c) return { label: 'Chưa kích hoạt', tone: 'neutral' }
@@ -50,6 +50,8 @@ export function memberStatus(
     case 'expired': return { label: 'Hết hạn', tone: 'bad' }
     case 'active': {
       if (c.start_date && c.start_date.slice(0, 10) > today) return { label: 'Chưa bắt đầu', tone: 'warn' }
+      const own = c.own_end_date ? daysLeft(c.own_end_date, today) : null
+      if (own != null && own >= 0 && own <= 7) return { label: 'Đã gia hạn', tone: 'ok' }
       const n = daysLeft(c.end_date, today)
       if (n != null && n < 0) return { label: 'Hết hạn', tone: 'bad' }
       if (n != null && n <= 7) return { label: 'Sắp hết hạn', tone: 'warn' }

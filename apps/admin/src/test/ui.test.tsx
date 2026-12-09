@@ -15,6 +15,8 @@ describe('memberStatus', () => {
     expect(memberStatus({ status: 'active', end_date: '2026-11-18' }, T)).toEqual({ label: 'Sắp hết hạn', tone: 'warn' })
     expect(memberStatus({ status: 'active', end_date: '2026-11-19' }, T).label).toBe('Còn hạn')
     expect(memberStatus({ status: 'active', end_date: '2026-11-10' }, T)).toEqual({ label: 'Hết hạn', tone: 'bad' })
+    expect(memberStatus({ status: 'active', end_date: '2027-03-01', own_end_date: '2026-11-18' }, T)).toEqual({ label: 'Đã gia hạn', tone: 'ok' })
+    expect(memberStatus({ status: 'active', end_date: '2027-03-01', own_end_date: '2026-11-19' }, T).label).toBe('Còn hạn')
     expect(memberStatus({ status: 'expired', end_date: null }, T).tone).toBe('bad')
     expect(memberStatus({ status: 'frozen' }, T).label).toBe('Bảo lưu')
     expect(memberStatus({ status: 'signed' }, T).label).toBe('Chưa kích hoạt')

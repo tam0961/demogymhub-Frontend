@@ -193,7 +193,7 @@ export default function PtClasses() {
     { key: 'open', header: '', render: (c) => <Button small className="btn-icon btn-icon-sm" title="Xem chi tiết" aria-label="Xem chi tiết" onClick={() => setDetailId(c.id)}><Icon name="eye" size={18} /></Button> },
   ]
   const repSrc = monthData
-  const reportRows = (['Thịnh', 'Khánh'] as const).map((n) => buildReport(repSrc.classes, repSrc.regs).find((r) => r.pt.includes(n)) ?? { pt: `PT ${n}`, taught: 0, booked: 0, attended: 0, people: 0, upcoming: 0 })
+  const reportRows = buildReport(repSrc.classes, repSrc.regs)
   const reportCols: Column<PtReportRow>[] = [
     { key: 'pt', header: 'PT', sortValue: (r) => r.pt, render: (r) => <span className="cell-main">{r.pt}</span> },
     { key: 'taught', header: 'Lớp đã dạy', numeric: true, sortValue: (r) => r.taught, render: (r) => r.taught },

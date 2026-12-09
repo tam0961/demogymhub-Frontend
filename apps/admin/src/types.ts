@@ -61,6 +61,7 @@ export interface CurrentContract {
   package_type: PackageType
   start_date: string | null
   end_date: string | null
+  own_end_date?: string | null
   sessions_left: number | null
   next_start_date?: string | null
   next_package?: { package_name: string; start_date: string | null } | null
