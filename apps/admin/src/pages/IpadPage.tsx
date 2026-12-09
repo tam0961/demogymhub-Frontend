@@ -1,5 +1,5 @@
 import DOMPurify from 'dompurify'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { fmtMoney } from '../lib/format'
 import { getIpadPublic, sendIpadSignature, startIpadPairing, type IpadStage, type PayPayload, type SignPayload } from '../lib/ipad'
@@ -20,6 +20,9 @@ export default function IpadPage() {
   const [consent, setConsent] = useState(false)
   const [busy, setBusy] = useState(false)
   const lastStage = useRef<IpadStage>('idle')
+  const lastPayload = useRef('')
+  const docHtml = payload?.docHtml
+  const safeDoc = useMemo(() => (docHtml ? DOMPurify.sanitize(docHtml) : ''), [docHtml])
 
 
   useEffect(() => {
@@ -46,7 +49,8 @@ export default function IpadPage() {
           setConsent(false)
         }
         setStage(s.stage)
-        setPayload(s.payload)
+        const pk = JSON.stringify(s.payload)
+        if (pk !== lastPayload.current) { lastPayload.current = pk; setPayload(s.payload) }
         setPaired(s.paired)
         setCode(s.code)
         setError('')
@@ -134,7 +138,7 @@ export default function IpadPage() {
         <section className="ipad-card">
           <h2>{payload.title}</h2>
           <dl className="kv">{payload.rows.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-          {payload.docHtml && <div className="ipad-doc" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(payload.docHtml) }} />}
+          {payload.docHtml && <div className="ipad-doc" dangerouslySetInnerHTML={{ __html: safeDoc }} />}
           <label className="check ipad-consent"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{payload.consent ?? 'Tôi đã đọc và đồng ý với nội dung hợp đồng'}</label>
           <div className="sig-label">Ký tên tại đây</div>
           <SignaturePad onChange={setSig} />
