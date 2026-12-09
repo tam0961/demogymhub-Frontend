@@ -86,9 +86,14 @@ const CARD_W = 720
 const CARD_H = 452
 const SLIDE_GAP = 16
 const SHADOW_PAD = 18
-function slideLayout(): { max: number; width: number; height: number } {
-  const max = Math.max(1, Math.floor((window.screen.availWidth - 40 - 2 * SHADOW_PAD + SLIDE_GAP) / (CARD_W + SLIDE_GAP)))
-  return { max, width: max * CARD_W + (max - 1) * SLIDE_GAP + 2 * SHADOW_PAD, height: CARD_H + 2 * SHADOW_PAD }
+const SCALE = 1.1
+const SLOT_W = Math.round(CARD_W * SCALE)
+const SLOT_H = Math.round(CARD_H * SCALE)
+const ROW_GAP = 8
+function slideLayout() {
+  const max = Math.max(1, Math.floor((window.screen.availWidth - 40 - 2 * SHADOW_PAD + SLIDE_GAP) / (SLOT_W + SLIDE_GAP)))
+  const rows = Math.max(1, Math.floor((window.screen.availHeight - 2 * SHADOW_PAD + ROW_GAP) / (SLOT_H + ROW_GAP)))
+  return { max, rows, cap: max * rows, width: max * SLOT_W + (max - 1) * SLIDE_GAP + 2 * SHADOW_PAD, heightFor: (r: number) => r * SLOT_H + (r - 1) * ROW_GAP + 2 * SHADOW_PAD }
 }
 
 declare global { interface Window { gymhubPopup?: { setVisible(v: boolean, h?: number, w?: number): void; openPage?(path: string): void } } }
@@ -207,7 +212,7 @@ export default function ScanPopup({ appMode = false }: { appMode?: boolean }) {
   useEffect(() => {
     if (!appMode) return
     const act = queue.filter((x) => !leaving.has(x.id) && !pushed.has(x.id))
-    const extra = act.slice(0, Math.max(0, act.length - lay.max))
+    const extra = act.slice(0, Math.max(0, act.length - lay.cap))
     if (!extra.length) return
     const ids = new Set(extra.map((x) => x.id))
     setPushed((p) => { const n = new Set(p); ids.forEach((i) => n.add(i)); return n })
@@ -215,7 +220,7 @@ export default function ScanPopup({ appMode = false }: { appMode?: boolean }) {
       setQueue((q) => q.filter((x) => !ids.has(x.id)))
       setPushed((p) => { const n = new Set(p); ids.forEach((i) => n.delete(i)); return n })
     }, 650)
-  }, [appMode, queue, leaving, pushed, lay.max])
+  }, [appMode, queue, leaving, pushed, lay.cap])
 
   useEffect(() => {
     if (!appMode) return
@@ -226,11 +231,12 @@ export default function ScanPopup({ appMode = false }: { appMode?: boolean }) {
   }, [appMode, queue, entered])
 
   const hasShown = shown.length > 0
+  const winH = lay.heightFor(Math.min(lay.rows, Math.max(1, Math.ceil(shown.filter((x) => !pushed.has(x.id)).length / lay.max))))
   useEffect(() => {
     if (!appMode) return
     if (!hasShown) { window.gymhubPopup?.setVisible(false); return }
-    window.gymhubPopup?.setVisible(true, lay.height, lay.width)
-  }, [appMode, hasShown, lay.height, lay.width])
+    window.gymhubPopup?.setVisible(true, winH, lay.width)
+  }, [appMode, hasShown, winH, lay.width])
 
   const warn = !appMode && bridgeOk === false && !paused ? <div className="scan-offline" role="alert">Cầu nối máy chấm công đang tắt. Khách quét mặt sẽ không hiện popup và không tự check-in. Hãy mở lại chay-quet.bat trên máy này.</div> : null
   if (!cur) return <>{warn}</>
@@ -363,17 +369,22 @@ export default function ScanPopup({ appMode = false }: { appMode?: boolean }) {
   }
   if (appMode) {
     const n = active.length
-    const posFor = (i: number) => ({ x: (lay.width - (n * CARD_W + (n - 1) * SLIDE_GAP)) / 2 + i * (CARD_W + SLIDE_GAP), y: SHADOW_PAD, s: 1 })
+    const posFor = (i: number) => {
+      const row = Math.floor(i / lay.max)
+      const inRow = Math.min(lay.max, n - row * lay.max)
+      const col = lay.max - inRow + (i - row * lay.max)
+      return { x: SHADOW_PAD + col * (SLOT_W + SLIDE_GAP), y: SHADOW_PAD + row * (SLOT_H + ROW_GAP), s: SCALE }
+    }
     return (
       <div className="scan-overlay scan-app" role="alertdialog" aria-live="assertive" aria-label="Khách vừa quét mặt">
-        <div className="scan-grid" style={{ width: lay.width, height: lay.height }}>
+        <div className="scan-grid" style={{ width: lay.width, height: winH }}>
           {shown.map((it) => {
             const ai = active.findIndex((a) => a.id === it.id)
             const p = ai >= 0 ? posFor(ai) : lastPos.current.get(it.id) ?? posFor(0)
             if (ai >= 0) lastPos.current.set(it.id, p)
             let tx = p.x
             let op = 1
-            if (!entered.has(it.id)) tx = lay.width + 24
+            if (!entered.has(it.id)) { tx = p.x + 90; op = 0 }
             if (pushed.has(it.id)) { tx = -(CARD_W * p.s) - 40; op = 0 }
             return (
               <div key={it.id} className="scan-slot" style={{ transform: `translate(${tx}px, ${p.y}px) scale(${p.s})`, opacity: op }}>
