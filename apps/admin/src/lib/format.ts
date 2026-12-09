@@ -108,7 +108,7 @@ export const CHECKIN_REASON: Record<string, string> = {
   NO_SESSIONS: 'Đã hết số buổi',
   WRONG_BRANCH: 'Sai chi nhánh',
   OUTSIDE_HOURS: 'Ngoài giờ được phép check-in của gói',
-  OVERDUE_DEBT: 'Quá hạn thanh toán từ 3 ngày',
+  OVERDUE_DEBT: 'Quá hạn thanh toán',
   NOT_CHECKED_IN: 'Hội viên chưa check-in',
 }
 export const reasonText = (r: CheckinReason | string | null | undefined) => (r ? CHECKIN_REASON[r] ?? 'Không đủ điều kiện vào' : '')
