@@ -72,6 +72,7 @@ export default function App() {
         <Route path="access" element={<PermRoute permission="checkins.read"><Access /></PermRoute>} />
         <Route path="pt" element={<Navigate to="/pt/one" replace />} />
         <Route path="settings/contract" element={<ContractSettings />} />
+        <Route path="settings/contract/:tpl" element={<ContractSettings />} />
         <Route path="settings/payment" element={<PaymentSettings />} />
         <Route path="settings/connect" element={<ConnectSettings />} />
         <Route path="settings/terms" element={<Navigate to="/settings/contract" replace />} />

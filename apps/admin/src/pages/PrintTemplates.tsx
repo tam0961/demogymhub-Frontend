@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { Button, Field, Input, PageHeader, SectionTitle, Panel, Tabs, useToast } from '../components/ui'
@@ -74,7 +75,10 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
   const { can } = usePermission()
   const insertRef = useRef<((t: string) => void) | null>(null)
   const [rows, setRows] = useState<PrintTpl[]>([])
-  const [tab, setTab] = useState(ORDER[0])
+  const { tpl } = useParams()
+  const navigate = useNavigate()
+  const tab = tpl && (ORDER.includes(tpl) || tpl === DRIVE_TAB) ? tpl : ORDER[0]
+  const [loaded, setLoaded] = useState(false)
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [base, setBase] = useState('')
@@ -92,9 +96,10 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
 
   useEffect(() => {
     api.get<{ data: PrintTpl[] }>('/settings/print-templates')
-      .then((r) => { setRows(r.data.data); pick(r.data.data, ORDER[0]) })
+      .then((r) => { setRows(r.data.data); setLoaded(true) })
       .catch((e) => setError(apiError(e).message))
-  }, [pick])
+  }, [])
+  useEffect(() => { if (loaded && tab !== DRIVE_TAB) pick(rows, tab) }, [loaded, tab]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const current = rows.find((r) => r.key === tab)
   const dirty = !!current && (current.title !== title || base !== body)
@@ -102,7 +107,7 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
     api.get<{ data: { index: number; title: string; saved_at: string }[] }>(`/settings/print-templates/${k}/versions`).then((r) => setVersions(r.data.data)).catch(() => setVersions([]))
   }, [])
   useEffect(() => { loadVersions(tab) }, [tab, loadVersions])
-  const change = (k: string) => { setTab(k); pick(rows, k) }
+  const change = (k: string) => navigate(`/settings/contract/${k}`)
   const loadVersion = async (index: string) => {
     if (index === '') return
     try {
@@ -181,7 +186,7 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
       {error && <div className="form-error" role="alert">{error}</div>}
       <Tabs tabs={[...ORDER.map((k) => ({ value: k, label: TEMPLATE_LABEL[k] })), ...(can('system.manage_settings') ? [{ value: DRIVE_TAB, label: 'Thư mục hợp đồng' }] : [])]} value={tab} onChange={change} />
       {tab === DRIVE_TAB ? <ContractDriveSettings canManage={can('system.manage_settings')} /> : <>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16, alignItems: 'start', marginTop: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16, alignItems: 'stretch', marginTop: 12 }}>
         <Panel title="Soạn mẫu" note={current?.is_default ? 'Đang dùng mặc định' : 'Đã tùy chỉnh'}>
           <div className="form-grid">
             <Field label="Tiêu đề" htmlFor="pt-title" full><Input id="pt-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} /></Field>
@@ -211,9 +216,11 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
             </div>
           </div>
         </Panel>
-        <Panel title="Xem trước (dữ liệu mẫu)">
-          <div className="contract-sheet">
-            <div className="doc-preview" dangerouslySetInnerHTML={{ __html: bodyHtml(body, sampleValues()) }} />
+        <Panel title="Xem trước (dữ liệu mẫu)" className="tpl-preview-panel">
+          <div className="tpl-preview-fill">
+            <div className="contract-sheet">
+              <div className="doc-preview" dangerouslySetInnerHTML={{ __html: bodyHtml(body, sampleValues()) }} />
+            </div>
           </div>
         </Panel>
       </div>
