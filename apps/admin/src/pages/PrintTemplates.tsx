@@ -42,6 +42,7 @@ export const PLACEHOLDERS: { key: string; label: string; sample: string }[] = [
   { key: 'goi_tap', label: 'Gói tập', sample: 'PT 1:1 - 10 buổi' },
   { key: 'ngay_bat_dau', label: 'Ngày bắt đầu', sample: '19/11/2026' },
   { key: 'ngay_het_han', label: 'Ngày hết hạn', sample: '17/02/2027' },
+  { key: 'han_su_dung', label: 'Hạn sử dụng gói PT', sample: '17/05/2027' },
   { key: 'tong_tien', label: 'Tổng giá trị', sample: '5.850.000 ₫' },
   { key: 'da_thanh_toan', label: 'Đã thanh toán', sample: '2.000.000 ₫' },
   { key: 'con_thieu', label: 'Còn thiếu', sample: '3.850.000 ₫' },
