@@ -26,7 +26,7 @@ export function contractValues(c: Contract & { branch?: { name: string } | null 
     so_buoi: c.sessions_total != null ? String(c.sessions_total) : '-', so_thang: monthsBetween(c.start_date, c.end_date), loai_hop_dong: c.renewed_from_id ? 'Gia hạn' : 'Mới',
     han_thanh_toan: c.due_date ? fmtDate(c.due_date) : '-', gia_tri_goi: fmtMoney(c.total_amount + c.discount), giam_gia: fmtMoney(c.discount), phuong_thuc: method ? METHOD_LABEL[method] : '-',
     chi_nhanh: c.branch?.name ?? '', ten_hoi_vien: c.member.name, ma_hoi_vien: c.member.code, sdt: c.member.phone,
-    ma_hop_dong: c.code, goi_tap: c.package.name, ngay_bat_dau: c.start_date ? fmtDate(c.start_date) : '-', ngay_het_han: c.end_date ? fmtDate(c.end_date) : '-', han_su_dung: c.usage_deadline ? fmtDate(c.usage_deadline) : '-',
+    ma_hop_dong: c.code, goi_tap: c.package.name, ngay_bat_dau: c.start_date ? fmtDate(c.start_date) : '-', ngay_het_han: c.end_date ? fmtDate(c.end_date) : '-', han_su_dung: c.usage_deadline ? fmtDate(c.usage_deadline) : '-', ma_hd_member_tang_kem: c.bundled_contracts?.length ? c.bundled_contracts.map((b) => b.code).join(', ') : '-',
     tong_tien: fmtMoney(c.total_amount), da_thanh_toan: fmtMoney(c.paid_amount), con_thieu: fmtMoney(c.debt_amount),
     nhan_vien_sale: c.sale?.name ?? '-', pt_phu_trach: c.pt?.name ?? '-', ngay_in: fmtDate(todayISO()),
     so_ngay_bao_luu: '-', bao_luu_tu: '-', bao_luu_den: '-', phi_bao_luu: '-', so_buoi_con: c.sessions_left != null ? String(c.sessions_left) : '-', so_ngay_con: '-', ly_do: '-', nguoi_nhan: '-', sdt_nguoi_nhan: '-', phi_chuyen_nhuong: '-',
