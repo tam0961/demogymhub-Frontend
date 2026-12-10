@@ -895,7 +895,7 @@ function PushCard() {
   return (
     <section className="pta-card">
       <header className="pta-cardhead"><b>Thông báo</b></header>
-      <p className="pta-sub">Nhận thông báo khi có lịch PT mới được đặt cho bạn.</p>
+      <p className="pta-sub">Nhận nhắc giờ PT, giờ lớp, lead mới và khách đến hạn thanh toán.</p>
       <button type="button" className="pta-cta" disabled={busy || on === null} onClick={() => void toggle()}>{on ? 'Tắt thông báo' : 'Bật thông báo'}</button>
     </section>
   )
