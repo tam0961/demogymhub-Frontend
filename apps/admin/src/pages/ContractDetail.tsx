@@ -21,6 +21,7 @@ import { StaffModal } from '../components/StaffModal'
 import { EditContractModal } from '../components/EditContractModal'
 import { PaymentReceiptModal } from '../components/PaymentReceiptModal'
 import { TicketModal } from '../components/TicketModal'
+import { TransferModal } from '../components/TransferModal'
 import { TicketSignModal } from '../components/TicketSignModal'
 import type { Contract, Member, Payment, Ticket } from '../types'
 
@@ -385,7 +386,7 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
       {dlg === 'edit' && <EditContractModal contract={c} onClose={close} onDone={() => { close(); load() }} />}
       {dlg === 'staff' && <StaffModal contract={c} onClose={close} onDone={() => { close(); load() }} />}
 
-      {dlg === 'transfer' && <TicketModal type="transfer" contract={c} onClose={close} onDone={(t) => { close(); setSignFor(t); load() }} />}
+      {dlg === 'transfer' && <TransferModal contract={c} onClose={close} onDone={(t) => { close(); setSignFor(t); load() }} />}
       {dlg === 'freeze' && <TicketModal type="freeze" contract={c} onClose={close} onDone={(t) => { close(); setSignFor(t); load() }} />}
       {signFor && <TicketSignModal ticket={signFor} onClose={() => setSignFor(null)} onSigned={() => { setSignFor(null); load() }} />}
 
