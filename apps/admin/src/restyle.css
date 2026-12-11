@@ -1032,11 +1032,13 @@ html:has(.scan-app), html:has(.scan-app) body { background: transparent; overflo
 .rte-area .ProseMirror img { cursor: move; touch-action: none; user-select: none; }
 .zalo-top.zalo-narrow { grid-template-columns: minmax(0, calc(25% - 1px)); }
 @media (max-width: 1000px) { .zalo-top.zalo-narrow { grid-template-columns: minmax(0, 1fr); } }
-.zalo-top.zalo-row { grid-template-columns: minmax(0, calc(25% - 1px)) minmax(0, 1fr); }
+.zalo-top.zalo-row { grid-template-columns: minmax(0, calc(17% - 1px)) minmax(0, 1fr) minmax(0, 50%); }
 @media (max-width: 1000px) { .zalo-top.zalo-row { grid-template-columns: minmax(0, 1fr); } }
 .report-half { width: 50%; margin-bottom: 16px; }
 @media (max-width: 1000px) { .report-half { width: 100%; } }
 .zalo-top.zalo-row { align-items: stretch; }
+.zalo-top.zalo-row > :first-child .panel-head { flex-wrap: wrap; row-gap: 4px; }
+.zalo-top.zalo-row > :first-child .panel-head h2 { white-space: nowrap; }
 .zalo-top.zalo-row .panel-head + .panel-body > .bot-boxes:first-child { margin-top: -24px; }
 .report-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; margin-bottom: 16px; }
 @media (max-width: 1000px) { .report-pair { grid-template-columns: minmax(0, 1fr); } }

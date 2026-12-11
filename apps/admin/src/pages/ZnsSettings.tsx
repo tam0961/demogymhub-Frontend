@@ -212,6 +212,7 @@ export default function ZnsSettings({ embedded = false }: { embedded?: boolean }
       toast(apiError(e).message)
     }
   }
+
   const setParam = (k: EventKey, i: number, col: 0 | 1, v: string) => setEv(k, { params: form.events[k].params.map((p, j) => (j === i ? (col === 0 ? [v, p[1]] : [p[0], v]) : p) as [string, string]) })
 
   const toggleEvent = async (k: EventKey, enabled: boolean) => {
@@ -233,17 +234,18 @@ export default function ZnsSettings({ embedded = false }: { embedded?: boolean }
       {!embedded && <PageHeader title="Zalo" />}
       {err && <div className="form-error" role="alert">{err}</div>}
       <ZaloBotPanel oa={
-        <Panel title="Zalo OA" count={meta.linked ? <Chip tone="ok">Đã liên kết{form.oaId ? ` OA ${form.oaId}` : ''}</Chip> : <Chip tone="warn">Chưa liên kết</Chip>}>
+        <Panel title="Zalo OA" count={meta.linked ? <Chip tone="ok">Đã liên kết</Chip> : <Chip tone="warn">Chưa liên kết</Chip>}>
           {meta.authError && <div className="form-error" role="alert" style={{ marginBottom: 12 }}>{meta.authError}</div>}
           <div className="form-grid" style={{ gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, marginTop: -10 }}>
             <Field label="App ID" htmlFor="z-app"><Input id="z-app" value={form.appId} onChange={(e) => setTop('appId', e.target.value)} /></Field>
             <Field label="Secret key" htmlFor="z-secret" hint={has.secret ? 'Đã lưu, để trống để giữ nguyên.' : undefined}>
               <Input id="z-secret" type="password" autoComplete="off" value={form.secretKey} onChange={(e) => setTop('secretKey', e.target.value)} />
             </Field>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-end', gap: 8 }}>
-              {meta.linked && <Button variant="danger" disabled={busy} onClick={() => setUnlinking(true)}>Hủy liên kết</Button>}
+            <div style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'flex-end', gap: 8 }}>
               <Button disabled={savingKey === "oa"} onClick={() => save("oa")}>Lưu</Button>
-              <Button variant="primary" disabled={busy} onClick={link}>{busy ? 'Đang xử lý...' : meta.linked ? 'Liên kết lại Zalo' : 'Liên kết Zalo'}</Button>
+              {meta.linked
+                ? <Button variant="danger" disabled={busy} onClick={() => setUnlinking(true)}>Hủy liên kết</Button>
+                : <Button variant="primary" disabled={busy} onClick={link}>{busy ? 'Đang xử lý...' : 'Liên kết Zalo'}</Button>}
             </div>
           </div>
           {unlinking && <ConfirmDialog title="Hủy liên kết Zalo" danger confirmLabel="Hủy liên kết" busy={busy} onClose={() => setUnlinking(false)} message={<p style={{ margin: 0 }}>Xóa OA và token đang lưu. Tin ZNS sẽ ngừng gửi cho đến khi liên kết lại.</p>} onConfirm={unlink} />}

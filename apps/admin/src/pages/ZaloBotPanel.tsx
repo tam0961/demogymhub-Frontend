@@ -191,6 +191,7 @@ export default function ZaloBotPanel({ oa, zns }: { oa?: ReactNode; zns?: ReactN
     <form onSubmit={save}>
     <div className="zalo-top zalo-row">
     {oa}
+    <ZnsManualSend />
     <Panel title="Zalo Bot: cài đặt" count={
 <div style={{ display: 'flex', gap: 8 }}>
 <Button type="button" onClick={() => { setDraft({ pt: { ...form.pt_tpl }, clean: { ...form.clean_tpl }, shoot: { ...form.shoot_tpl } }); setTplOpen(true) }}>Mẫu tin</Button>
@@ -251,7 +252,7 @@ export default function ZaloBotPanel({ oa, zns }: { oa?: ReactNode; zns?: ReactN
     </Panel>
     </div>
     {zns && <div style={{ marginBottom: 16 }}>{zns}</div>}
-    <div className="report-pair"><ZnsManualSend /><Panel title="Báo cáo tháng">
+    <div className="report-pair" style={{ display: 'none' }}><Panel title="Báo cáo tháng">
       <div style={{ display: 'grid', gap: 4 }}>
         <p className="cell-sub">7:00 ngày 1 hằng tháng: tạo báo cáo tổng hợp tháng trước thành file PDF, đưa lên Google Drive của bạn và gửi liên kết vào nhóm PT & Sale. Kết nối bằng một đoạn Apps Script, không cần Client ID hay token. Dán địa chỉ Web app và bấm Lưu báo cáo là báo cáo tự chạy, xóa địa chỉ để tắt.</p>
         <Field label="Địa chỉ Web app Apps Script" htmlFor="zb-rurl" hint="Dán địa chỉ sau khi triển khai, dạng https://script.google.com/macros/s/.../exec">
