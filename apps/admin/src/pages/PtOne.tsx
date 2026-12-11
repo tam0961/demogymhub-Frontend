@@ -17,6 +17,31 @@ interface Trainer { id: string; name: string; branches?: { id: string; name: str
 type Mode = 'day' | 'week'
 
 const PT_COLORS = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c6)', 'var(--c4)', 'var(--c5)']
+
+function layoutLanes(list: { s: PtSession }[], startOf: (s: PtSession) => number, endOf: (s: PtSession) => number) {
+  const out = new Map<string, { lane: number; n: number }>()
+  const sorted = [...list].sort((a, b) => startOf(a.s) - startOf(b.s))
+  let cluster: { id: string; lane: number }[] = []
+  let laneEnds: number[] = []
+  let clusterEnd = -1
+  const flush = () => { const n = laneEnds.length || 1; cluster.forEach((c) => out.set(c.id, { lane: c.lane, n })); cluster = []; laneEnds = [] }
+  for (const { s } of sorted) {
+    const st = startOf(s)
+    if (st >= clusterEnd && cluster.length) flush()
+    let lane = laneEnds.findIndex((e) => e <= st)
+    if (lane < 0) { lane = laneEnds.length; laneEnds.push(0) }
+    laneEnds[lane] = endOf(s)
+    cluster.push({ id: s.id, lane })
+    clusterEnd = Math.max(clusterEnd, endOf(s))
+  }
+  flush()
+  return out
+}
+
+function shortName(name: string, n: number) {
+  const w = name.trim().split(/\s+/)
+  return n >= 3 ? w.slice(-1).join(' ') : n === 2 ? w.slice(-2).join(' ') : name
+}
 const ROW = 26
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -104,7 +129,8 @@ export default function PtOne() {
   }, [branchId])
 
   const colorOf = useMemo(() => {
-    const m = new Map(trainers.map((t, i) => [t.id, PT_COLORS[i % PT_COLORS.length]]))
+    const named = (n: string) => { const s = n.toLowerCase(); return s.includes('trang') ? 'var(--brand)' : s.includes('thịnh') ? 'var(--bad)' : s.includes('khánh') ? 'var(--q7)' : undefined }
+    const m = new Map(trainers.map((t, i) => [t.id, named(t.name) ?? PT_COLORS[i % PT_COLORS.length]]))
     return (id: string) => m.get(id) ?? PT_COLORS[5]
   }, [trainers])
 
@@ -191,8 +217,12 @@ export default function PtOne() {
                   onClick={() => setAdding({ trainerId: c.trainerId, date: c.date, time: `${pad(Math.floor(m / 60))}:${pad(m % 60)}` })}
                 />
               ))}
-              {groupHistory(c.items).map(({ s, more }) => {
+              {(() => {
+                const groups = groupHistory(c.items)
+                const lanes = layoutLanes(groups, (s) => minutesOf(s.start_at), (s) => minutesOf(s.end_at))
+                return groups.map(({ s, more }) => {
                 const st = cardState(s)
+                const { lane, n } = lanes.get(s.id) ?? { lane: 0, n: 1 }
                 const top = ((minutesOf(s.start_at) - minStart) / 30) * row
                 const h = Math.max(row, ((minutesOf(s.end_at) - minutesOf(s.start_at)) / 30) * row)
                 return (
@@ -200,18 +230,19 @@ export default function PtOne() {
                     key={s.id}
                     type="button"
                     className={`ptg-card ptg-${st}`}
-                    style={{ top: top + 1, height: h - 2, ['--pt' as string]: colorOf(s.trainer.id) }}
+                    style={{ top: top + 1, height: h - 2, left: lane === 0 ? 3 : `calc(${lane} * 100% / ${n})`, right: lane === n - 1 ? 3 : `calc(${n - lane - 1} * 100% / ${n})`, ['--pt' as string]: colorOf(s.trainer.id), ...(st === 'blank' || st === 'cancel' ? {} : { background: 'color-mix(in srgb, var(--pt) 28%, #fff)', borderColor: 'var(--pt)' }) }}
                     title={`${s.trainer.name} ${fmtTime(s.start_at)} - ${fmtTime(s.end_at)}${more.length ? `: ${[s, ...more].map((x) => x.member?.name ?? '').join(', ')}` : ''}`}
                     onClick={() => setPicked(s)}
                   >
-                    {mode === 'week' && <span className="ptg-pt">{s.trainer.name}</span>}
+                    {mode === 'week' && <span className="ptg-pt" style={{ position: 'relative', display: 'block' }}>{s.trainer.name}{n >= 2 && (st === 'booked' || st === 'done') && <b style={{ position: 'absolute', right: 0, top: 0, fontSize: 11, opacity: 1 }}>{st === 'booked' ? 'B' : 'D'}</b>}</span>}
                     <span className="ptg-line">
-                      <b className={st === 'cancel' ? 'strike' : ''}>{more.length ? `${more.length + 1} buổi` : s.member?.name ?? 'Chưa có khách'}</b>
-                      {st !== 'blank' && <em>{STATE_LABEL[st]}</em>}
+                      <b className={st === 'cancel' ? 'strike' : ''}>{more.length ? `${more.length + 1} buổi` : s.member ? shortName(s.member.name, n) : 'Chưa có khách'}</b>
+                      {st !== 'blank' && n < 2 && <em>{STATE_LABEL[st]}</em>}
                     </span>
                   </button>
                 )
-              })}
+                })
+              })()}
             </div>
           ))}
         </div>
