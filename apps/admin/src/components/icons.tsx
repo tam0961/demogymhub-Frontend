@@ -26,6 +26,7 @@ const ICONS = {
   sign: 'M3 17c3-6 5-6 6-3s3 2 5-2M3 21h18',
   play: 'M7 4l13 8-13 8z',
   pause: 'M8 5v14M16 5v14',
+  transfer: 'M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4',
   edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
   invoice: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
   ban: 'M12 21a9 9 0 100-18 9 9 0 000 18zM5.6 5.6l12.8 12.8',

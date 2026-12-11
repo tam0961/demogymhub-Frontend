@@ -39,7 +39,7 @@ export function BundleSection({ c, onOpen }: { c: Pick<Contract, 'bundled_contra
 interface TrainingRow { id: string; kind: 'pt_1on1' | 'pt_1on2' | 'group'; start_at: string; end_at: string; completed_at: string | null; trainer: string | null; title: string; note: string | null; signed_at: string | null; signature?: string | null }
 interface TrainingHistory { rows: TrainingRow[]; summary: { sessions_total: number | null; sessions_left: number | null; done: number } }
 
-type Dlg =null | 'delete' | { delPay: { payments: number; total: number } } | 'sign' | 'pay' | 'activate' | 'freeze' | 'cancel' | 'staff' | 'edit' | 'invoice' | { pending: Payment } | { receipt: Payment }
+type Dlg =null | 'delete' | { delPay: { payments: number; total: number } } | 'sign' | 'pay' | 'activate' | 'freeze' | 'transfer' | 'cancel' | 'staff' | 'edit' | 'invoice' | { pending: Payment } | { receipt: Payment }
 
 export default function ContractDetail() {
   const { id } = useParams()
@@ -282,6 +282,7 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
             {a.pay && (c.debt_amount > 0
               ? <Button variant={variant('pay')} onClick={() => setDlg('pay')}>Thu tiền</Button>
               : <IconAction icon="payments" label="Thu tiền" variant={variant('pay')} onClick={() => setDlg('pay')} />)}
+            {a.ticket && c.status !== 'expired' && c.package.category !== 'pt_1on1' && c.package.category !== 'pt_1on2' && <IconAction icon="transfer" label="Chuyển nhượng" onClick={() => setDlg('transfer')} />}
             {a.freeze && <IconAction icon="pause" label="Bảo lưu" onClick={() => setDlg('freeze')} />}
             {a.unfreeze && <IconAction icon="play" label="Kích hoạt lại" onClick={() => run(() => post('unfreeze'), 'Đã kích hoạt lại, hợp đồng chạy tiếp các ngày còn lại')} />}
             {can('contracts.edit') && c.status !== 'cancelled' && <IconAction icon="edit" label="Sửa hợp đồng" onClick={() => setDlg('edit')} />}
@@ -384,6 +385,7 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
       {dlg === 'edit' && <EditContractModal contract={c} onClose={close} onDone={() => { close(); load() }} />}
       {dlg === 'staff' && <StaffModal contract={c} onClose={close} onDone={() => { close(); load() }} />}
 
+      {dlg === 'transfer' && <TicketModal type="transfer" contract={c} onClose={close} onDone={(t) => { close(); setSignFor(t); load() }} />}
       {dlg === 'freeze' && <TicketModal type="freeze" contract={c} onClose={close} onDone={(t) => { close(); setSignFor(t); load() }} />}
       {signFor && <TicketSignModal ticket={signFor} onClose={() => setSignFor(null)} onSigned={() => { setSignFor(null); load() }} />}
 
