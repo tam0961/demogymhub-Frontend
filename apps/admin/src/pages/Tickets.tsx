@@ -5,6 +5,7 @@ import { fmtDate, fmtDateTime, fmtMoney } from '../lib/format'
 import { CUSTOMER_TICKET_TYPES, TICKET_LABEL, TICKET_STATUS, feeText, type TicketStatus } from '../lib/tickets'
 import { usePermission } from '../context/usePermission'
 import { TicketModal } from '../components/TicketModal'
+import { TransferModal } from '../components/TransferModal'
 import { TicketDocModal, type TicketDoc } from '../components/TicketDocModal'
 import { TicketSignModal } from '../components/TicketSignModal'
 import { downloadTicketPdf, loadTicketDoc, printHtml } from '../lib/ticketDoc'
@@ -157,7 +158,8 @@ export default function Tickets() {
         </div>
         <DataTable columns={COLS[tab]} rows={rows} rowKey={(t) => t.id} defaultSort={{ key: 'at', dir: 'desc' }} loading={loading} error={error} emptyText="Không có phiếu" itemLabel="phiếu" />
       </Panel>
-      {creating && tab !== 'other' && <TicketModal type={tab} onClose={() => setCreating(false)} onDone={(t) => { setCreating(false); setSignFor(t); load() }} />}
+      {creating && tab === 'transfer' && <TransferModal onClose={() => setCreating(false)} onDone={(t) => { setCreating(false); setSignFor(t); load() }} />}
+      {creating && tab !== 'other' && tab !== 'transfer' && <TicketModal type={tab} onClose={() => setCreating(false)} onDone={(t) => { setCreating(false); setSignFor(t); load() }} />}
       {signFor && <TicketSignModal ticket={signFor} onClose={() => { setSignFor(null); load() }} onSigned={() => { setSignFor(null); load() }} onProgress={load} />}
       {viewDoc && <TicketDocModal doc={viewDoc.doc} mode={viewDoc.mode} onClose={() => setViewDoc(null)} />}
       {rejecting && (

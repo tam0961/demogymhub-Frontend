@@ -13,7 +13,7 @@ import type { Contract, ListResp, PayMethod, Pkg, Ticket } from '../types'
 
 interface Props { type: TicketType; contract?: Contract; onClose: () => void; onDone: (t: Ticket) => void }
 
-function PickCustomer({ onPick }: { onPick: (c: Contract) => void }) {
+export function PickCustomer({ onPick }: { onPick: (c: Contract) => void }) {
   const { branchId } = useBranch()
   const [q, setQ] = useState('')
   const [rows, setRows] = useState<Contract[]>([])

@@ -5,17 +5,33 @@ import { METHODS, METHOD_LABEL, fmtDate, fmtMoney } from '../lib/format'
 import { buildTicketBody, createUrl, daysBetween, quoteUrl, todayVN, type TicketQuote } from '../lib/tickets'
 import { useToast } from './Toast'
 import { Modal } from './Modal'
+import { PickCustomer } from './TicketModal'
 import { Button, Chip, Field, Input, Select } from './ui'
 import type { Contract, ListResp, Member, PayMethod, Ticket } from '../types'
 
-interface Props { contract: Contract; onClose: () => void; onDone: (t: Ticket) => void }
+interface Props { contract?: Contract; onClose: () => void; onDone: (t: Ticket) => void }
 
 const box = { background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 10, padding: '10px 12px' } as const
 const step = { display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 } as const
 const num = { width: 22, height: 22, borderRadius: 11, background: 'var(--brand)', color: 'var(--brand-ink)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12 } as const
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export function TransferModal({ contract, onClose, onDone }: Props) {
+export function TransferModal({ contract: preset, onClose, onDone }: Props) {
+  const [picked, setPicked] = useState<Contract | null>(preset ?? null)
+  const [pickErr, setPickErr] = useState('')
+  if (picked) return <TransferForm contract={picked} onClose={onClose} onDone={onDone} />
+  return (
+    <Modal title="Chuyển nhượng hợp đồng" onClose={onClose} footer={<Button onClick={onClose}>Đóng</Button>}>
+      <PickCustomer onPick={(c) => {
+        if (c.package.category === 'pt_1on1' || c.package.category === 'pt_1on2') setPickErr('Gói PT 1:1 và 1:2 không được chuyển nhượng')
+        else { setPickErr(''); setPicked(c) }
+      }} />
+      {pickErr && <div className="form-error" role="alert" style={{ marginTop: 12 }}>{pickErr}</div>}
+    </Modal>
+  )
+}
+
+function TransferForm({ contract, onClose, onDone }: Props & { contract: Contract }) {
   const toast = useToast()
   const [phone, setPhone] = useState('')
   const [name, setName] = useState('')
