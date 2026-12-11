@@ -123,11 +123,6 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
   }
   const replaceRow = (t: PrintTpl) => setRows((rs) => rs.map((r) => (r.key === t.key ? t : r)))
 
-  const insert = (key: string) => {
-    if (insertRef.current) insertRef.current(`{{${key}}}`)
-    else setBody((b) => b + `{{${key}}}`)
-  }
-
   const save = async () => {
     setBusy(true)
     setError('')
@@ -203,12 +198,6 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
             <div className="full">
               <div className="hint-muted" style={{ marginBottom: 6 }}>Nội dung</div>
               <RichTemplateEditor value={body} onChange={setBody} insertRef={insertRef} />
-            </div>
-            <div className="full">
-              <div className="hint-muted" style={{ marginBottom: 6 }}>Bấm để chèn thông tin tại vị trí con trỏ</div>
-              <div className="chips" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {PLACEHOLDERS.map((p) => <Button key={p.key} small onClick={() => insert(p.key)}>{p.label}</Button>)}
-              </div>
             </div>
             <div className="full" style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
               <Button onClick={reset} disabled={busy || current?.is_default}>Khôi phục mặc định</Button>

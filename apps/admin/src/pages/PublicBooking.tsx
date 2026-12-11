@@ -230,12 +230,14 @@ export default function PublicBooking() {
           </ul>
           <h3>2. Thời gian Booking</h3>
           <ul>
+            <li>Lịch tuần kế tiếp mở đặt vào 8h sáng Thứ 7 hàng tuần.</li>
             <li>Lịch tập của ngày hôm sau sẽ tự động khoá vào lúc 21h hàng ngày.</li>
             <li>Hội viên đã booking nhưng không tham gia vẫn bị tính là một buổi học, vì đã chiếm slot của hội viên khác.</li>
           </ul>
           <h3>3. Huỷ hoặc Đổi lịch tập</h3>
           <ul>
             <li>Lịch đã booking không thể tự huỷ hoặc thay đổi.</li>
+            <li>Mỗi hội viên được huỷ tối đa 1 lần mỗi tuần, huỷ quá số lần này buổi vẫn bị tính.</li>
             <li>Trường hợp cần huỷ hoặc điều chỉnh, hội viên phải báo trước ít nhất 12 tiếng qua fanpage: TH Gym &amp; Fitness Quận 7</li>
             <li>Ví dụ: Nếu muốn huỷ lớp Thứ 3 - 6h30 sáng, vui lòng báo huỷ trước Thứ 2 - 18h30 để bộ phận admin hỗ trợ, và để hội viên khác có thể đăng ký vào.</li>
           </ul>

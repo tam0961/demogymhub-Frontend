@@ -156,8 +156,8 @@ export default function PtClasses() {
 
   const act = async (url: string, ok: string, body?: object) => {
     try {
-      await api.post(url, body)
-      toast(ok)
+      const { data } = await api.post<{ refunded?: boolean }>(url, body)
+      toast(data.refunded === false ? 'Đã hủy chỗ, buổi vẫn bị tính (hủy sau mốc 12 giờ hoặc quá 1 lần trong tuần)' : ok)
       load()
     } catch (e) {
       toast(apiError(e).message)
@@ -364,7 +364,7 @@ function RegistrationsPanel({ regs, act }: { regs: GroupReg[]; act: (url: string
           title="Hủy đăng ký"
           danger
           confirmLabel="Xác nhận hủy"
-          message={confirming.status === 'waitlist' ? `Bỏ ${confirming.name} khỏi danh sách chờ của lớp này?` : `Hủy chỗ của ${confirming.name} trong lớp này? Buổi đã tạm trừ sẽ được trả lại cho khách.`}
+          message={confirming.status === 'waitlist' ? `Bỏ ${confirming.name} khỏi danh sách chờ của lớp này?` : `Hủy chỗ của ${confirming.name} trong lớp này? Hủy trước giờ học ít nhất 12 giờ và tối đa 1 lần mỗi tuần thì được trả buổi, ngoài ra buổi vẫn bị tính.`}
           onClose={() => setConfirming(null)}
           onConfirm={() => {
             const r = confirming
@@ -443,7 +443,7 @@ function ClassDetailModal({ cls, regs, trainers, act, onClose }: { cls: GroupCla
           title="Hủy chỗ của hội viên"
           danger
           confirmLabel="Xác nhận hủy"
-          message={confirming.status === 'waitlist' ? `Bỏ ${confirming.name} khỏi danh sách chờ của lớp này?` : `Hủy chỗ của ${confirming.name} trong lớp này? Buổi đã tạm trừ sẽ được trả lại cho khách.`}
+          message={confirming.status === 'waitlist' ? `Bỏ ${confirming.name} khỏi danh sách chờ của lớp này?` : `Hủy chỗ của ${confirming.name} trong lớp này? Hủy trước giờ học ít nhất 12 giờ và tối đa 1 lần mỗi tuần thì được trả buổi, ngoài ra buổi vẫn bị tính.`}
           onClose={() => setConfirming(null)}
           onConfirm={() => {
             const r = confirming
