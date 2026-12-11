@@ -29,6 +29,12 @@ export default function IpadPage() {
   }
   const termsText = stage === 'sign' ? payload?.termsText : null
   useEffect(() => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
+    const prev = link?.getAttribute('href') ?? '/manifest.webmanifest'
+    link?.setAttribute('href', '/ipad.webmanifest')
+    return () => { link?.setAttribute('href', prev) }
+  }, [])
+  useEffect(() => {
     if (!termsText) { setTermsRead(true); return }
     setTermsRead(false)
     const t = window.setTimeout(checkTermsRead, 50)

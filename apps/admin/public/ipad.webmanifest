@@ -1,0 +1,17 @@
+{
+  "id": "/ipad",
+  "name": "TH Gym iPad",
+  "short_name": "TH Gym iPad",
+  "lang": "vi",
+  "start_url": "/ipad",
+  "scope": "/ipad",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#EDEDEA",
+  "theme_color": "#F5B700",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
