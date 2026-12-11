@@ -70,6 +70,32 @@ export const PLACEHOLDERS: { key: string; label: string; sample: string }[] = [
   { key: 'nhan_vien_thu', label: 'Nhân viên thu', sample: 'Lê Thu Hà' },
 ]
 
+function PageBreaks({ html }: { html: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [dim, setDim] = useState({ w: 0, h: 0 })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => setDim({ w: el.clientWidth, h: el.scrollHeight })
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [html])
+  const pageH = dim.w ? (dim.w * 730) / 483 : 0
+  const breaks = pageH ? Array.from({ length: Math.max(0, Math.ceil(dim.h / pageH) - 1) }, (_, i) => i + 1) : []
+  return (
+    <div ref={ref} style={{ position: 'relative' }}>
+      <div dangerouslySetInnerHTML={{ __html: html }} />
+      {breaks.map((n) => (
+        <div key={n} aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: n * pageH, borderTop: '2px dashed #c2410c', pointerEvents: 'none', zIndex: 6 }}>
+          <span style={{ position: 'absolute', right: 0, top: 2, background: '#fff7ed', color: '#c2410c', fontSize: 11, fontWeight: 700, padding: '1px 6px', borderRadius: 4 }}>Ngắt trang {n} / {n + 1}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 const sampleValues = () => Object.fromEntries(PLACEHOLDERS.map((p) => [p.key, p.sample]))
 const escapeHtml = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] as string)
 
@@ -211,7 +237,7 @@ export default function PrintTemplates({ embedded = false }: { embedded?: boolea
         <Panel title="Xem trước (dữ liệu mẫu)" className="tpl-preview-panel">
           <div className="tpl-preview-fill">
             <div className="contract-sheet">
-              <div className="doc-preview" dangerouslySetInnerHTML={{ __html: bodyHtml(body, sampleValues()) }} />
+              <div className="doc-preview"><PageBreaks html={bodyHtml(body, sampleValues())} /></div>
             </div>
           </div>
         </Panel>
