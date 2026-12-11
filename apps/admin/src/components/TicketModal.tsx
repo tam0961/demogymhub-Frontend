@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { api } from '../lib/api'
 import { apiError } from '../lib/errors'
 import { METHODS, METHOD_LABEL, fmtDate } from '../lib/format'
-import { TICKET_LABEL, addDaysISO, buildTicketBody, canSubmitTicket, createUrl, daysBetween, feeText, needsPackage, quoteParams, quoteUrl, todayVN, type TicketQuote, type TicketType } from '../lib/tickets'
+import { FREEZE_PRESETS, TICKET_LABEL, addDaysISO, addMonthsISO, buildTicketBody, canSubmitTicket, createUrl, daysBetween, feeText, needsPackage, quoteParams, quoteUrl, todayVN, type FreezePreset, type TicketQuote, type TicketType } from '../lib/tickets'
 import { useAuth } from '../context/AuthContext'
 import { useBranch } from '../context/BranchContext'
 import { useToast } from './Toast'
@@ -57,7 +57,9 @@ export function TicketModal({ type, contract: preset, onClose, onDone }: Props) 
   const [name, setName] = useState('')
   const [branchId, setBranchId] = useState('')
   const [reason, setReason] = useState('')
-  const [until, setUntil] = useState('')
+  const [start, setStart] = useState(todayVN())
+  const [fzPreset, setFzPreset] = useState<FreezePreset>('6m')
+  const [customUntil, setCustomUntil] = useState('')
   const [paid, setPaid] = useState('')
   const [method, setMethod] = useState<PayMethod>('cash')
   const [quote, setQuote] = useState<TicketQuote | null>(null)
@@ -66,14 +68,16 @@ export function TicketModal({ type, contract: preset, onClose, onDone }: Props) 
   const [err, setErr] = useState('')
 
   const today = todayVN()
-  const days = until ? daysBetween(today, until) : 0
+  const presetMonths = FREEZE_PRESETS.find((x) => x.key === fzPreset)?.months ?? 0
+  const until = type !== 'freeze' ? '' : fzPreset === 'other' ? customUntil : addMonthsISO(start, presetMonths)
+  const days = until && start ? daysBetween(start, until) : 0
   const daysLeft = contract?.end_date ? Math.max(0, daysBetween(today, contract.end_date)) : null
   const otherBranches = useMemo(() => (user?.branches ?? []).filter((b) => b.id !== contract?.branch_id), [user, contract?.branch_id])
 
   const pick = (c: Contract) => {
     setContract(c)
     setPkgId('')
-    setUntil('')
+    setCustomUntil('')
     setQuote(null)
     setQErr('')
     setErr('')
@@ -95,18 +99,19 @@ export function TicketModal({ type, contract: preset, onClose, onDone }: Props) 
   useEffect(() => {
     if (!contract) return
     if (needsPackage(type) && !pkgId) return
-    if (type === 'freeze' && (days < 1 || days > 365)) { setQuote(null); return }
+    if (type === 'freeze' && (days < 1 || days > 731)) { setQuote(null); return }
     let alive = true
     const t = setTimeout(() => {
-      api.get<{ data: TicketQuote }>(quoteUrl(contract.id), { params: quoteParams(type, pkgId, until) })
+      api.get<{ data: TicketQuote }>(quoteUrl(contract.id), { params: quoteParams(type, pkgId, until, start, fzPreset) })
         .then((r) => { if (alive) { setQuote(r.data.data); setQErr('') } })
         .catch((e) => { if (alive) { setQuote(null); setQErr(apiError(e).message) } })
     }, 250)
     return () => { alive = false; clearTimeout(t) }
-  }, [contract, type, pkgId, until, days])
+  }, [contract, type, pkgId, until, days, start, fzPreset])
 
-  const ready = !!contract && canSubmitTicket(type, { package_id: pkgId, phone, name, branch_id: branchId, reason, until: days >= 1 && days <= 365 ? until : '' }, quote)
+  const ready = !!contract && canSubmitTicket(type, { package_id: pkgId, phone, name, branch_id: branchId, reason, until: days >= 1 && days <= 731 ? until : '' }, quote)
   const fee = quote?.fee ?? 0
+  useEffect(() => { setPaid(type === 'freeze' && fee > 0 ? String(fee) : '') }, [fee, type])
 
   const submit = async () => {
     if (!contract || !quote) return
@@ -119,6 +124,8 @@ export function TicketModal({ type, contract: preset, onClose, onDone }: Props) 
         to_member: { phone: phone.trim(), name: name.trim() },
         branch_id: branchId,
         until: until || undefined,
+        from: type === 'freeze' ? start : undefined,
+        preset: type === 'freeze' ? fzPreset : undefined,
         reason,
         paid: fee > 0 ? Number(paid.replace(/\D/g, '')) || 0 : 0,
         method,
@@ -136,6 +143,7 @@ export function TicketModal({ type, contract: preset, onClose, onDone }: Props) 
   return (
     <Modal
       title={`Lập phiếu ${TICKET_LABEL[type].toLowerCase()}`}
+      className={type === 'freeze' ? 'modal-fixed' : ''}
       onClose={onClose}
       footer={
         <>
@@ -151,7 +159,7 @@ export function TicketModal({ type, contract: preset, onClose, onDone }: Props) 
               <div>
                 <b>{contract.member.name}</b> <span className="hint-muted">{contract.member.code}{contract.member.phone ? ` - ${contract.member.phone}` : ''}</span>
                 <div>{contract.package.name} <Chip tone={contract.status === 'frozen' ? 'warn' : 'ok'}>{contract.status === 'frozen' ? 'Đang bảo lưu' : 'Đang diễn ra'}</Chip></div>
-                <div className="cell-sub">{contract.code} - {fmtDate(contract.start_date)} đến {fmtDate(contract.end_date)}</div>
+                <div className="cell-sub">{contract.code} - {fmtDate(contract.start_date)} đến {fmtDate(contract.end_date)}{type === 'freeze' && daysLeft != null ? ` - còn ${daysLeft} ngày` : ''}</div>
               </div>
               {!preset && <Button small onClick={() => setContract(null)} disabled={busy}>Đổi khách</Button>}
             </div>
@@ -160,12 +168,19 @@ export function TicketModal({ type, contract: preset, onClose, onDone }: Props) 
 
         {contract && type === 'freeze' && (
           <>
-            <Field label="Bảo lưu đến ngày" htmlFor="tk-until" hint={days > 0 ? `Bảo lưu ${days} ngày.` : 'Chọn ngày bảo lưu đến.'}>
-              <Input id="tk-until" type="date" min={addDaysISO(today, 1)} max={addDaysISO(today, 365)} value={until} onChange={(e) => setUntil(e.target.value)} />
+            <Field label="Ngày bắt đầu bảo lưu" htmlFor="tk-start">
+              <Input id="tk-start" type="date" min={today} value={start} onChange={(e) => setStart(e.target.value)} />
             </Field>
-            <Field label="Số ngày còn lại" htmlFor="tk-left" hint="Từ hôm nay đến ngày kết thúc hợp đồng.">
-              <div id="tk-left" style={{ minHeight: 40, display: 'flex', alignItems: 'center', fontSize: 18, fontWeight: 700 }}>{daysLeft == null ? '-' : `${daysLeft} ngày`}</div>
+            <Field label="Thời hạn bảo lưu" htmlFor="tk-preset" hint={until && days > 0 ? `Bảo lưu ${days} ngày, đến ${fmtDate(until)}.` : 'Chọn ngày bảo lưu đến.'}>
+              <Select id="tk-preset" value={fzPreset} onChange={(e) => setFzPreset(e.target.value as FreezePreset)}>
+                {FREEZE_PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label} - phí {new Intl.NumberFormat('vi-VN').format(p.fee)} ₫</option>)}
+              </Select>
             </Field>
+            {fzPreset === 'other' && (
+              <Field label="Bảo lưu đến ngày" htmlFor="tk-until" full>
+                <Input id="tk-until" type="date" min={addDaysISO(start || today, 1)} value={customUntil} onChange={(e) => setCustomUntil(e.target.value)} />
+              </Field>
+            )}
           </>
         )}
 
@@ -219,13 +234,13 @@ export function TicketModal({ type, contract: preset, onClose, onDone }: Props) 
       )}
       {quote && type === 'freeze' && (
         <div className="pending-box" role="status" style={{ marginTop: 12 }}>
-          Hợp đồng dừng tính ngày đến {fmtDate(until)}. Sau đó nhân viên bấm "Kích hoạt lại" trong hợp đồng thì mới chạy tiếp {daysLeft ?? 0} ngày còn lại. Chưa kích hoạt thì hợp đồng vẫn bảo lưu.
+          <b>{feeText(quote.fee)}.</b> Dừng tính ngày từ {fmtDate(start)} đến {fmtDate(until)}, bấm "Kích hoạt lại" thì chạy tiếp {daysLeft ?? 0} ngày còn lại.
         </div>
       )}
 
       {quote && fee > 0 && (
         <div className="form-grid" style={{ marginTop: 12 }}>
-          <Field label="Thu ngay" htmlFor="tk-paid" hint="Để trống nếu chưa thu, phần thiếu thành công nợ.">
+          <Field label="Thu ngay" htmlFor="tk-paid" hint="Thiếu thì thành công nợ.">
             <MoneyInput id="tk-paid" placeholder="0 ₫" value={paid} onValueChange={setPaid} />
           </Field>
           <Field label="Hình thức" htmlFor="tk-method">

@@ -137,6 +137,7 @@ export interface Contract {
   signed_at: string | null
   activated_at: string | null
   frozen_until: string | null
+  frozen_from?: string | null
   frozen_remaining_days?: number | null
   renewed_from_id: string | null
   note: string | null

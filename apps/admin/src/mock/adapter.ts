@@ -413,7 +413,7 @@ function mockApplyFreeze(tk: Ticket) {
   k.frozen_until = until
   addEvent(k, 'frozen', tk.requested_by_name ?? '', tk.reason, { until })
 }
-function mockTicketQuote(c: Contract, type: string, packageId: string, canApprove: boolean) {
+function mockTicketQuote(c: Contract, type: string, packageId: string, canApprove: boolean, preset = '') {
   const old = packages.find((x) => x.id === c.package_id)
   const nw = packages.find((x) => x.id === packageId)
   const r1000 = (n: number) => Math.round(n / 1000) * 1000
@@ -432,7 +432,8 @@ function mockTicketQuote(c: Contract, type: string, packageId: string, canApprov
     fee = 500000
     note = 'Phí chuyển nhượng cố định'
   } else if (type === 'freeze') {
-    note = c.status === 'active' ? 'Bảo lưu không phát sinh tiền' : 'Chỉ bảo lưu hợp đồng đang hiệu lực'
+    fee = preset === '6m' ? 300000 : 500000
+    note = c.status === 'active' ? 'Phí bảo lưu' : 'Chỉ bảo lưu hợp đồng đang hiệu lực'
   } else if (type === 'cancel') {
     approval = true
     fee = -r1000(c.paid_amount * ratio * 0.9)
@@ -865,14 +866,14 @@ export const mockAdapter: AxiosAdapter = async (config) => {
   if (tkq && method === 'get') {
     const c = contracts.find((x) => x.id === tkq[1])
     if (!c) fail(config, 404, 'NOT_FOUND', 'Không tìm thấy hợp đồng')
-    return ok(mockTicketQuote(c as Contract, String(params.type), String(params.package_id ?? ''), me.permissions.includes('contracts.approve') || isSuper))
+    return ok(mockTicketQuote(c as Contract, String(params.type), String(params.package_id ?? ''), me.permissions.includes('contracts.approve') || isSuper, String(params.preset ?? '')))
   }
   const tkc = /^\/contracts\/([^/]+)\/tickets$/.exec(url)
   if (tkc && method === 'post') {
     need('contracts.create')
     const c = contracts.find((x) => x.id === tkc[1])
     if (!c) fail(config, 404, 'NOT_FOUND', 'Không tìm thấy hợp đồng')
-    const q = mockTicketQuote(c as Contract, String(body.type), String(body.package_id ?? ''), me.permissions.includes('contracts.approve') || isSuper)
+    const q = mockTicketQuote(c as Contract, String(body.type), String(body.package_id ?? ''), me.permissions.includes('contracts.approve') || isSuper, String(body.preset ?? ''))
     if (body.type === 'freeze' && c!.status !== 'active') fail(config, 409, 'INVALID_STATE', 'Chỉ bảo lưu hợp đồng đang hiệu lực')
     const t: Ticket = {
       id: nid('tk'), contract_id: c!.id, contract_code: c!.code, member_name: c!.member.name, member_code: c!.member.code,

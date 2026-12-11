@@ -267,6 +267,7 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
             <dt>Bắt đầu</dt><dd>{fmtDate(c.start_date)}</dd>
             <dt>Kết thúc</dt><dd>{fmtDate(c.end_date)}</dd>
             {hasHsd(c.package.category) && (<><dt>Hạn sử dụng gói PT</dt><dd>{c.usage_deadline ? fmtDate(c.usage_deadline) : '-'} <span className="cell-sub">(HSD = Ngày hết hạn + {ptUsageMonths(c.sessions_total)} tháng)</span></dd></>)}
+            {c.frozen_from && (<><dt>Bảo lưu từ</dt><dd>{fmtDate(c.frozen_from)}</dd></>)}
             {c.frozen_until && (<><dt>Bảo lưu đến</dt><dd>{fmtDate(c.frozen_until)}</dd></>)}
             <dt>Giảm giá</dt><dd>{fmtMoney(c.discount)}</dd>
             <dt>Nhân viên Sale</dt><dd>{c.sale?.name ?? <span className="hint-muted">Chưa gán</span>}</dd>

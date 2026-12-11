@@ -40,6 +40,8 @@ export interface TicketInput {
   to_member?: { member_id?: string; name?: string; phone?: string }
   branch_id?: string
   until?: string
+  from?: string
+  preset?: string
   paid?: number
   method?: PayMethod
   reason?: string
@@ -57,8 +59,27 @@ export function feeText(fee: number): string {
 export const quoteUrl = (contractId: string) => `/contracts/${contractId}/ticket-quote`
 export const createUrl = (contractId: string) => `/contracts/${contractId}/tickets`
 
-export function quoteParams(type: TicketType, packageId: string, until = ''): Record<string, string> {
-  if (type === 'freeze') return until ? { type, until } : { type }
+export type FreezePreset = '6m' | '12m' | 'other'
+export const FREEZE_PRESETS: { key: FreezePreset; label: string; months: number; fee: number }[] = [
+  { key: '6m', label: '6 tháng', months: 6, fee: 300000 },
+  { key: '12m', label: '12 tháng', months: 12, fee: 500000 },
+  { key: 'other', label: 'Khác', months: 0, fee: 500000 },
+]
+
+export function addMonthsISO(iso: string, n: number): string {
+  const d = new Date(`${iso}T00:00:00Z`)
+  d.setUTCMonth(d.getUTCMonth() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+export function quoteParams(type: TicketType, packageId: string, until = '', from = '', preset = ''): Record<string, string> {
+  if (type === 'freeze') {
+    const p: Record<string, string> = { type }
+    if (until) p.until = until
+    if (from) p.from = from
+    if (preset) p.preset = preset
+    return p
+  }
   return needsPackage(type) && packageId ? { type, package_id: packageId } : { type }
 }
 
@@ -68,7 +89,11 @@ export function buildTicketBody(i: TicketInput): TicketInput {
   if (needsPackage(i.type) && i.package_id) body.package_id = i.package_id
   if (i.type === 'transfer' && i.to_member) body.to_member = i.to_member
   if (i.type === 'branch_change' && i.branch_id) body.branch_id = i.branch_id
-  if (i.type === 'freeze' && i.until) body.until = i.until
+  if (i.type === 'freeze' && i.until) {
+    body.until = i.until
+    if (i.from) body.from = i.from
+    if (i.preset) body.preset = i.preset
+  }
   if (i.reason?.trim()) body.reason = i.reason.trim()
   if (i.paid && i.paid > 0) { body.paid = i.paid; body.method = i.method ?? 'cash' }
   return body
