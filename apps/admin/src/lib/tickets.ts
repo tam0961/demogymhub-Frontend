@@ -37,7 +37,7 @@ export interface TicketQuote {
 export interface TicketInput {
   type: TicketType
   package_id?: string
-  to_member?: { member_id?: string; name?: string; phone?: string; dob?: string }
+  to_member?: { member_id?: string; name?: string; phone?: string; birth_year?: number }
   branch_id?: string
   until?: string
   from?: string

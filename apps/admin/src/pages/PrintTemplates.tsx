@@ -59,7 +59,7 @@ export const PLACEHOLDERS: { key: string; label: string; sample: string }[] = [
   { key: 'so_ngay_con', label: 'Số ngày còn lại của gói', sample: '45' },
   { key: 'nguoi_nhan', label: 'Người nhận chuyển nhượng', sample: 'Trần Thị Bình' },
   { key: 'sdt_nguoi_nhan', label: 'SĐT người nhận', sample: '0987654321' },
-  { key: 'nguoi_nhan_ngay_sinh', label: 'Ngày sinh người nhận', sample: '05/05/1995' },
+  { key: 'nguoi_nhan_nam_sinh', label: 'Năm sinh người nhận', sample: '1995' },
   { key: 'phi_chuyen_nhuong', label: 'Phí chuyển nhượng', sample: '500.000 ₫' },
   { key: 'phi_nang_cap', label: 'Phí nâng cấp (khách đóng thêm)', sample: '1.500.000 ₫' },
   { key: 'ngay_nang_cap', label: 'Ngày nâng cấp', sample: '19/11/2026' },

@@ -34,7 +34,7 @@ function TransferForm({ contract, onClose, onDone }: Props & { contract: Contrac
   const toast = useToast()
   const [phone, setPhone] = useState('')
   const [name, setName] = useState('')
-  const [dob, setDob] = useState('')
+  const [year, setYear] = useState('')
   const [found, setFound] = useState<Member | null>(null)
   const [looking, setLooking] = useState(false)
   const [quote, setQuote] = useState<TicketQuote | null>(null)
@@ -65,7 +65,7 @@ function TransferForm({ contract, onClose, onDone }: Props & { contract: Contrac
           if (!alive) return
           const m = r.data.data.find((x) => x.phone === phone.trim()) ?? null
           setFound(m)
-          if (m) { setName(m.name); if (m.dob) setDob(m.dob.slice(0, 10)) }
+          if (m) { setName(m.name); if (m.dob) setYear(m.dob.slice(0, 4)) }
         })
         .catch(() => { if (alive) setFound(null) })
         .finally(() => { if (alive) setLooking(false) })
@@ -74,7 +74,7 @@ function TransferForm({ contract, onClose, onDone }: Props & { contract: Contrac
   }, [phone, phoneOk, contract.branch_id])
 
   const sameMember = !!found && found.id === contract.member_id
-  const complete = phoneOk && name.trim().length >= 2 && !!dob
+  const complete = phoneOk && name.trim().length >= 2 && /^(19|20)\d{2}$/.test(year.trim()) && Number(year) <= new Date().getFullYear()
   const ready = complete && !!quote && agree && !sameMember
 
   const submit = async () => {
@@ -83,7 +83,7 @@ function TransferForm({ contract, onClose, onDone }: Props & { contract: Contrac
     try {
       const body = buildTicketBody({
         type: 'transfer',
-        to_member: { ...(found ? { member_id: found.id } : {}), phone: phone.trim(), name: name.trim(), dob },
+        to_member: { ...(found ? { member_id: found.id } : {}), phone: phone.trim(), name: name.trim(), birth_year: Number(year) },
         paid: fee,
         method,
       })
@@ -100,7 +100,6 @@ function TransferForm({ contract, onClose, onDone }: Props & { contract: Contrac
   return (
     <Modal
       title="Chuyển nhượng hợp đồng"
-      size="large"
       onClose={onClose}
       footer={
         <>
@@ -126,15 +125,17 @@ function TransferForm({ contract, onClose, onDone }: Props & { contract: Contrac
         </div>
 
         <div className="full" style={{ gridColumn: '1 / -1', ...step }}><span style={num}>2</span>Người nhận</div>
-        <Field label="Số điện thoại" htmlFor="tf-phone" hint={!phoneOk ? 'Nhập đủ 10 số.' : looking ? 'Đang tìm hồ sơ...' : undefined}>
-          <Input id="tf-phone" inputMode="tel" autoFocus placeholder="0903123456" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        </Field>
-        <Field label="Họ và tên" htmlFor="tf-name">
-          <Input id="tf-name" value={name} disabled={!!found} onChange={(e) => setName(e.target.value)} />
-        </Field>
-        <Field label="Ngày sinh" htmlFor="tf-dob">
-          <Input id="tf-dob" type="date" max={todayVN()} value={dob} onChange={(e) => setDob(e.target.value)} />
-        </Field>
+        <div className="full" style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '2fr 1.4fr 1fr', gap: 12 }}>
+          <Field label="Họ và tên" htmlFor="tf-name">
+            <Input id="tf-name" value={name} disabled={!!found} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label="Số điện thoại" htmlFor="tf-phone">
+            <Input id="tf-phone" inputMode="tel" autoFocus placeholder="0903123456" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </Field>
+          <Field label="Năm sinh" htmlFor="tf-year">
+            <Input id="tf-year" inputMode="numeric" maxLength={4} placeholder="1995" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, ''))} />
+          </Field>
+        </div>
         {phoneOk && !looking && (
           <div className="full" style={{ gridColumn: '1 / -1' }}>
             {sameMember ? <div className="form-error" role="alert">Số điện thoại này là chủ hợp đồng hiện tại.</div>
