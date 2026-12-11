@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
+  build: { rollupOptions: { input: { main: 'index.html', ipad: 'ipad.html' } } },
   define: {
     __APP_VERSION__: JSON.stringify(process.env.APP_VERSION || 'dev'),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
