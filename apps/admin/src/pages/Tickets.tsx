@@ -105,7 +105,9 @@ export default function Tickets() {
     header: 'Chữ ký',
     render: (t) => t.status !== 'applied' ? <span className="hint-muted">-</span> : t.signed_at
       ? <><Chip tone="ok">Đã ký</Chip><div className="cell-sub">{t.emailed_to ? `Đã gửi mail ${t.emailed_to}` : 'Chưa gửi mail'}</div></>
-      : <Chip tone="warn">Chưa ký</Chip>,
+      : t.type === 'transfer'
+        ? <><Chip tone={t.signed_parties?.some((x) => x.party === 'transferor') ? 'ok' : 'warn'}>Chuyển nhượng {t.signed_parties?.some((x) => x.party === 'transferor') ? 'đã ký' : 'chưa ký'}</Chip><div style={{ marginTop: 4 }}><Chip tone={t.signed_parties?.some((x) => x.party === 'receiver') ? 'ok' : 'warn'}>Nhận {t.signed_parties?.some((x) => x.party === 'receiver') ? 'đã ký' : 'chưa ký'}</Chip></div></>
+        : <Chip tone="warn">Chưa ký</Chip>,
   }
   const contractCol: Column<Ticket> = { key: 'code', header: 'Hợp đồng', sortValue: (t) => t.contract_code, render: (t) => <ContractLink id={t.contract_id} onChanged={load}>{t.contract_code}</ContractLink> }
   const memberCol = (header: string): Column<Ticket> => ({ key: 'member', header, sortValue: (t) => t.member_name, render: (t) => <><MemberLink contractId={t.contract_id}>{t.member_name}</MemberLink><div className="cell-sub">{t.member_code}</div></> })
@@ -156,7 +158,7 @@ export default function Tickets() {
         <DataTable columns={COLS[tab]} rows={rows} rowKey={(t) => t.id} defaultSort={{ key: 'at', dir: 'desc' }} loading={loading} error={error} emptyText="Không có phiếu" itemLabel="phiếu" />
       </Panel>
       {creating && tab !== 'other' && <TicketModal type={tab} onClose={() => setCreating(false)} onDone={(t) => { setCreating(false); setSignFor(t); load() }} />}
-      {signFor && <TicketSignModal ticket={signFor} onClose={() => setSignFor(null)} onSigned={() => { setSignFor(null); load() }} />}
+      {signFor && <TicketSignModal ticket={signFor} onClose={() => { setSignFor(null); load() }} onSigned={() => { setSignFor(null); load() }} onProgress={load} />}
       {viewDoc && <TicketDocModal doc={viewDoc.doc} mode={viewDoc.mode} onClose={() => setViewDoc(null)} />}
       {rejecting && (
         <FormDialog

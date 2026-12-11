@@ -388,7 +388,7 @@ function ContractView({ id, popup }: { id: string; popup?: PopupCtl }) {
 
       {dlg === 'transfer' && <TransferModal contract={c} onClose={close} onDone={(t) => { close(); setSignFor(t); load() }} />}
       {dlg === 'freeze' && <TicketModal type="freeze" contract={c} onClose={close} onDone={(t) => { close(); setSignFor(t); load() }} />}
-      {signFor && <TicketSignModal ticket={signFor} onClose={() => setSignFor(null)} onSigned={() => { setSignFor(null); load() }} />}
+      {signFor && <TicketSignModal ticket={signFor} onClose={() => { setSignFor(null); load() }} onSigned={() => { setSignFor(null); load() }} />}
 
       {dlg === 'delete' && (
         <ConfirmDialog

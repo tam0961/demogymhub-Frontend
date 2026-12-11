@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { apiError } from '../lib/errors'
 import { getIpadSession, setIpadStage } from '../lib/ipad'
-import { loadTicketDoc, signTicket } from '../lib/ticketDoc'
+import { loadTicketDoc, signTicket, type SignParty } from '../lib/ticketDoc'
 import { TICKET_LABEL } from '../lib/tickets'
 import { useBranch } from '../context/BranchContext'
 import { useToast } from './Toast'
 import { Modal } from './Modal'
 import { IpadPairBox, useBranchIpad } from './IpadPairBox'
-import { Button } from './ui'
+import { Button, Chip } from './ui'
 import type { Ticket } from '../types'
 
 type Doc = Awaited<ReturnType<typeof loadTicketDoc>>
 
-export function TicketSignModal({ ticket, onClose, onSigned }: { ticket: Ticket; onClose: () => void; onSigned: () => void }) {
+const PARTY_LABEL: Record<SignParty, string> = { transferor: 'Bên chuyển nhượng', receiver: 'Bên nhận chuyển nhượng' }
+
+export function TicketSignModal({ ticket, onClose, onSigned, onProgress }: { ticket: Ticket; onClose: () => void; onSigned: () => void; onProgress?: () => void }) {
   const toast = useToast()
   const { branchId: current } = useBranch()
   const [doc, setDoc] = useState<Doc | null>(null)
@@ -21,6 +23,11 @@ export function TicketSignModal({ ticket, onClose, onSigned }: { ticket: Ticket;
   const branch = doc?.branchId ?? current ?? ''
   const { token, loaded, refresh } = useBranchIpad(doc ? branch : '')
   const done = useRef(false)
+  const isTransfer = ticket.type === 'transfer'
+  const [signedParties, setSignedParties] = useState<SignParty[]>((ticket.signed_parties ?? []).map((x) => x.party))
+  const [party, setParty] = useState<SignParty | null>(null)
+  const to = (ticket.payload as { to_member?: { name?: string } } | null)?.to_member?.name
+  const names: Record<SignParty, string> = { transferor: ticket.member_name, receiver: to ?? '-' }
   const label = TICKET_LABEL[ticket.type].toLowerCase()
 
   useEffect(() => {
@@ -30,8 +37,8 @@ export function TicketSignModal({ ticket, onClose, onSigned }: { ticket: Ticket;
   }, [ticket])
 
   useEffect(() => {
-    if (!token || !doc) return
-    setIpadStage(token, 'sign', { title: ticket.type === 'freeze' ? 'PHIẾU BẢO LƯU HỢP ĐỒNG' : `Phiếu ${label}`, rows: doc.rows, docHtml: doc.main, consent: 'Tôi đã đọc và xác nhận nội dung phiếu' }).catch(() => {})
+    if (!token || !doc || (isTransfer && !party)) return
+    setIpadStage(token, 'sign', { title: ticket.type === 'freeze' ? 'PHIẾU BẢO LƯU HỢP ĐỒNG' : isTransfer ? `Phiếu ${label} - ${PARTY_LABEL[party!]} ký` : `Phiếu ${label}`, rows: doc.rows, docHtml: doc.main, consent: 'Tôi đã đọc và xác nhận nội dung phiếu' }).catch(() => {})
     const id = window.setInterval(() => {
       getIpadSession(token).then(async (r) => {
         if (r.stage !== 'signed' || !r.signature || done.current) return
@@ -39,9 +46,18 @@ export function TicketSignModal({ ticket, onClose, onSigned }: { ticket: Ticket;
         window.clearInterval(id)
         setSaving(true)
         try {
-          const res = await signTicket(ticket, r.signature)
-          toast(res.emailed ? `Đã ký, lưu PDF và gửi mail tới ${res.to}` : 'Đã ký và lưu PDF. Khách chưa có email nên chưa gửi mail', false)
+          const res = await signTicket(ticket, r.signature, party ?? undefined)
           setIpadStage(token, 'idle', null).catch(() => {})
+          if (isTransfer && !res.signed) {
+            toast(`${PARTY_LABEL[party!]} đã ký. Còn chờ ${PARTY_LABEL[res.waiting_for ?? 'receiver'].toLowerCase()} ký`, false)
+            setSignedParties((p) => [...p, party!])
+            setParty(null)
+            done.current = false
+            setSaving(false)
+            onProgress?.()
+            return
+          }
+          toast(res.emailed ? `Đã ký, lưu PDF và gửi mail tới ${res.to}` : 'Đã ký và lưu PDF. Khách chưa có email nên chưa gửi mail', false)
           onSigned()
         } catch (e) {
           done.current = false
@@ -55,19 +71,32 @@ export function TicketSignModal({ ticket, onClose, onSigned }: { ticket: Ticket;
       if (!done.current) setIpadStage(token, 'idle', null).catch(() => {})
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, doc])
+  }, [token, doc, party])
 
   return (
     <Modal title={`Khách ký xác nhận phiếu ${label} ${ticket.contract_code}`} size="xl" onClose={onClose} footer={<Button onClick={onClose} disabled={saving}>Ký sau</Button>}>
       <div style={{ minHeight: 360 }}>
+        {isTransfer && !party && (
+          <div>
+            <p className="hint-muted" style={{ marginBottom: 12 }}>Hai bên có thể ký ở hai thời điểm khác nhau. Phiếu lưu thành PDF khi cả hai bên đã ký.</p>
+            {(['transferor', 'receiver'] as SignParty[]).map((p) => (
+              <div key={p} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px', border: '1px solid var(--line)', borderRadius: 10, marginBottom: 8 }}>
+                <div><b>{PARTY_LABEL[p]}</b><div className="cell-sub">{names[p]}</div></div>
+                {signedParties.includes(p) ? <Chip tone="ok">Đã ký</Chip> : <Button variant="primary" onClick={() => setParty(p)}>Ký ngay</Button>}
+              </div>
+            ))}
+          </div>
+        )}
+        {(!isTransfer || party) && <>
         <div className="sign-wait">
           <div className="sign-ico" aria-hidden="true">✍</div>
-          <h3>Mở iPad cho khách ký xác nhận</h3>
+          <h3>{isTransfer ? `Mở iPad cho ${PARTY_LABEL[party!].toLowerCase()} ký` : 'Mở iPad cho khách ký xác nhận'}</h3>
           <p>Khách ký trên iPad, hệ thống tự lưu phiếu thành file PDF và gửi mail cho khách. Chưa ký thì bấm "Ký xác nhận" ở dòng phiếu để ký sau.</p>
         </div>
         {err && <div className="form-error" role="alert" style={{ marginBottom: 12 }}>{err}</div>}
         {!loaded || !doc ? <p className="hint-muted">Đang kiểm tra iPad...</p> : <IpadPairBox branchId={branch} token={token} onChanged={refresh} />}
-        {token && doc && <p className="hint-muted" style={{ marginTop: 8 }}>{saving ? 'Đã nhận chữ ký, đang lưu PDF và gửi mail...' : 'Đã gửi lên iPad quầy, đang chờ khách ký...'}</p>}
+        {token && doc && <p className="hint-muted" style={{ marginTop: 8 }}>{saving ? 'Đã nhận chữ ký, đang lưu...' : 'Đã gửi lên iPad quầy, đang chờ khách ký...'}</p>}
+        </>}
       </div>
     </Modal>
   )

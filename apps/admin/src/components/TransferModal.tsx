@@ -5,7 +5,7 @@ import { METHODS, METHOD_LABEL, fmtDate, fmtMoney } from '../lib/format'
 import { buildTicketBody, createUrl, daysBetween, quoteUrl, todayVN, type TicketQuote } from '../lib/tickets'
 import { useToast } from './Toast'
 import { Modal } from './Modal'
-import { Button, Chip, Field, Input, Select, Textarea } from './ui'
+import { Button, Chip, Field, Input, Select } from './ui'
 import type { Contract, ListResp, Member, PayMethod, Ticket } from '../types'
 
 interface Props { contract: Contract; onClose: () => void; onDone: (t: Ticket) => void }
@@ -25,7 +25,6 @@ export function TransferModal({ contract, onClose, onDone }: Props) {
   const [email, setEmail] = useState('')
   const [found, setFound] = useState<Member | null>(null)
   const [looking, setLooking] = useState(false)
-  const [reason, setReason] = useState('')
   const [quote, setQuote] = useState<TicketQuote | null>(null)
   const [qErr, setQErr] = useState('')
   const [method, setMethod] = useState<PayMethod>('cash')
@@ -73,7 +72,6 @@ export function TransferModal({ contract, onClose, onDone }: Props) {
       const body = buildTicketBody({
         type: 'transfer',
         to_member: { ...(found ? { member_id: found.id } : {}), phone: phone.trim(), name: name.trim(), dob, id_number: idNumber.trim(), address: address.trim(), email: email.trim() },
-        reason,
         paid: fee,
         method,
       })
@@ -151,9 +149,6 @@ export function TransferModal({ contract, onClose, onDone }: Props) {
           <Select id="tf-method" value={method} onChange={(e) => setMethod(e.target.value as PayMethod)}>
             {METHODS.map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}
           </Select>
-        </Field>
-        <Field label="Lý do chuyển nhượng" htmlFor="tf-reason">
-          <Textarea id="tf-reason" rows={1} value={reason} onChange={(e) => setReason(e.target.value)} />
         </Field>
       </div>
 

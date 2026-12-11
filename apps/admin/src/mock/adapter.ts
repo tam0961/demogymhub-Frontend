@@ -911,6 +911,14 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     }
     if (tks[2] === 'sign' && method === 'post') {
       if (t!.signed_at) fail(config, 409, 'ALREADY_SIGNED', 'Phiếu đã ký')
+      if (t!.type === 'transfer') {
+        const party = (JSON.parse(String(config.data ?? '{}')) as { party?: 'transferor' | 'receiver' }).party
+        if (!party) fail(config, 400, 'PARTY_REQUIRED', 'Cần chọn bên ký')
+        const done = t!.signed_parties ?? []
+        if (done.some((x) => x.party === party)) fail(config, 409, 'ALREADY_SIGNED', 'Bên này đã ký')
+        t!.signed_parties = [...done, { party: party!, signed_at: new Date().toISOString() }]
+        if (t!.signed_parties.length < 2) return ok({ signed: false, waiting_for: party === 'transferor' ? 'receiver' : 'transferor', emailed: false, to: null })
+      }
       const k = contracts.find((x) => x.id === t!.contract_id)
       const to = members.find((m) => m.id === k?.member_id)?.email ?? null
       t!.signed_at = new Date().toISOString()

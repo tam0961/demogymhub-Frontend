@@ -80,7 +80,8 @@ export function printHtml(html: string) {
 
 export const emailTicket = (t: Ticket, subject: string, html: string) => api.post(`/tickets/${t.id}/email`, { subject, html })
 
-export const signTicket = (t: Ticket, signature: string) => api.post<{ data: { signed: boolean; emailed: boolean; to: string | null } }>(`/tickets/${t.id}/sign`, { signature }).then((r) => r.data.data)
+export type SignParty = 'transferor' | 'receiver'
+export const signTicket = (t: Ticket, signature: string, party?: SignParty) => api.post<{ data: { signed: boolean; emailed: boolean; to: string | null; waiting_for?: SignParty } }>(`/tickets/${t.id}/sign`, party ? { signature, party } : { signature }).then((r) => r.data.data)
 
 export async function downloadTicketPdf(t: Ticket) {
   const r = await api.get<Blob>(`/tickets/${t.id}/pdf`, { responseType: 'blob' })

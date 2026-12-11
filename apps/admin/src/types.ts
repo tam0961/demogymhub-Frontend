@@ -321,6 +321,7 @@ export interface Ticket {
   decided_at: string | null
   created_at: string
   signed_at?: string | null
+  signed_parties?: { party: 'transferor' | 'receiver'; signed_at: string }[]
   emailed_at?: string | null
   emailed_to?: string | null
 }
