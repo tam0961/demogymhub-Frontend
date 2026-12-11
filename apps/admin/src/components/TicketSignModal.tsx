@@ -26,6 +26,7 @@ export function TicketSignModal({ ticket, onClose, onSigned, onProgress }: { tic
   const isTransfer = ticket.type === 'transfer'
   const [signedParties, setSignedParties] = useState<SignParty[]>((ticket.signed_parties ?? []).map((x) => x.party))
   const [party, setParty] = useState<SignParty | null>(null)
+  const [finished, setFinished] = useState(false)
   const to = (ticket.payload as { to_member?: { name?: string } } | null)?.to_member?.name
   const names: Record<SignParty, string> = { transferor: ticket.member_name, receiver: to ?? '-' }
   const label = TICKET_LABEL[ticket.type].toLowerCase()
@@ -58,6 +59,15 @@ export function TicketSignModal({ ticket, onClose, onSigned, onProgress }: { tic
             return
           }
           toast(res.emailed ? `Đã ký, lưu PDF và gửi mail tới ${res.to}` : 'Đã ký và lưu PDF. Khách chưa có email nên chưa gửi mail', false)
+          if (isTransfer) {
+            setSignedParties(['transferor', 'receiver'])
+            setParty(null)
+            setFinished(true)
+            done.current = false
+            setSaving(false)
+            onProgress?.()
+            return
+          }
           onSigned()
         } catch (e) {
           done.current = false
@@ -74,11 +84,11 @@ export function TicketSignModal({ ticket, onClose, onSigned, onProgress }: { tic
   }, [token, doc, party])
 
   return (
-    <Modal title={`Khách ký xác nhận phiếu ${label} ${ticket.contract_code}`} size="xl" onClose={onClose} footer={<Button onClick={onClose} disabled={saving}>Ký sau</Button>}>
+    <Modal title={`Khách ký xác nhận phiếu ${label} ${ticket.contract_code}`} size="xl" onClose={onClose} footer={isTransfer && party ? <Button onClick={() => setParty(null)} disabled={saving}>Quay lại</Button> : <Button onClick={isTransfer && finished ? onSigned : onClose} disabled={saving}>{isTransfer ? 'Đóng' : 'Ký sau'}</Button>}>
       <div style={{ minHeight: 360 }}>
         {isTransfer && !party && (
           <div>
-            <p className="hint-muted" style={{ marginBottom: 12 }}>Hai bên có thể ký ở hai thời điểm khác nhau. Phiếu lưu thành PDF khi cả hai bên đã ký.</p>
+            <p className="hint-muted" style={{ marginBottom: 12 }}>{finished ? 'Hai bên đã ký xong, phiếu đã lưu thành PDF và gửi mail nếu khách có email.' : 'Hai bên có thể ký ở hai thời điểm khác nhau. Phiếu lưu thành PDF khi cả hai bên đã ký. Bấm Đóng để ký sau.'}</p>
             {(['transferor', 'receiver'] as SignParty[]).map((p) => (
               <div key={p} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px', border: '1px solid var(--line)', borderRadius: 10, marginBottom: 8 }}>
                 <div><b>{PARTY_LABEL[p]}</b><div className="cell-sub">{names[p]}</div></div>
