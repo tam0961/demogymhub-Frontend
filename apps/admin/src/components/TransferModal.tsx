@@ -14,7 +14,6 @@ interface Props { contract?: Contract; onClose: () => void; onDone: (t: Ticket) 
 const box = { background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 10, padding: '10px 12px' } as const
 const step = { display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 } as const
 const num = { width: 22, height: 22, borderRadius: 11, background: 'var(--brand)', color: 'var(--brand-ink)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12 } as const
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function TransferModal({ contract: preset, onClose, onDone }: Props) {
   const [picked, setPicked] = useState<Contract | null>(preset ?? null)
@@ -36,9 +35,6 @@ function TransferForm({ contract, onClose, onDone }: Props & { contract: Contrac
   const [phone, setPhone] = useState('')
   const [name, setName] = useState('')
   const [dob, setDob] = useState('')
-  const [idNumber, setIdNumber] = useState('')
-  const [address, setAddress] = useState('')
-  const [email, setEmail] = useState('')
   const [found, setFound] = useState<Member | null>(null)
   const [looking, setLooking] = useState(false)
   const [quote, setQuote] = useState<TicketQuote | null>(null)
@@ -69,7 +65,7 @@ function TransferForm({ contract, onClose, onDone }: Props & { contract: Contrac
           if (!alive) return
           const m = r.data.data.find((x) => x.phone === phone.trim()) ?? null
           setFound(m)
-          if (m) { setName(m.name); if (m.email) setEmail(m.email); if (m.dob) setDob(m.dob.slice(0, 10)) }
+          if (m) { setName(m.name); if (m.dob) setDob(m.dob.slice(0, 10)) }
         })
         .catch(() => { if (alive) setFound(null) })
         .finally(() => { if (alive) setLooking(false) })
@@ -78,7 +74,7 @@ function TransferForm({ contract, onClose, onDone }: Props & { contract: Contrac
   }, [phone, phoneOk, contract.branch_id])
 
   const sameMember = !!found && found.id === contract.member_id
-  const complete = phoneOk && name.trim().length >= 2 && !!dob && idNumber.trim().length >= 6 && address.trim().length >= 5 && EMAIL_RE.test(email.trim())
+  const complete = phoneOk && name.trim().length >= 2 && !!dob
   const ready = complete && !!quote && agree && !sameMember
 
   const submit = async () => {
@@ -87,7 +83,7 @@ function TransferForm({ contract, onClose, onDone }: Props & { contract: Contrac
     try {
       const body = buildTicketBody({
         type: 'transfer',
-        to_member: { ...(found ? { member_id: found.id } : {}), phone: phone.trim(), name: name.trim(), dob, id_number: idNumber.trim(), address: address.trim(), email: email.trim() },
+        to_member: { ...(found ? { member_id: found.id } : {}), phone: phone.trim(), name: name.trim(), dob },
         paid: fee,
         method,
       })
@@ -129,7 +125,7 @@ function TransferForm({ contract, onClose, onDone }: Props & { contract: Contrac
           </div>
         </div>
 
-        <div className="full" style={{ gridColumn: '1 / -1', ...step }}><span style={num}>2</span>Người nhận (điền đầy đủ)</div>
+        <div className="full" style={{ gridColumn: '1 / -1', ...step }}><span style={num}>2</span>Người nhận</div>
         <Field label="Số điện thoại" htmlFor="tf-phone" hint={!phoneOk ? 'Nhập đủ 10 số.' : looking ? 'Đang tìm hồ sơ...' : undefined}>
           <Input id="tf-phone" inputMode="tel" autoFocus placeholder="0903123456" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </Field>
@@ -138,15 +134,6 @@ function TransferForm({ contract, onClose, onDone }: Props & { contract: Contrac
         </Field>
         <Field label="Ngày sinh" htmlFor="tf-dob">
           <Input id="tf-dob" type="date" max={todayVN()} value={dob} onChange={(e) => setDob(e.target.value)} />
-        </Field>
-        <Field label="Số CCCD / Hộ chiếu" htmlFor="tf-id">
-          <Input id="tf-id" inputMode="numeric" maxLength={20} value={idNumber} onChange={(e) => setIdNumber(e.target.value)} />
-        </Field>
-        <Field label="Email" htmlFor="tf-email">
-          <Input id="tf-email" type="email" placeholder="ten@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </Field>
-        <Field label="Địa chỉ liên hệ" htmlFor="tf-address">
-          <Input id="tf-address" maxLength={200} value={address} onChange={(e) => setAddress(e.target.value)} />
         </Field>
         {phoneOk && !looking && (
           <div className="full" style={{ gridColumn: '1 / -1' }}>

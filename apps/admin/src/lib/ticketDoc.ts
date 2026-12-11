@@ -7,7 +7,7 @@ import type { Contract, Ticket } from '../types'
 import { fillMail, type EventMailCfg } from './mailEvents'
 
 interface Tpl { key: string; title: string; body: string }
-interface Payload { until?: string; to_member?: { name?: string; phone?: string; email?: string; dob?: string; id_number?: string; address?: string }; applied?: { from?: { name?: string; code?: string; phone?: string } } }
+interface Payload { until?: string; to_member?: { name?: string; phone?: string; dob?: string }; applied?: { from?: { name?: string; code?: string; phone?: string } } }
 
 const TEMPLATE_KEY: Partial<Record<TicketType, string>> = { freeze: 'freeze_form', transfer: 'transfer_form', upgrade: 'upgrade_form' }
 const FALLBACK: Record<string, Tpl> = {
@@ -30,7 +30,7 @@ export function ticketValues(c: Contract & { branch?: { name: string } | null },
   }
   if (t.type === 'transfer') {
     const f = p.applied?.from
-    return { ...base, ten_hoi_vien: f?.name ?? base.ten_hoi_vien, ma_hoi_vien: f?.code ?? base.ma_hoi_vien, sdt: f?.phone ?? base.sdt, nguoi_nhan: p.to_member?.name ?? c.member.name, sdt_nguoi_nhan: p.to_member?.phone ?? c.member.phone, nguoi_nhan_ngay_sinh: fmtDate(p.to_member?.dob), nguoi_nhan_cccd: p.to_member?.id_number ?? '-', nguoi_nhan_dia_chi: p.to_member?.address ?? '-', nguoi_nhan_email: p.to_member?.email ?? '-', phi_chuyen_nhuong: fmtMoney(t.fee), ly_do: reason }
+    return { ...base, ten_hoi_vien: f?.name ?? base.ten_hoi_vien, ma_hoi_vien: f?.code ?? base.ma_hoi_vien, sdt: f?.phone ?? base.sdt, nguoi_nhan: p.to_member?.name ?? c.member.name, sdt_nguoi_nhan: p.to_member?.phone ?? c.member.phone, nguoi_nhan_ngay_sinh: fmtDate(p.to_member?.dob), phi_chuyen_nhuong: fmtMoney(t.fee), ly_do: reason }
   }
   return { ...base, phi_nang_cap: fmtMoney(Math.max(0, t.fee)), ngay_nang_cap: fmtDate(t.created_at.slice(0, 10)), ly_do: reason }
 }
